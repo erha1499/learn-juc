@@ -20,6 +20,18 @@ java MarkWordDemo
 | `MonitorStateDemo.java` | 3.2 | 三个线程分别待在 Owner、EntryList、WaitSet；运行期间用 `jstack <进程号>` 看线程栈 |
 | `MarkWordDemo.java` | 3.4 | 读出对象头的 64 位，看无锁、轻量级锁、重量级锁的比特变化 |
 
+## 锁与同步器（单元五、六）
+
+| 文件 | 对应章节 | 看什么 |
+| --- | --- | --- |
+| `LockStateDemo.java` | 5.2 | 和 `MonitorStateDemo` 对照：等 ReentrantLock 的线程是 WAITING；运行期间用 `jstack -l <进程号>` 看谁持有锁 |
+| `MiniLock.java` | 5.3 | 借 AQS 写的最简单的锁：卖票不再出错，但同一线程加锁两次会把自己锁死 |
+| `MyFairLock.java` | 5.3、5.5 | 单元五练习的答案：给 MiniLock 加上可重入和公平 |
+| `FairVsUnfair.java` | 5.5 | 公平锁和非公平锁的耗时，以及锁换了几次主人 |
+| `SemaphoreDemo.java` | 6.1 | 3 张许可证、6 个线程，任何时刻最多 3 个在里面 |
+| `CyclicBarrierDemo.java` | 6.3 | 3 个线程分两轮，每轮到齐后一起继续 |
+| `ReadWriteDemo.java` | 6.4 | 5 个线程同时读：互斥锁要排队，读锁可以一起读 |
+
 ## 补充实验（正文没有展开）
 
 | 文件 | 相关章节 | 看什么 |

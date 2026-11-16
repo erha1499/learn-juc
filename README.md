@@ -26,8 +26,8 @@
 | 二 | JMM 与 volatile | 写进了自己的缓存，不等于别人看得见 | 已迁移 |
 | 三 | synchronized | 锁记在对象头里，能不进内核就不进内核 | 已迁移 |
 | 四 | CAS 与原子类 | 先比较再交换，失败了就重来 | 文字版 |
-| 五 | AQS | AQS 只管排队，抢锁的规则交给子类 | 文字版 + 实验室 |
-| 六 | 基于 AQS 的同步器 | 换一种 state 的算法，就是一个新的同步器 | 文字版 + 实验室 |
+| 五 | ReentrantLock 与 AQS | AQS 只管排队，抢锁的规则交给子类 | 文字版 + 实验室 |
+| 六 | Semaphore、CountDownLatch 与读写锁 | 换一种 state 的算法，就是一个新的同步器 | 文字版 + 实验室 |
 | 七 | 线程池 | 先核心，再排队，排满了加线程，线程满了就拒绝 | 文字版 + 实验室 |
 | 八 | CompletableFuture | 别干等结果，先登记结果出来后要做什么 | 文字版 |
 | 九 | ThreadLocal | 数据挂在线程身上，ThreadLocal 只是钥匙 | 文字版 |
@@ -83,7 +83,7 @@ python3 site/build.py
 
 ## 示例代码
 
-`examples/` 里是手册中引用的全部示例，包括循环打印 ABC 的四种写法、生产者消费者、手写线程池，以及用 `Unsafe` 打印 Mark Word、用 jstack 观察 Monitor 区域、用 `javap` 查看 `monitorenter` 的演示程序。运行方法见 [examples/README.md](examples/README.md)。
+`examples/` 里是手册中引用的全部示例，包括借 AQS 手写的锁、循环打印 ABC 的四种写法、生产者消费者、手写线程池，以及用 `Unsafe` 打印 Mark Word、用 jstack 观察 Monitor 区域、用 `javap` 查看 `monitorenter` 的演示程序。运行方法见 [examples/README.md](examples/README.md)。
 
 ## 内容来源
 

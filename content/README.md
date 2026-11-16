@@ -22,8 +22,8 @@
 | [二 JMM 与 volatile](02-jmm-volatile.md) | 三大问题从哪来，volatile 解决了哪两个 | 一 |
 | [三 synchronized](03-synchronized.md) | 对象头 + monitor，锁升级为了少进内核 | 二 |
 | [四 CAS 与原子类](04-cas-atomic.md) | 无锁的乐观并发，AQS 的地基 | 二 |
-| [五 AQS](05-aqs.md) | state + CLH 队列 + park/unpark | 三、四 |
-| [六 AQS 同步器](06-aqs-synchronizers.md) | ReentrantLock、Semaphore 等只是改了 state 的含义 | 五 |
+| [五 ReentrantLock 与 AQS](05-aqs.md) | 纯 Java 写的锁：CAS 抢 state，抢不到就排队 park | 三、四 |
+| [六 Semaphore、CountDownLatch 与读写锁](06-aqs-synchronizers.md) | 换一种 state 的算法，就是一个新的同步器 | 五 |
 | [七 线程池](07-thread-pool.md) | 7 个参数 + 一张执行流程图 | 一、六 |
 | [八 CompletableFuture](08-completable-future.md) | Future 的缺点与异步编排 | 七 |
 | [九 ThreadLocal](09-threadlocal.md) | Thread 里挂一张 Map，弱引用与泄漏 | 一 |

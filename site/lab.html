@@ -957,8 +957,8 @@ var UNITS = [
   ['单元二', 'JMM 与 volatile', '写进了自己的缓存，不等于别人看得见。', ['race', 'visibility']],
   ['单元三', 'synchronized', '锁记在对象头里，能不进内核就不进内核。', ['monitor']],
   ['单元四', 'CAS 与原子类', '先比较再交换，失败了就重来。', []],
-  ['单元五', 'AQS', 'AQS 只管排队，抢锁的规则交给子类。', ['aqs']],
-  ['单元六', '基于 AQS 的同步器', '换一种 state 的算法，就是一个新的同步器。', ['aqs']],
+  ['单元五', 'ReentrantLock 与 AQS', 'AQS 只管排队，抢锁的规则交给子类。', ['aqs']],
+  ['单元六', 'Semaphore、CountDownLatch 与读写锁', '换一种 state 的算法，就是一个新的同步器。', ['aqs']],
   ['单元七', '线程池', '先核心，再排队，排满了加线程，线程满了就拒绝。', ['pool']],
   ['单元八', 'CompletableFuture', '别干等结果，先登记结果出来后要做什么。', []],
   ['单元九', 'ThreadLocal', '数据挂在线程身上，ThreadLocal 只是钥匙。', []],
@@ -979,7 +979,7 @@ stepLab({id: 'visibility', unit: '单元二', refs: '对应手册 2.0 · 2.3 · 
 stepLab({id: 'monitor', unit: '单元一 · 单元三', refs: '对应手册 3.2 · 3.3 · 3.4 · 3.5', title: 'synchronized 的一生', motto: '锁记在对象头里；抢不到，才请出 Monitor。',
   intro: '跟着一个对象从创建到被两个线程争抢：看 Mark Word 的比特怎么变，ObjectMonitor 什么时候出现，线程怎么在 Owner、EntryList、WaitSet 之间移动。',
   code: function () { return MON_CODE; }, steps: monSteps, stage: monStage});
-stepLab({id: 'aqs', unit: '单元五 · 单元六', refs: '对应手册 5.1 · 5.3 · 5.4 · 6.1', title: 'AQS 排队：ReentrantLock 加锁与解锁', motto: 'AQS 只管排队，抢锁的规则交给子类。',
+stepLab({id: 'aqs', unit: '单元五 · 单元六', refs: '对应手册 5.3 · 5.4 · 5.5', title: 'AQS 排队：ReentrantLock 加锁与解锁', motto: 'AQS 只管排队，抢锁的规则交给子类。',
   intro: '四个线程抢一把 ReentrantLock。前 8 步公平锁和非公平锁完全一样；从第 9 步开始切换“非公平 / 公平”，看新来的 T4 会不会插队。',
   variants: [{key: 'nonfair', label: '非公平（默认）'}, {key: 'fair', label: '公平'}], variantLabel: '锁类型',
   code: function (v) { return [AQS_SYNC[v], AQS_Q]; }, steps: aqsSteps, stage: aqsStage});
