@@ -376,7 +376,7 @@ details.deep[open] > summary{border-bottom:1px dashed var(--line-2)}
     </div>
     <nav class="toc" id="toc" aria-label="目录"></nav>
     <div class="side-foot">
-      <div>完整文字版：<a href="https://github.com/erha1499/learn-juc/blob/main/content/handbook.md" target="_blank" rel="noopener">handbook.md</a></div>
+      <div>完整文字版：<a href="https://github.com/erha1499/learn-juc/tree/main/content" target="_blank" rel="noopener">content</a></div>
       <div>单元五到七的演示：<a href="lab/index.html">可视化实验室</a></div>
       <div>源码与示例代码：<a href="https://github.com/erha1499/learn-juc" target="_blank" rel="noopener">GitHub</a></div>
     </div>
@@ -390,7 +390,7 @@ details.deep[open] > summary{border-bottom:1px dashed var(--line-2)}
 (() => {
 'use strict';
 const TOC = /*TOC_JSON*/null;
-const DOC_URL = 'https://github.com/erha1499/learn-juc/blob/main/content/handbook.md';
+const DOC_URL = 'https://github.com/erha1499/learn-juc/blob/main/content/';
 const LAB_URL = 'lab/index.html';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1150,14 +1150,14 @@ $$('section.quiz').forEach(sec => {
 
 /* ===================== 首页、目录、翻页 ===================== */
 const LATER = [
-  ['四', 'CAS 与原子类', '先比较再交换，失败了就重来。', false],
-  ['五', 'AQS', 'AQS 只管排队，抢锁的规则交给子类。', true],
-  ['六', '基于 AQS 的同步器', '换一种 state 的算法，就是一个新的同步器。', true],
-  ['七', '线程池', '先核心，再排队，排满了加线程，线程满了就拒绝。', true],
-  ['八', 'CompletableFuture', '别干等结果，先登记结果出来后要做什么。', false],
-  ['九', 'ThreadLocal', '数据挂在线程身上，ThreadLocal 只是钥匙。', false],
-  ['十', '并发容器与死锁', '锁越细并发越高，加锁顺序一乱就会死锁。', false],
-  ['十一', '手写实操题', '没轮到就等，干完改状态并叫醒别人。', false]
+  ['四', 'CAS 与原子类', '先比较再交换，失败了就重来。', false, '04-cas-atomic.md'],
+  ['五', 'AQS', 'AQS 只管排队，抢锁的规则交给子类。', true, '05-aqs.md'],
+  ['六', '基于 AQS 的同步器', '换一种 state 的算法，就是一个新的同步器。', true, '06-aqs-synchronizers.md'],
+  ['七', '线程池', '先核心，再排队，排满了加线程，线程满了就拒绝。', true, '07-thread-pool.md'],
+  ['八', 'CompletableFuture', '别干等结果，先登记结果出来后要做什么。', false, '08-completable-future.md'],
+  ['九', 'ThreadLocal', '数据挂在线程身上，ThreadLocal 只是钥匙。', false, '09-threadlocal.md'],
+  ['十', '并发容器与死锁', '锁越细并发越高，加锁顺序一乱就会死锁。', false, '10-concurrent-containers.md'],
+  ['十一', '手写实操题', '没轮到就等，干完改状态并叫醒别人。', false, '11-hands-on.md']
 ];
 const MOT = ['Java 线程就是内核线程，创建、切换、阻塞都有成本。', '写进了自己的缓存，不等于别人看得见。', '锁记在对象头里，能不进内核就不进内核。'];
 const home = $('#view-home');
@@ -1165,14 +1165,14 @@ home.insertAdjacentHTML('afterbegin', '<header class="home-hero"><div class="eye
   '<p class="lead">正文和文档版一致。在文字讲不清“同一时刻”的地方，嵌入了可以一步步执行的演示：高亮的代码行是这一步正在执行的代码，旁边是这一刻对象头、缓存和等待队列里发生的变化。</p>' +
   '<p class="hint">演示的用法：先点一下演示卡片，再用 ← → 翻步、空格自动播放。每个单元末尾的自测题可以点开看答案。</p>' +
   '<ol class="unitmap">' + TOC.map((u, i) => '<li class="ready"><span class="un">单元' + u.cn + '</span><span class="nm">' + esc(u.title) + '</span><span class="mt">' + MOT[i] + '</span><div class="lk"><a class="go" href="#' + u.id + '">开始学习</a></div></li>').join('') +
-  LATER.map(u => '<li><span class="un">单元' + u[0] + '</span><span class="nm">' + u[1] + '</span><span class="mt">' + u[2] + '</span><div class="lk"><a href="' + DOC_URL + '" target="_blank" rel="noopener">文档版</a>' + (u[3] ? '<a href="' + LAB_URL + '" target="_blank" rel="noopener">可视化实验</a>' : '') + '</div></li>').join('') + '</ol></header>');
+  LATER.map(u => '<li><span class="un">单元' + u[0] + '</span><span class="nm">' + u[1] + '</span><span class="mt">' + u[2] + '</span><div class="lk"><a href="' + DOC_URL + u[4] + '" target="_blank" rel="noopener">文档版</a>' + (u[3] ? '<a href="' + LAB_URL + '" target="_blank" rel="noopener">可视化实验</a>' : '') + '</div></li>').join('') + '</ol></header>');
 
 const toc = $('#toc');
 toc.innerHTML = '<a href="#home" class="toc-u" data-u="home">导读</a>' + TOC.map(u => '<div class="toc-unit" data-u="' + u.id + '"><a href="#' + u.id + '" class="toc-u" data-u="' + u.id + '"><span class="toc-n">单元' + u.cn + '</span>' + esc(u.title) + '</a><ol class="toc-s">' + u.sections.map(s => '<li><a href="#' + s.id + '" data-s="' + s.id + '">' + esc(s.title) + '</a></li>').join('') + '</ol></div>').join('') +
   '<div class="toc-sep">还在文档版</div>' + LATER.map(u => '<div class="toc-later"><span class="toc-n">单元' + u[0] + '</span>' + u[1] + '</div>').join('');
 TOC.forEach((u, i) => {
   const v = $('#view-' + u.id), prev = i === 0 ? ['#home', '导读'] : ['#' + TOC[i - 1].id, '单元' + TOC[i - 1].cn + ' ' + TOC[i - 1].title], next = TOC[i + 1] ? ['#' + TOC[i + 1].id, '单元' + TOC[i + 1].cn + ' ' + TOC[i + 1].title] : null;
-  v.insertAdjacentHTML('beforeend', '<nav class="pager" aria-label="翻页"><a href="' + prev[0] + '"><span>上一篇</span><b>' + esc(prev[1]) + '</b></a>' + (next ? '<a href="' + next[0] + '" style="text-align:right"><span>下一篇</span><b>' + esc(next[1]) + '</b></a>' : '<a href="' + DOC_URL + '" target="_blank" rel="noopener" style="text-align:right"><span>下一篇（文档版）</span><b>单元四 CAS 与原子类</b></a>') + '</nav>');
+  v.insertAdjacentHTML('beforeend', '<nav class="pager" aria-label="翻页"><a href="' + prev[0] + '"><span>上一篇</span><b>' + esc(prev[1]) + '</b></a>' + (next ? '<a href="' + next[0] + '" style="text-align:right"><span>下一篇</span><b>' + esc(next[1]) + '</b></a>' : '<a href="' + DOC_URL + LATER[0][4] + '" target="_blank" rel="noopener" style="text-align:right"><span>下一篇（文档版）</span><b>单元四 CAS 与原子类</b></a>') + '</nav>');
 });
 $('#toc-btn').onclick = () => { const s = $('#side'), open = !s.classList.contains('open'); s.classList.toggle('open', open); $('#toc-btn').setAttribute('aria-expanded', String(open)); };
 

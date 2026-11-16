@@ -1,4 +1,4 @@
-"""把 content/handbook.md 单向同步到一篇飞书云文档（整篇覆盖：仓库 → 飞书）。
+"""把 content/ 下的手册拼成一篇，单向同步到一篇飞书云文档（整篇覆盖：仓库 → 飞书）。
 
 正文以仓库为准，飞书只是镜像；在飞书里直接做的修改会在下次同步时被覆盖。
 
@@ -19,13 +19,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+from handbook import load
+
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / 'content' / 'handbook.md'
 OUT = ROOT / '.sync' / 'feishu.md'
 REPO = 'https://github.com/erha1499/learn-juc'
 SITE = 'https://erha1499.github.io/learn-juc/'
 BANNER = ('<callout emoji="📌">\n'
-          '本文由 GitHub 仓库 [learn-juc](%s) 的 content/handbook.md 单向同步而来，请不要在飞书里直接修改，'
+          '本文由 GitHub 仓库 [learn-juc](%s) 的 content/ 单向同步而来，请不要在飞书里直接修改，'
           '改动会在下次同步时被覆盖。交互版：[在线阅读](%s)\n'
           '</callout>') % (REPO, SITE)
 
@@ -58,7 +59,7 @@ def convert(md):
 
 def main():
     dry = '--dry-run' in sys.argv
-    text, quotes, images = convert(SRC.read_text(encoding='utf-8'))
+    text, quotes, images = convert(load())
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(text, encoding='utf-8')
     print('已生成 %s：%d 个提示框，%d 张图片' % (OUT.relative_to(ROOT), quotes + 1, images))

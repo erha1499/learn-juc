@@ -2,7 +2,7 @@
 
 用“看得见”的方式学 Java 并发（JUC）。
 
-**在线阅读**：[交互学习手册](https://erha1499.github.io/learn-juc/) · [可视化实验室](https://erha1499.github.io/learn-juc/lab/index.html) · [完整文字版](content/handbook.md)
+**在线阅读**：[交互学习手册](https://erha1499.github.io/learn-juc/) · [可视化实验室](https://erha1499.github.io/learn-juc/lab/index.html) · [完整文字版](content/)
 
 这是一份按单元组织的 Java 并发学习手册，配有可以一步一步执行的交互演示：高亮的代码行是这一步正在执行的代码，旁边是这一刻对象头、CPU 缓存、等待队列里发生的变化。并发问题大多发生在“两个线程交错执行的那一刻”，只读文字很难在脑子里还原，所以关键机制都尽量做成能动手的演示。
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | [交互学习手册](https://erha1499.github.io/learn-juc/)（`docs/index.html`） | 完整正文 + 嵌入式演示 + 可展开的面试回答 + 带答案的自测题 | 单元一到三已完成，含 13 个演示 |
 | [可视化实验室](https://erha1499.github.io/learn-juc/lab/index.html)（`docs/lab/index.html`） | 5 个独立实验：count++ 竞态、CPU 缓存可见性、synchronized 与 Monitor、AQS 排队、线程池模拟器 | 可用 |
-| [完整文字版](content/handbook.md)（`content/handbook.md`） | 11 个单元的全部正文，GitHub 上可直接阅读 | 完成 |
+| [完整文字版](content/)（`content/`） | 11 个单元的全部正文，每个单元一个文件，GitHub 上可直接阅读 | 完成 |
 
 网站由 GitHub Pages 从 `main` 分支的 `/docs` 目录发布，推送后一两分钟自动更新。它是纯静态网页，克隆仓库后直接用浏览器打开 `docs/index.html` 也能离线看（字体从 Google Fonts 加载，离线时会退回系统字体）。
 
@@ -40,13 +40,15 @@
 
 ```text
 content/     正文和数据，文字内容只改这里
-  handbook.md    完整手册（11 个单元），交互版的正文也从这里生成
+  README.md      书名和导读，也是各单元的目录
+  NN-*.md        各单元和附录，一个单元一个文件，按编号排序
   answers.json   自测题答案（键是题目原文）
   img/           文字版用到的配图
 site/        网页源码
-  build.py           构建脚本：把 handbook.md 转成交互网页，并插入演示
+  build.py           构建脚本：把 content/ 的正文转成交互网页，并插入演示
   course.shell.html  交互手册的页面框架、样式和全部演示代码
   lab.html           可视化实验室
+scripts/     handbook.py 把各单元拼回整本（构建和飞书同步共用），sync_feishu.py 同步飞书
 docs/        构建产物，用浏览器直接打开，或用 GitHub Pages 发布（不要手改）
 examples/    文中所有可运行的示例代码，见 examples/README.md
 ```
@@ -70,9 +72,9 @@ python3 site/build.py
 
 ## 内容维护
 
-正文只有一个来源：`content/handbook.md`。其他地方都是从它单向生成或同步的副本，不要在副本里直接修改。
+正文只有一个来源：`content/` 下的 Markdown，改哪个单元就改对应的 `NN-*.md`。单元文件里单元名是一级标题、小节是二级标题；构建和同步时会拼回整本。新增单元时按编号命名，并在 `content/README.md` 的单元表里加上链接。其他地方都是从这里单向生成或同步的副本，不要在副本里直接修改。
 
-源码细节、底层实现这类第一遍可以跳过的内容，写在 `#### 深入一层（可跳过）：标题` 下面，范围到下一个标题为止。GitHub 上它是普通的小标题，网页版会渲染成默认收起的折叠块。
+源码细节、底层实现这类第一遍可以跳过的内容，写在 `### 深入一层（可跳过）：标题` 下面，范围到下一个标题为止。GitHub 上它是普通的小标题，网页版会渲染成默认收起的折叠块。
 
 | 副本 | 怎么更新 |
 | --- | --- |

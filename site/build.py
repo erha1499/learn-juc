@@ -1,4 +1,4 @@
-"""把 content/handbook.md（导读 + 已迁移的单元）转成交互网页，并在正文里插入演示的挂载点。
+"""把 content/ 下的手册（导读 + 已迁移的单元）转成交互网页，并在正文里插入演示的挂载点。
 
 用法（在仓库根目录）：
     python3 site/build.py
@@ -14,7 +14,10 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
-DOC = (ROOT / 'content' / 'handbook.md').read_text(encoding='utf-8')
+sys.path.insert(0, str(ROOT / 'scripts'))
+from handbook import load  # noqa: E402
+
+DOC = load()
 SHELL = (SITE / 'course.shell.html').read_text(encoding='utf-8')
 
 # ---------- 网页版的少量文字调整（只改“指向图”的说法） ----------
