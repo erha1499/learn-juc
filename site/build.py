@@ -1,4 +1,4 @@
-"""把 content/ 下的手册（导读 + 已迁移的单元）转成交互网页，并在正文里插入演示的挂载点。
+"""把 content/ 下的手册（导读 + 全部单元 + 附录）转成交互网页，并在正文里插入演示的挂载点。
 
 用法（在仓库根目录）：
     python3 site/build.py
@@ -26,6 +26,9 @@ REPL = [
     ('线程在三个区域间怎么流转，见下图。', '线程在三个区域间怎么流转，可以在下面的演示里一步步看。'),
     ('一般不降级（下方会画一张升级图）', '一般不降级（下面可以一步步走一遍）'),
     ('网页版在关键位置嵌了可以一步一步执行的演示', '正文关键处嵌了标着「动手」的演示，可以一步一步执行'),
+    ('想一步一步看这个过程，可以打开可视化实验室的 [AQS 排队](https://erha1499.github.io/learn-juc/lab/index.html#aqs) 演示，它还能切换公平锁和非公平锁做对比。',
+     '下面的演示把这个过程放慢了，还能切换公平锁和非公平锁做对比。'),
+    ('`execute(task)` 的判断顺序（下方会画流程图）：', '`execute(task)` 的判断顺序（下面的模拟器可以亲手提交任务试试）：'),
 ]
 for a, b in REPL:
     assert a in DOC, a
@@ -146,7 +149,8 @@ def render_list(b):
 def render_table(b):
     head, *body = b['rows']
     h = ''.join('<th>%s</th>' % inline(c) for c in head)
-    rows = ''.join('<tr>' + ''.join('<td>%s</td>' % inline(c) for c in r) + '</tr>' for r in body)
+    cell = lambda c: unit_link(c[1:]) if c.startswith('\x01') else inline(c)
+    rows = ''.join('<tr>' + ''.join('<td>%s</td>' % cell(c) for c in r) + '</tr>' for r in body)
     return '<div class="tbl"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (h, rows)
 
 
@@ -190,8 +194,8 @@ def deep_open_html(text):
     m = re.match(r'^深入一层(?:（可跳过）)?[：:]\s*(.+)$', text)
     if not m:
         raise SystemExit('四级标题只用于“深入一层（可跳过）：标题”：' + text)
-    return ('<details class="deep"><summary><span class="deep-tag">深入一层</span><span class="deep-t">%s</span>'
-            '<span class="deep-hint">第一遍可以跳过</span></summary><div class="deep-b">' % inline(m.group(1)))
+    return ('<details class="deep"><summary><span class="deep-tag" title="第一遍可以跳过">深入一层</span><span class="deep-t">%s</span>'
+            '</summary><div class="deep-b">' % inline(m.group(1)))
 
 
 # ---------- 插入演示 ----------
@@ -209,8 +213,18 @@ RULES = [  # (动作, 匹配方式, 匹配文本, 演示名)
     ('after', 'table', '| 锁状态 | 其余位存什么', 'markword'),
     ('after', 'p', '一句话串起来', 'lifecycle'),
     ('replace_embed', 'embed', 'synchronized 锁升级', 'upgrade'),
+    ('after', 'code', 'public final int getAndAddInt(Object o', 'cas'),
+    ('after', 'code', 'AtomicStampedReference<Integer> ref', 'aba'),
+    ('after', 'p', '下面的演示把这个过程放慢了', 'aqs'),
+    ('after', 'p', '这和 monitor 里线程从 WaitSet 回到 EntryList', 'cond'),
+    ('after', 'p', '像推倒一排多米诺骨牌', 'latch'),
+    ('replace_embed', 'embed', 'ThreadPoolExecutor.execute 的判断流程', 'pool'),
+    ('after', 'code', 'CompletableFuture<Page> pageF = userF', 'cf'),
+    ('after', 'list', '外部对 ThreadLocal 的强引用没了', 'tlref'),
+    ('after', 'code', 'Account first  = from.id < to.id', 'deadlock'),
+    ('after', 'code', 'conds[state].signal();', 'abc'),
 ]
-DROP_AFTER_EMBED = {'monitordemo': '左边是对象本身', 'statemachine': '上排是主线', 'upgrade': '每一级的左侧是对象头'}
+DROP_AFTER_EMBED = {'monitordemo': '左边是对象本身', 'statemachine': '上排是主线', 'upgrade': '每一级的左侧是对象头', 'pool': '从上往下读'}
 
 
 def apply_rules(blocks):
@@ -225,6 +239,8 @@ def apply_rules(blocks):
             elif kind == 'table' and b['t'] == 'table' and b['raw'].startswith(text):
                 hit = True
             elif kind == 'embed' and b['t'] == 'embed' and text in b['text']:
+                hit = True
+            elif kind == 'list' and b['t'] == 'list' and b['items'][0]['text'].startswith(text):
                 hit = True
             if not hit:
                 continue
@@ -247,21 +263,48 @@ MOTTO = {
     '一': 'Java 线程就是内核线程，创建、切换、阻塞都有成本。',
     '二': '写进了自己的缓存，不等于别人看得见。',
     '三': '锁记在对象头里，能不进内核就不进内核。',
+    '四': '先比较再交换，失败了就重来。',
+    '五': 'AQS 只管排队，抢锁的规则交给子类。',
+    '六': '换一种 state 的算法，就是一个新的同步器。',
+    '七': '先核心，再排队，排满了加线程，线程满了就拒绝。',
+    '八': '别干等结果，先登记结果出来后要做什么。',
+    '九': '数据挂在线程身上，ThreadLocal 只是钥匙。',
+    '十': '锁越细并发越高，加锁顺序一乱就会死锁。',
+    '十一': '没轮到就等，干完改状态并叫醒别人。',
+    '附录': '先用一句话答出框架，追问时再回到单元里展开。',
 }
-CN = {'一': 1, '二': 2, '三': 3}
+CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一']
 
 
-def render_unit(lines, cn):
-    num = CN[cn]
+def unit_link(cell):
+    """附录速查表的“单元”一列：一、二……链接到对应单元。"""
+    if cell in CN:
+        return '<a href="#u%d">%s</a>' % (CN.index(cell) + 1, cell)
+    return inline(cell)
+
+
+def link_unit_column(b):
+    if b['t'] == 'table' and b['rows'][0][-1] == '单元':
+        for r in b['rows'][1:]:
+            r[-1] = '\x01' + r[-1]
+    return b
+
+
+def render_unit(lines, num):
     head = lines[0][3:]
-    m = re.match(r'^单元(\S+) (.+?)：(.+)$', head)
-    title, sub = m.group(2), m.group(3)
+    m = re.match(r'^(?:单元(\S+)|(附录)) (.+?)(?:：(.+))?$', head)
+    cn = m.group(1) or m.group(2)
+    assert cn == '附录' or CN.index(cn) + 1 == num, head
+    title, sub = m.group(3), m.group(4)
     blocks = parse(lines[1:])
+    if cn == '附录':
+        blocks = [link_unit_column(b) for b in blocks]
     used = apply_rules(blocks)
     out = []
     toc = []
-    out.append('<header class="u-head"><div class="u-no">单元%s</div><h1>%s</h1><p class="u-sub">%s</p><p class="motto">%s</p></header>'
-               % (cn, html.escape(title), html.escape(sub), MOTTO[cn]))
+    out.append('<header class="u-head"><div class="u-no">%s</div><h1>%s</h1>%s<p class="motto">%s</p></header>'
+               % ('附录' if cn == '附录' else '单元' + cn, html.escape(title),
+                  '<p class="u-sub">%s</p>' % html.escape(sub) if sub else '', MOTTO[cn]))
     i = 0
     sec_open = False
     deep_open = False
@@ -293,6 +336,9 @@ def render_unit(lines, cn):
             elif text == '自测':
                 sid = 'u%d-quiz' % num
                 mode = 'quiz'
+            elif cn == '附录':
+                sid = 'u%d-s%d' % (num, len(toc) + 1)
+                mode = None
             else:
                 raise SystemExit('未知小节：' + text)
             cls = ' class="%s"' % mode if mode else ''
@@ -330,10 +376,11 @@ def render_unit(lines, cn):
                 qid = 'u%d-q%d' % (num, quiz_n)
                 ans = ANSWERS.get(it['text'])
                 if ans is None:
-                    raise SystemExit('缺少自测答案：' + it['text'])
-                items.append('<li class="qz" data-qid="%s"><div class="qz-q">%s</div><div class="qz-act"><button type="button" class="btn sm qz-show" aria-expanded="false">看答案</button><label class="qz-ok"><input type="checkbox" class="qz-cb"> 我会了</label></div><div class="qz-a" hidden>%s</div></li>'
+                    MISSING.append(it['text'])
+                    ans = ''
+                items.append('<li class="qz" data-qid="%s"><div class="qz-q">%s</div><div class="qz-act"><button type="button" class="btn sm qz-show" aria-expanded="false">看答案</button><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"> 我会了</label></div><div class="qz-a" hidden>%s</div></li>'
                              % (qid, inline(it['text']), ans))
-            out.append('<p class="hint">先自己回答，再点开答案对照；勾上“我会了”的题会记在这台设备的浏览器里。<span class="qz-progress"></span></p><ol class="quizlist">%s</ol>' % ''.join(items))
+            out.append('<p class="qz-progress"></p><ol class="quizlist">%s</ol>' % ''.join(items))
             i += 1
             continue
         out.append(render_block(b))
@@ -342,28 +389,64 @@ def render_unit(lines, cn):
         out.append(DEEP_CLOSE)
     if sec_open:
         out.append('</section>')
-    return '\n'.join(out), toc, used, title
+    return '\n'.join(out), toc, used, title, cn
 
 
 def render_home(lines):
+    """导读。“单元顺序”表和首页的单元卡片重复，网页版不渲染这张表，只取出“依赖前置”一列放到卡片上。"""
     blocks = parse(lines[1:])
     out = []
+    pre = {}
+    skip = False
     for b in blocks:
         if b['t'] == 'h':
-            out.append('<h2 id="home-%d">%s</h2>' % (len(out), inline(b['text'])))
+            skip = b['text'] == '单元顺序'
+            if not skip:
+                out.append('<h2 id="home-%d">%s</h2>' % (len(out), inline(b['text'])))
+        elif skip:
+            if b['t'] == 'table':
+                for r in b['rows'][1:]:
+                    cn = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', r[0]).split()[0]
+                    pre[cn] = '' if r[-1] == '无' else r[-1]
         else:
             out.append(render_block(b))
-    return '\n'.join(out)
+    assert set(pre) == set(CN), '导读的“单元顺序”表和单元对不上：%s' % sorted(pre)
+    return '\n'.join(out), pre
 
 
-home = render_home(section('## 导读', '## 单元一'))
+# ---------- 正文里的“N.M 节”“见 N.M”变成站内链接 ----------
+SEC_REF = re.compile(r'(?<![\d.])((?:见|看) )?(\d{1,2})\.(\d{1,2})( 节)?(?![\d.])')
+SKIP_RE = re.compile(r'(<pre\b.*?</pre>|<code>.*?</code>|<a\b.*?</a>|<[^>]+>)', re.S)
+
+
+def link_refs(body, ids):
+    def one(m):
+        if not (m.group(1) or m.group(4)):
+            return m.group(0)
+        sid = 'u%s-%s' % (m.group(2), m.group(3))
+        if sid not in ids:
+            return m.group(0)
+        pre = m.group(1) or ''
+        return '%s<a href="#%s">%s.%s%s</a>' % (pre, sid, m.group(2), m.group(3), m.group(4) or '')
+    return ''.join(part if SKIP_RE.fullmatch(part) else SEC_REF.sub(one, part) for part in SKIP_RE.split(body))
+
+
+MISSING = []
+home, PRE = render_home(section('## 导读', '## 单元一'))
+starts = [i for i, l in enumerate(LINES) if re.match(r'^## (单元\S+|附录) ', l)]
 units = []
 all_used = set()
-for cn, a, z in [('一', '## 单元一', '## 单元二'), ('二', '## 单元二', '## 单元三'), ('三', '## 单元三', '## 单元四')]:
-    body, toc, used, title = render_unit(section(a, z), cn)
+for k, s in enumerate(starts):
+    e = starts[k + 1] if k + 1 < len(starts) else len(LINES)
+    body, toc, used, title, cn = render_unit(LINES[s:e], k + 1)
     all_used |= used
     units.append({'cn': cn, 'body': body, 'toc': toc, 'title': title})
+ids = {sid for u in units for sid, _ in u['toc']}
+for u in units:
+    u['body'] = link_refs(u['body'], ids)
 
+if MISSING:
+    raise SystemExit('缺少自测答案（content/answers.json）：\n' + '\n'.join(MISSING))
 need = {r[3] for r in RULES}
 if all_used != need:
     raise SystemExit('有演示没插进去：%s' % (need - all_used))
@@ -371,7 +454,7 @@ if all_used != need:
 views = ['<article class="view" id="view-home" data-view="home" hidden>%s</article>' % ('<!--HOME-HERO-->' + '<div class="prose">' + home + '</div>')]
 for k, u in enumerate(units, 1):
     views.append('<article class="view" id="view-u%d" data-view="u%d" hidden><div class="prose">%s</div><!--PAGER-u%d--></article>' % (k, k, u['body'], k))
-toc_json = json.dumps([{'id': 'u%d' % k, 'cn': u['cn'], 'title': u['title'], 'sections': [{'id': s, 'title': t} for s, t in u['toc']]} for k, u in enumerate(units, 1)], ensure_ascii=False)
+toc_json = json.dumps([{'id': 'u%d' % k, 'cn': u['cn'], 'title': u['title'], 'motto': MOTTO[u['cn']], 'pre': PRE.get(u['cn'], ''), 'sections': [{'id': s, 'title': t} for s, t in u['toc']]} for k, u in enumerate(units, 1)], ensure_ascii=False)
 
 def full_page(fragment):
     """页面源码里 <title>、<link>、<style> 在前，正文在后；拆开后包成完整的 HTML 文档。"""

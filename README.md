@@ -12,7 +12,7 @@
 
 | 入口 | 内容 | 状态 |
 | --- | --- | --- |
-| [交互学习手册](https://erha1499.github.io/learn-juc/)（`docs/index.html`） | 完整正文 + 嵌入式演示 + 可展开的面试回答 + 带答案的自测题 | 单元一到三已完成，含 13 个演示 |
+| [交互学习手册](https://erha1499.github.io/learn-juc/)（`docs/index.html`） | 完整正文 + 嵌入式演示 + 可展开的面试回答 + 带答案的自测题 | 11 个单元和速查表附录，含 23 个演示 |
 | [可视化实验室](https://erha1499.github.io/learn-juc/lab/index.html)（`docs/lab/index.html`） | 5 个独立实验：count++ 竞态、CPU 缓存可见性、synchronized 与 Monitor、AQS 排队、线程池模拟器 | 可用 |
 | [完整文字版](content/)（`content/`） | 11 个单元的全部正文，每个单元一个文件，GitHub 上可直接阅读 | 完成 |
 
@@ -20,19 +20,19 @@
 
 ## 学习路线
 
-| 单元 | 主题 | 一句话 | 交互版 |
+| 单元 | 主题 | 一句话 | 演示 |
 | --- | --- | --- | --- |
-| 一 | 线程基础 | Java 线程就是内核线程，创建、切换、阻塞都有成本 | 已迁移 |
-| 二 | JMM 与 volatile | 写进了自己的缓存，不等于别人看得见 | 已迁移 |
-| 三 | synchronized | 锁记在对象头里，能不进内核就不进内核 | 已迁移 |
-| 四 | CAS 与原子类 | 先比较再交换，失败了就重来 | 文字版 |
-| 五 | ReentrantLock 与 AQS | AQS 只管排队，抢锁的规则交给子类 | 文字版 + 实验室 |
-| 六 | Semaphore、CountDownLatch 与读写锁 | 换一种 state 的算法，就是一个新的同步器 | 文字版 + 实验室 |
-| 七 | 线程池 | 先核心，再排队，排满了加线程，线程满了就拒绝 | 文字版 + 实验室 |
-| 八 | CompletableFuture | 别干等结果，先登记结果出来后要做什么 | 文字版 |
-| 九 | ThreadLocal | 数据挂在线程身上，ThreadLocal 只是钥匙 | 文字版 |
-| 十 | 并发容器与死锁 | 锁越细并发越高，加锁顺序一乱就会死锁 | 文字版 |
-| 十一 | 手写实操题 | 没轮到就等，干完改状态并叫醒别人 | 文字版 |
+| 一 | 线程基础 | Java 线程就是内核线程，创建、切换、阻塞都有成本 | 线程状态机、中断标志 |
+| 二 | JMM 与 volatile | 写进了自己的缓存，不等于别人看得见 | count++ 竞态、可见性、happens-before、DCL 等 5 个 |
+| 三 | synchronized | 锁记在对象头里，能不进内核就不进内核 | Monitor、notify、Mark Word、锁升级等 6 个 |
+| 四 | CAS 与原子类 | 先比较再交换，失败了就重来 | CAS 自旋、ABA |
+| 五 | ReentrantLock 与 AQS | AQS 只管排队，抢锁的规则交给子类 | AQS 排队、Condition 两条队列 |
+| 六 | Semaphore、CountDownLatch 与读写锁 | 换一种 state 的算法，就是一个新的同步器 | 共享模式的传播 |
+| 七 | 线程池 | 先核心，再排队，排满了加线程，线程满了就拒绝 | 线程池模拟器 |
+| 八 | CompletableFuture | 别干等结果，先登记结果出来后要做什么 | Future 与 CompletableFuture 时间线 |
+| 九 | ThreadLocal | 数据挂在线程身上，ThreadLocal 只是钥匙 | 引用链与 GC |
+| 十 | 并发容器与死锁 | 锁越细并发越高，加锁顺序一乱就会死锁 | 死锁的环形等待 |
+| 十一 | 手写实操题 | 没轮到就等，干完改状态并叫醒别人 | notifyAll 与 Condition 精准唤醒 |
 
 每个单元按同一个节奏组织：先看现象（能复现的代码和真实结果），再讲原理，然后动手操作演示，最后用“面试这样说”和自测题检验。
 
@@ -63,12 +63,12 @@ python3 site/build.py
 
 改了 `content/` 或 `site/` 下的文件后运行一次，会重新生成 `docs/index.html` 和 `docs/lab/index.html`。
 
-把一个新单元迁移到交互版，大致是四步：
+交互版的正文直接取自 `content/`，单元按文件顺序自动收录，正文里的“N.M 节”会变成站内链接。要加一个演示：
 
-1. 在 `site/build.py` 末尾的单元列表和 `MOTTO`、`CN` 里加上这个单元。
-2. 在 `RULES` 里登记演示要插在正文的哪一段之后（按段落开头文字匹配）。
-3. 在 `site/course.shell.html` 里实现演示，并注册到 `LABS`。
-4. 在 `content/answers.json` 里补上这个单元自测题的答案。
+1. 在 `site/course.shell.html` 里实现演示，并注册到 `LABS`。
+2. 在 `site/build.py` 的 `RULES` 里登记它插在正文的哪一段之后（按段落开头、代码或列表的文字匹配）。
+
+新增单元时，还要在 `MOTTO`、`CN` 里加上这个单元，并在 `content/answers.json` 里补上自测题的答案（键是题目原文），缺了构建会报错。
 
 ## 内容维护
 
@@ -97,6 +97,4 @@ python3 site/build.py
 ## 路线图
 
 - [x] 单元一到三的交互版（13 个嵌入式演示）
-- [ ] 单元四到六迁移：CAS 自旋、AQS 排队、Semaphore / CountDownLatch
-- [ ] 单元七到十一迁移：线程池、CompletableFuture、ThreadLocal、并发容器与死锁、手写题
-- [ ] 新演示：ThreadLocal 引用链与 GC、ABC 打印的 Condition 精准唤醒、死锁的环形等待
+- [x] 单元四到十一和附录迁移到交互版，新增 10 个演示：CAS 自旋、ABA、AQS 排队、Condition、CountDownLatch 传播、线程池、CompletableFuture 时间线、ThreadLocal 引用链与 GC、死锁的环形等待、ABC 打印的 Condition 精准唤醒
