@@ -167,7 +167,6 @@ article a:hover{color:var(--acc-fg);text-decoration-color:var(--acc)}
 code{font:.84em var(--mono);background:var(--active);padding:.14em .38em;border-radius:5px;overflow-wrap:anywhere}
 blockquote{margin:28px 0;padding:2px 0 2px 22px;border-left:2px solid var(--acc);color:var(--fg2)}
 blockquote p{margin:0}
-.hint{font-size:15px;color:var(--mut)}
 
 /* 单元开头：大号编号、标题、副标题；第一段是本单元的核心，字大一号 */
 .u-head{margin:0 0 36px}
@@ -285,7 +284,6 @@ html:not(.js) .pager{display:none}
 /* ---------- 首页：书名、一段话，然后是单元索引（一组细线隔开的行，不用卡片墙） ---------- */
 .home-head{margin-bottom:8px}
 .home-head h1{font-size:44px;line-height:1.2;letter-spacing:-.02em}
-.lead{margin:18px 0 0;font-size:19px;line-height:1.75;color:var(--fg2);max-width:var(--measure)}
 .units{list-style:none;margin:48px 0 24px;padding:0;border-top:1px solid var(--line);max-width:none}
 .units li{margin:0;padding:0;max-width:none}
 .units a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:baseline;gap:2px 16px;padding:16px 12px 16px 4px;
@@ -295,7 +293,6 @@ html:not(.js) .pager{display:none}
 .units .n{font:400 24px/1 var(--serif);color:var(--acc);text-align:right;font-variant-numeric:lining-nums}
 .units .t{display:grid;gap:2px;min-width:0}
 .units .t b{font-weight:500;font-size:16.5px}
-.units .t span{font-size:14.5px;line-height:1.6;color:var(--mut)}
 .units .meta{display:flex;align-items:baseline;gap:14px;font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 .um:empty{display:none}
 .um{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:var(--active);color:var(--fg2)}
@@ -314,8 +311,6 @@ article.home h2{margin-top:72px}
 .demo-list a:hover{background:var(--hover);color:var(--fg)}
 .demo-list .t{flex:1;min-width:0;font-size:16px}
 .demo-list .s{flex:none;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-.notes{margin-top:72px;padding-top:20px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.75;color:var(--mut)}
-.notes p{margin:6px 0}
 
 /* ---------- 中等宽度：侧栏窄一点 ---------- */
 @media (max-width:1100px){
@@ -343,7 +338,6 @@ article.home h2{margin-top:72px}
   main{padding:32px max(16px,env(safe-area-inset-right,0px)) 96px max(16px,env(safe-area-inset-left,0px))}
   h1{font-size:28px}
   .home-head h1{font-size:32px}
-  .lead{font-size:17px}
   .u-no{font-size:48px;margin-bottom:10px}
   .u-sub{margin-top:8px;font-size:17px}
   h2{font-size:21px;margin:56px 0 12px}
@@ -397,7 +391,6 @@ article.home h2{margin-top:72px}
 .lab code{font-size:.9em}
 .lab-top{display:grid;gap:6px}
 .lab-title{margin:0;font:400 20px/1.45 var(--serif);color:var(--fg);letter-spacing:-.005em}
-.lab-intro{margin:0;font-size:14.5px;line-height:1.75;color:var(--mut)}
 
 /* 控制条和旁白在演示比屏幕高时吸顶，看下面的代码和状态时也能翻步；矮屏和手机上只留控制条 */
 .lab-head{position:sticky;top:var(--bar-h);z-index:4;display:grid;gap:12px;margin:0 calc(-1 * var(--lab-px));
@@ -452,7 +445,6 @@ article.home h2{margin-top:72px}
 .dots button.done::before{background:color-mix(in srgb,var(--acc) 45%,transparent)}
 .dots button.cur{width:28px}
 .dots button.cur::before{width:18px;background:var(--acc)}
-.step-n{flex:none;margin-left:auto;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
 
 /* 旁白：左边一道陶土色，标题一行，说明一段 */
 .narr{display:grid;gap:4px;min-height:80px;align-content:start;padding:1px 0 1px 16px;border-left:2px solid var(--acc)}
@@ -527,7 +519,6 @@ tr.chg td{animation:chg-row 1.6s var(--ease)}
 .thr td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .thr tr:last-child td{border-bottom:0}
 .thr th:last-child,.thr td:last-child{padding-right:0}
-.tn{margin-top:3px;font-size:12px;color:var(--mut)}
 code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:var(--fg2)}
 
 /* Monitor 的三个区域 */
@@ -537,7 +528,6 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .zone{--tone:var(--line2);display:grid;gap:6px;align-content:start;min-height:90px;padding:8px 10px;border-radius:10px;
   background:color-mix(in srgb,var(--tone) 7%,var(--raise));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 32%,var(--line))}
 .zone .zk{font:500 12.5px var(--mono);color:var(--fg)}
-.zone .zs{font-size:11.5px;color:var(--mut)}
 .zone .toks{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-height:26px}
 .z-owner{--tone:var(--ok)}.z-entry{--tone:var(--bad)}.z-wait{--tone:var(--wait)}
 
@@ -627,7 +617,7 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
   font:500 12.5px var(--mono)}
 .m-M{color:var(--acc)}.m-E{color:var(--t3)}.m-S{color:var(--ok)}.m-I{color:var(--bad)}
 .bus{display:grid;gap:4px;padding:8px 4px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
-.bus::before{content:"总线 · 一致性消息";font:500 11.5px var(--sans);color:var(--mut)}
+.bus::before{content:"总线";font:500 11.5px var(--sans);color:var(--mut)}
 .msg{font:12.5px/1.6 var(--mono);color:var(--fg2)}
 .memrow,.bview{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:9px 14px;border-radius:12px;background:var(--well)}
 .memrow code{font-size:14px;font-weight:500}
@@ -707,16 +697,13 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .tl-track{position:relative;height:26px;border-radius:6px;background:var(--active);overflow:hidden}
 .tl-seg{position:absolute;top:0;bottom:0;padding:0 6px;border-radius:6px;font:500 11px/26px var(--sans);white-space:nowrap;overflow:hidden;
   text-overflow:clip;transition:width .45s var(--ease)}
-.tl-seg.run,.tl-sw.run{background:var(--acc);color:#fff}
-.tl-seg.wait,.tl-sw.wait{background:var(--wait-bg);color:var(--wait);box-shadow:inset 0 0 0 1px var(--wait)}
-.tl-seg.cb,.tl-sw.cb{background:var(--ok);color:var(--raise)}
+.tl-seg.run{background:var(--acc);color:#fff}
+.tl-seg.wait{background:var(--wait-bg);color:var(--wait);box-shadow:inset 0 0 0 1px var(--wait)}
+.tl-seg.cb{background:var(--ok);color:var(--raise)}
 .tl-now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--bad);transition:left .45s var(--ease)}
 .tl-axis{position:relative;height:16px;font:11px var(--mono);color:var(--mut)}
 .tl-axis span{position:absolute;transform:translateX(-50%)}
 .tl-axis span:first-child{transform:none}
-.tl-key{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12.5px;color:var(--mut)}
-.tl-key span{display:inline-flex;align-items:center;gap:5px}
-.tl-sw{display:inline-block;width:18px;height:10px;border-radius:3px}
 
 /* ThreadLocal 引用图 */
 .rf-box rect{fill:var(--raise);stroke:var(--line2);stroke-width:1.3;transition:opacity .3s}
@@ -811,7 +798,7 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
     <div class="foot"><a href="lab/index.html"><svg class="i" aria-hidden="true"><use href="#i-lab"/></svg>实验室</a><a href="https://github.com/erha1499/learn-juc/tree/main/content" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg>文字版</a><a href="https://github.com/erha1499/learn-juc" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-git"/></svg>GitHub</a></div>
   </nav>
   <div class="scrim"></div>
-  <main><article class="view home" id="home" data-label="导读"><header class="home-head"><h1>JUC 交互学习手册</h1><p class="lead">在文字讲不清“同一时刻”的地方，嵌入了可以一步步执行的演示：高亮的代码行是这一步正在执行的代码，旁边是这一刻对象头、缓存和等待队列里发生的变化。</p></header><ol class="units"><li><a href="#u1"><span class="n">1</span><span class="t"><b>线程基础</b><span>Java 线程就是内核线程，创建、切换、阻塞都有成本。</span></span><span class="meta"><span class="um" data-u="u1"></span></span></a></li><li><a href="#u2"><span class="n">2</span><span class="t"><b>JMM 与 volatile</b><span>写进了自己的缓存，不等于别人看得见。</span></span><span class="meta"><span>前置 1</span><span class="um" data-u="u2"></span></span></a></li><li><a href="#u3"><span class="n">3</span><span class="t"><b>synchronized</b><span>锁记在对象头里，能不进内核就不进内核。</span></span><span class="meta"><span>前置 2</span><span class="um" data-u="u3"></span></span></a></li><li><a href="#u4"><span class="n">4</span><span class="t"><b>CAS 与原子类</b><span>先比较再交换，失败了就重来。</span></span><span class="meta"><span>前置 2</span><span class="um" data-u="u4"></span></span></a></li><li><a href="#u5"><span class="n">5</span><span class="t"><b>ReentrantLock 与 AQS</b><span>AQS 只管排队，抢锁的规则交给子类。</span></span><span class="meta"><span>前置 3、4</span><span class="um" data-u="u5"></span></span></a></li><li><a href="#u6"><span class="n">6</span><span class="t"><b>Semaphore、CountDownLatch 与读写锁</b><span>换一种 state 的算法，就是一个新的同步器。</span></span><span class="meta"><span>前置 5</span><span class="um" data-u="u6"></span></span></a></li><li><a href="#u7"><span class="n">7</span><span class="t"><b>线程池</b><span>先核心，再排队，排满了加线程，线程满了就拒绝。</span></span><span class="meta"><span>前置 1、6</span><span class="um" data-u="u7"></span></span></a></li><li><a href="#u8"><span class="n">8</span><span class="t"><b>Future 与 CompletableFuture</b><span>别干等结果，先登记结果出来后要做什么。</span></span><span class="meta"><span>前置 7</span><span class="um" data-u="u8"></span></span></a></li><li><a href="#u9"><span class="n">9</span><span class="t"><b>ThreadLocal</b><span>数据挂在线程身上，ThreadLocal 只是钥匙。</span></span><span class="meta"><span>前置 1</span><span class="um" data-u="u9"></span></span></a></li><li><a href="#u10"><span class="n">10</span><span class="t"><b>并发容器与死锁</b><span>锁越细并发越高，加锁顺序一乱就会死锁。</span></span><span class="meta"><span>前置 4、6</span><span class="um" data-u="u10"></span></span></a></li><li><a href="#u11"><span class="n">11</span><span class="t"><b>手写实操题</b><span>没轮到就等，干完改状态并叫醒别人。</span></span><span class="meta"><span>前置 3、6</span><span class="um" data-u="u11"></span></span></a></li><li><a href="#u12"><span class="n">附</span><span class="t"><b>高频面试题速查表</b><span>先用一句话答出框架，追问时再回到单元里展开。</span></span><span class="meta"><span class="um" data-u="u12"></span></span></a></li></ol><section id="home-1"><h2>一条主线串起整个 JUC</h2>
+  <main><article class="view home" id="home" data-label="导读"><header class="home-head"><h1>JUC 交互学习手册</h1></header><ol class="units"><li><a href="#u1"><span class="n">1</span><span class="t"><b>线程基础</b></span><span class="meta"><span class="um" data-u="u1"></span></span></a></li><li><a href="#u2"><span class="n">2</span><span class="t"><b>JMM 与 volatile</b></span><span class="meta"><span class="um" data-u="u2"></span></span></a></li><li><a href="#u3"><span class="n">3</span><span class="t"><b>synchronized</b></span><span class="meta"><span class="um" data-u="u3"></span></span></a></li><li><a href="#u4"><span class="n">4</span><span class="t"><b>CAS 与原子类</b></span><span class="meta"><span class="um" data-u="u4"></span></span></a></li><li><a href="#u5"><span class="n">5</span><span class="t"><b>ReentrantLock 与 AQS</b></span><span class="meta"><span class="um" data-u="u5"></span></span></a></li><li><a href="#u6"><span class="n">6</span><span class="t"><b>Semaphore、CountDownLatch 与读写锁</b></span><span class="meta"><span class="um" data-u="u6"></span></span></a></li><li><a href="#u7"><span class="n">7</span><span class="t"><b>线程池</b></span><span class="meta"><span class="um" data-u="u7"></span></span></a></li><li><a href="#u8"><span class="n">8</span><span class="t"><b>Future 与 CompletableFuture</b></span><span class="meta"><span class="um" data-u="u8"></span></span></a></li><li><a href="#u9"><span class="n">9</span><span class="t"><b>ThreadLocal</b></span><span class="meta"><span class="um" data-u="u9"></span></span></a></li><li><a href="#u10"><span class="n">10</span><span class="t"><b>并发容器与死锁</b></span><span class="meta"><span class="um" data-u="u10"></span></span></a></li><li><a href="#u11"><span class="n">11</span><span class="t"><b>手写实操题</b></span><span class="meta"><span class="um" data-u="u11"></span></span></a></li><li><a href="#u12"><span class="n">附</span><span class="t"><b>高频面试题速查表</b></span><span class="meta"><span class="um" data-u="u12"></span></span></a></li></ol><section id="home-1"><h2>一条主线串起整个 JUC</h2>
 <p>并发问题的根源只有三个：<strong>可见性、有序性、原子性</strong>。JUC 里几乎所有东西，都是在用不同的代价解决这三个问题。按这条主线学，比按题背更容易记住。</p>
 <p>整条主线可以这样理解：</p>
 <ol><li><strong>硬件层</strong>：CPU 有缓存、会重排序、线程会被切换 → 产生可见性、有序性、原子性问题。</li><li><strong>语言层（JMM）</strong>：Java 用 happens-before 规则给程序员承诺，用 volatile、synchronized、final 兑现。</li><li><strong>锁的两种路线</strong>：<ul><li>悲观路线：synchronized（JVM 实现，靠对象头 + monitor）。</li><li>乐观路线：CAS（CPU 指令 cmpxchg），是原子类和 AQS 的地基。</li></ul></li><li><strong>AQS</strong>：CAS + volatile state + 等待队列 + park/unpark，搭出一个通用的“排队取锁”框架；ReentrantLock、Semaphore、CountDownLatch 都只是在它上面改了“state 怎么算”。</li><li><strong>工程层</strong>：线程池管理线程，CompletableFuture 编排异步任务，ThreadLocal 隔离数据，并发容器替代手动加锁。</li></ol>
@@ -859,7 +846,7 @@ executor.submit(() -&gt; 1 + 1);</code></pre></div>
 <p><strong>start() 和 run() 的区别</strong>：<code>start()</code> 会让 JVM 向操作系统申请一个新线程，新线程准备好后再去执行 <code>run()</code>。直接调 <code>run()</code> 只是在当前线程里执行了一个普通方法。同一个线程对象 <code>start()</code> 两次，会抛 <code>IllegalThreadStateException</code>。</p>
 </section>
 <section id="u1-5"><h2><span class="no">1.5</span>六种状态</h2>
-<p><code>Thread.State</code> 枚举定义了 6 种状态（下面有一个可以点着走的状态机）：</p>
+<p><code>Thread.State</code> 枚举定义了 6 种状态：</p>
 <ul><li><strong>NEW</strong>：new 了还没 start。</li><li><strong>RUNNABLE</strong>：包含 OS 层面的“就绪”和“运行中”。Java 不区分两者，因为时间片只有几十毫秒，区分没意义。在做阻塞 IO 的线程，Java 里也是 RUNNABLE。</li><li><strong>BLOCKED</strong>：<strong>只在等 <code>synchronized</code> 的锁时出现</strong>。</li><li><strong>WAITING</strong>：主动等别人唤醒，无超时：<code>wait()</code>、<code>join()</code>，以及单元五会用到的 <code>LockSupport.park()</code>。</li><li><strong>TIMED_WAITING</strong>：带超时的等待：<code>sleep(n)</code>、<code>wait(n)</code>、<code>join(n)</code>、<code>parkNanos</code>。</li><li><strong>TERMINATED</strong>：run 结束或抛出异常。</li></ul>
 <div class="lab-mount" data-lab="statemachine"></div>
 <p><strong>BLOCKED 和 WAITING 的区别</strong>：BLOCKED 是在<strong>等锁</strong>，抢 synchronized 的锁没抢到，锁一释放就自动去抢；WAITING 是在<strong>等通知</strong>，自己主动停下，必须等别的线程 notify、unpark 或中断它。单元三会看到，这两种线程分别待在 monitor 的两个不同区域。</p>
@@ -890,7 +877,6 @@ t.interrupt();</code></pre></div>
 <ul><li><strong>守护线程</strong>：<code>setDaemon(true)</code> 且必须在 start 前调用。所有非守护线程结束后 JVM 就退出，守护线程的 finally 不保证执行。GC 线程就是守护线程。</li><li><strong>join()</strong>：<code>t.join()</code> 让当前线程等 t 执行完再继续，<a href="#u11-4">11.4 节</a>会用它控制线程的执行顺序。</li><li><strong>yield()</strong>：提示调度器让出 CPU，仍是 RUNNABLE，可能马上又被选中。</li></ul>
 </section>
 <section id="u1-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>进程和线程有什么区别？协程呢？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">进程是资源分配的单位，线程是 CPU 调度的单位，一个进程里有多个线程。进程之间内存隔离，通信要靠管道、socket 这些手段，一个进程崩了不影响别的；同一进程的线程共享内存，直接读写共享对象就能通信，代价是要处理线程安全，而且一个线程把内存耗光会拖垮整个进程。线程比进程轻，但 Java 的平台线程和内核线程一对一，创建和切换仍要进内核。协程是由程序自己调度的轻量线程，切换不用进内核，一台机器能开几十万个，JDK 21 的虚拟线程就是这个思路，适合 IO 密集的场景。</div></details>
 <details class="qa"><summary><span>线程有哪些状态，怎么转换？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">Java 在 Thread.State 里定义了 6 种状态。new 出来还没 start 是 NEW；start 后进入 RUNNABLE，它包含操作系统层面的就绪和运行；run 执行完就是 TERMINATED。中间有三种等待：抢 synchronized 锁失败进入 BLOCKED，拿到锁就回到 RUNNABLE；调用 wait、join 或 LockSupport.park 进入 WAITING，要等别人 notify 或 unpark；带超时的 sleep、wait(n) 进入 TIMED_WAITING，时间到自动返回。补充一点：wait 的线程被唤醒后，要先回到 BLOCKED 重新抢锁。</div></details>
@@ -898,7 +884,7 @@ t.interrupt();</code></pre></div>
 </div>
 </section>
 <section id="u1-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u1-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>进程和线程有哪几点区别？虚拟线程和平台线程差在哪？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>进程是<b>资源分配</b>的单位，线程是 <b>CPU 调度</b>的单位。由此带出四点区别：进程之间内存隔离，同一进程的线程共享内存；进程通信要借助管道、socket，线程直接读写共享对象，所以要加锁；进程创建和切换更重；一个进程崩了不影响别的进程，一个线程把内存耗光会拖垮整个进程。平台线程和内核线程一对一，切换要操作系统出手；虚拟线程由 JVM 自己调度，很多个共用少量内核线程，等 IO 时让出内核线程，所以能开几十万个，适合 IO 密集的场景。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u1-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么局部变量是线程安全的，成员变量不是？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>局部变量在<b>虚拟机栈</b>里，栈是每个线程私有的，每个线程调用方法都拿到自己的一份。成员变量在<b>堆</b>上的对象里，多个线程拿到同一个对象的引用，就会读写同一份数据。注意：局部变量如果指向一个会被其他线程拿到的对象，那个对象本身仍然是共享的。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u1-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>BLOCKED 和 WAITING 有什么区别？各举一个进入的例子。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>BLOCKED 是在<b>等锁</b>：抢 synchronized 的锁没抢到，锁一释放就自动去抢。WAITING 是在<b>等通知</b>：线程调用 <code>wait()</code> 或 <code>join()</code> 主动停下，必须等别的线程 notify、等被 join 的线程结束，或者被中断，才会回来。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u1-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>catch 到 InterruptedException 后为什么要再调一次 interrupt()？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>sleep、wait 抛出 InterruptedException 时会<b>先清除中断标志</b>。如果 catch 里不恢复，外层循环的 <code>isInterrupted()</code> 读到 false，中断请求就被吞掉了，线程停不下来，上层代码也不知道发生过中断（<a href="#u1-6">1.6 节</a>演示的“什么都不做”分支）。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u1-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>进程和线程有哪几点区别？虚拟线程和平台线程差在哪？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>进程是<b>资源分配</b>的单位，线程是 <b>CPU 调度</b>的单位。由此带出四点区别：进程之间内存隔离，同一进程的线程共享内存；进程通信要借助管道、socket，线程直接读写共享对象，所以要加锁；进程创建和切换更重；一个进程崩了不影响别的进程，一个线程把内存耗光会拖垮整个进程。平台线程和内核线程一对一，切换要操作系统出手；虚拟线程由 JVM 自己调度，很多个共用少量内核线程，等 IO 时让出内核线程，所以能开几十万个，适合 IO 密集的场景。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u1-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么局部变量是线程安全的，成员变量不是？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>局部变量在<b>虚拟机栈</b>里，栈是每个线程私有的，每个线程调用方法都拿到自己的一份。成员变量在<b>堆</b>上的对象里，多个线程拿到同一个对象的引用，就会读写同一份数据。注意：局部变量如果指向一个会被其他线程拿到的对象，那个对象本身仍然是共享的。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u1-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>BLOCKED 和 WAITING 有什么区别？各举一个进入的例子。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>BLOCKED 是在<b>等锁</b>：抢 synchronized 的锁没抢到，锁一释放就自动去抢。WAITING 是在<b>等通知</b>：线程调用 <code>wait()</code> 或 <code>join()</code> 主动停下，必须等别的线程 notify、等被 join 的线程结束，或者被中断，才会回来。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u1-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>catch 到 InterruptedException 后为什么要再调一次 interrupt()？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>sleep、wait 抛出 InterruptedException 时会<b>先清除中断标志</b>。如果 catch 里不恢复，外层循环的 <code>isInterrupted()</code> 读到 false，中断请求就被吞掉了，线程停不下来，上层代码也不知道发生过中断（<a href="#u1-6">1.6 节</a>演示的“什么都不做”分支）。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#home"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span>导读</span></a><a class="next" href="#u2"><span class="n">2</span><span>JMM 与 volatile</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u2" data-label="单元二 JMM 与 volatile"><header class="u-head"><div class="u-no">2</div><h1>JMM 与 volatile</h1></header>
 <p class="core">并发 bug 有三个来源：CPU 缓存让一个线程的写入别人暂时看不见，编译器和 CPU 会调换指令的顺序，线程随时会被切走。volatile 管得了前两个，管不了第三个。</p>
@@ -1046,13 +1032,12 @@ if (ready) {      // ③ volatile 读
 <div class="tbl"><table><thead><tr><th>对比项</th><th>volatile</th><th>synchronized</th></tr></thead><tbody><tr><td>修饰对象</td><td>只能修饰变量</td><td>方法、代码块</td></tr><tr><td>可见性</td><td>保证</td><td>保证（解锁前刷主存，加锁时清工作内存）</td></tr><tr><td>有序性</td><td>保证（禁止重排）</td><td>保证“结果有序”（临界区内仍可重排，但单线程执行，外界无感）</td></tr><tr><td>原子性</td><td><strong>不保证</strong></td><td>保证</td></tr><tr><td>是否阻塞</td><td>不阻塞</td><td>可能阻塞</td></tr><tr><td>性能</td><td>轻量，读几乎和普通变量一样</td><td>经锁优化后也不差，但重度竞争时要进内核</td></tr></tbody></table></div>
 </section>
 <section id="u2-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>谈谈你对 volatile 的理解。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">volatile 修饰共享变量，有两个作用。第一是可见性：一个线程写了它，其他线程马上能读到最新值。比如用 boolean 做停止标志，不加 volatile 的话，JIT 可能把循环优化成死循环。第二是禁止指令重排：读写它时会插入内存屏障，典型应用是 DCL 单例，防止别的线程拿到还没初始化完的对象。但它不保证原子性，count++ 这种读改写操作还是要用锁或 AtomicInteger。</div></details>
 </div>
 </section>
 <section id="u2-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u2-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>有了 MESI，为什么还需要 volatile？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>MESI 本身能保证缓存一致，但 CPU 为了不等待，在它前面加了<b>写缓冲</b>和<b>失效队列</b>，于是会出现“写了别人暂时看不到”和“顺序看起来被打乱”。另外 JIT 还可能把读提到循环外。volatile 让 JIT 插入内存屏障（清空写缓冲、处理失效队列），并禁止这类编译优化。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u2-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>用 happens-before 解释上面的 data/ready 例子。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① <code>data = 42</code> happens-before ② <code>ready = true</code>（程序顺序规则）；② happens-before ③ 读到 ready 为 true（volatile 规则）；③ happens-before ④ <code>print(data)</code>（程序顺序规则）。由传递性得到 ① happens-before ④，所以 ④ 一定能看到 42。去掉 volatile，② 和 ③ 之间就没有任何规则相连，结论就推不出来了。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u2-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>DCL 去掉 volatile 会出什么问题？去掉第二次检查呢？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>去掉 volatile：<code>new Singleton()</code> 的“执行构造方法”和“把引用赋给 instance”可能重排，另一个线程在锁外的第一次检查看到 instance 不为 null，就拿走一个还没初始化完的对象。去掉第二次检查：两个线程都通过第一次检查后排队进锁，后进锁的线程不再检查，会再 new 一个，单例被破坏。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u2-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>两个线程各加 50 次，最小结果为什么是 2？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>构造方法：A 读到 0 后被切走；B 完整执行 49 次，x = 49；A 回来写回 1，B 的 49 次全被覆盖；B 第 50 次读到 1 后被切走；A 执行完剩下的 49 次，x = 50；B 回来写回 2。关键是两次“读到旧值、挂起很久、再写回覆盖别人”。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u2-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>有了 MESI，为什么还需要 volatile？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>MESI 本身能保证缓存一致，但 CPU 为了不等待，在它前面加了<b>写缓冲</b>和<b>失效队列</b>，于是会出现“写了别人暂时看不到”和“顺序看起来被打乱”。另外 JIT 还可能把读提到循环外。volatile 让 JIT 插入内存屏障（清空写缓冲、处理失效队列），并禁止这类编译优化。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u2-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>用 happens-before 解释上面的 data/ready 例子。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① <code>data = 42</code> happens-before ② <code>ready = true</code>（程序顺序规则）；② happens-before ③ 读到 ready 为 true（volatile 规则）；③ happens-before ④ <code>print(data)</code>（程序顺序规则）。由传递性得到 ① happens-before ④，所以 ④ 一定能看到 42。去掉 volatile，② 和 ③ 之间就没有任何规则相连，结论就推不出来了。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u2-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>DCL 去掉 volatile 会出什么问题？去掉第二次检查呢？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>去掉 volatile：<code>new Singleton()</code> 的“执行构造方法”和“把引用赋给 instance”可能重排，另一个线程在锁外的第一次检查看到 instance 不为 null，就拿走一个还没初始化完的对象。去掉第二次检查：两个线程都通过第一次检查后排队进锁，后进锁的线程不再检查，会再 new 一个，单例被破坏。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u2-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>两个线程各加 50 次，最小结果为什么是 2？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>构造方法：A 读到 0 后被切走；B 完整执行 49 次，x = 49；A 回来写回 1，B 的 49 次全被覆盖；B 第 50 次读到 1 后被切走；A 执行完剩下的 49 次，x = 50；B 回来写回 2。关键是两次“读到旧值、挂起很久、再写回覆盖别人”。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u1"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">1</span><span>线程基础</span></a><a class="next" href="#u3"><span class="n">3</span><span>synchronized</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u3" data-label="单元三 synchronized"><header class="u-head"><div class="u-no">3</div><h1>synchronized</h1></header>
 <p class="core">synchronized 锁的是<strong>对象</strong>，锁的状态就记在对象自己身上。JVM 对它的所有优化只有一个目的：<strong>能不进内核就不进内核</strong>。</p>
@@ -1068,7 +1053,7 @@ if (ready) {      // ③ volatile 读
 <ul><li><strong>它不在 Java 对象里</strong>，是 JVM 另外分配的一块内存。对象通过对象头里的 Mark Word 找到它（Mark Word 是对象头里记录锁状态的 8 个字节，<a href="#u3-4">3.4 节</a>细讲）。</li><li><strong>不是每个对象一出生就有 monitor</strong>。出现锁竞争，或者在锁内调用 <code>wait()</code> 时，JVM 才给对象分配一个，这叫“锁膨胀”。没有竞争的 synchronized 根本用不到它（<a href="#u3-5">3.5 节</a>的锁升级）。</li><li><strong>它内部分三个区域</strong>，线程待在哪个区域，决定了它在 Java 里是什么状态。</li></ul>
 <p>用一间诊室来类比这三个区域：</p>
 <div class="tbl"><table><thead><tr><th>区域</th><th>诊室类比</th><th>线程状态</th></tr></thead><tbody><tr><td>Owner</td><td>正在诊室里看病的人，同一时刻最多一个</td><td>持有锁，通常是 RUNNABLE</td></tr><tr><td>EntryList</td><td>门口排队、等着进诊室的人</td><td>BLOCKED</td></tr><tr><td>WaitSet</td><td>看到一半发现化验结果没出来，主动出门去休息室等叫号的人</td><td>WAITING 或 TIMED_WAITING</td></tr></tbody></table></div>
-<p>线程在三个区域间怎么流转，可以在下面的演示里一步步看。最关键的是最后一步：<strong>叫号（notify）只是把人从休息室叫回门口排队，不是直接请进诊室</strong>。</p>
+<p>线程在三个区域之间流转，最关键的是最后一步：<strong>叫号（notify）只是把人从休息室叫回门口排队，不是直接请进诊室</strong>。</p>
 <div class="lab-mount" data-lab="monitordemo"></div>
 <p>线程在 monitor 里的流转：</p>
 <ol><li>抢锁：把 Owner 设成自己。这一步用的是一条叫 <strong>CAS</strong> 的原子指令：先看 Owner 是不是空的，是空的才写入，中间不会被别的线程打断，所以几个线程同时抢，只有一个能成功（单元四细讲）。</li><li>重入：如果 Owner 已经是自己，就把重入计数加一。这就是 synchronized <strong>可重入</strong>的实现：同一个线程可以再次拿到自己已经持有的锁，同步方法 A 调用同步方法 B 不会把自己堵住。</li><li>抢不到：先自旋几轮（原地循环重试，不睡下），还抢不到就进入 EntryList，然后挂起（BLOCKED）。</li><li>持锁线程调用 <code>wait()</code>：释放锁，进入 WaitSet。</li><li>其他线程调用 <code>notify()</code>：把 WaitSet 里的一个线程挪到 EntryList，它要<strong>重新抢锁</strong>。</li><li>释放锁：重入计数减到 0 后清空 Owner，并唤醒一个等锁的线程。被唤醒的线程要和刚好到来的新线程一起抢，所以 <strong>synchronized 是非公平锁</strong>。</li></ol>
@@ -1141,7 +1126,7 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
 </div></details>
 </section>
 <section id="u3-5"><h2><span class="no">3.5</span>锁升级全过程</h2>
-<p>JDK 1.6 之前 synchronized 一上来就是重量级锁。1.6 引入了分级：<strong>无锁 → 偏向锁 → 轻量级锁 → 重量级锁</strong>，按竞争程度逐级升级，一般不降级（下面可以一步步走一遍）。理解的关键是问自己：<strong>每一级针对什么场景，省掉了什么开销？</strong></p>
+<p>JDK 1.6 之前 synchronized 一上来就是重量级锁。1.6 引入了分级：<strong>无锁 → 偏向锁 → 轻量级锁 → 重量级锁</strong>，按竞争程度逐级升级，一般不降级。理解的关键是问自己：<strong>每一级针对什么场景，省掉了什么开销？</strong></p>
 <div class="lab-mount" data-lab="upgrade"></div>
 <p><strong>① 偏向锁：针对“始终只有一个线程反复加锁”</strong></p>
 <ul><li>第一次加锁时，用一次 CAS 把线程 ID 写进 Mark Word。</li><li>之后同一个线程再进入，只比较一下线程 ID，<strong>连 CAS 都不用</strong>。退出时也不主动撤销偏向。</li><li>另一个线程来加锁时，要先<strong>撤销偏向</strong>，再升级为轻量级锁。撤销要等所有 Java 线程都停下来（这叫 STW，Stop The World，GC 时也会这样停），所以很贵。</li><li>调用过 <code>hashCode()</code> 的对象进不了偏向锁：线程 ID 和 hashCode 要占 Mark Word 里同一块位置。这样的对象加锁时直接走轻量级。</li></ul>
@@ -1158,7 +1143,6 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
 <ul><li><strong>自适应自旋</strong>：自旋次数不固定，由上次在同一把锁上的自旋结果决定。上次自旋成功就多转几圈，否则少转或不转。</li><li><strong>锁消除</strong>：JIT 发现一个锁对象只会在一个线程里用（这种分析叫逃逸分析），就把锁直接去掉。例如方法里 new 出来、用完就丢的 <code>StringBuffer</code>，它的 <code>append()</code> 虽然带 synchronized，也不会真的加锁。</li><li><strong>锁粗化</strong>：循环里反复加解同一把锁，合并成一次大范围的加锁。</li></ul>
 </section>
 <section id="u3-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>讲一下 synchronized 的底层原理。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">synchronized 是对象锁，底层靠 JVM 的 Monitor 实现。同步代码块编译后是 monitorenter 和 monitorexit 指令，同步方法是方法上的 ACC_SYNCHRONIZED 标志。Monitor 里有三个关键结构：Owner 记录持有锁的线程，EntryList 放抢锁失败、处于 BLOCKED 的线程，WaitSet 放调用了 wait 的线程。线程抢锁就是把 Owner 设成自己，如果 Owner 已经是自己就把重入计数加一，所以它是可重入的；释放时唤醒 EntryList 里的线程重新竞争，新来的线程也能抢，所以它是非公平的。</div></details>
 <details class="qa"><summary><span>抢不到 synchronized 锁的线程会怎样？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">看锁当时在哪一级。轻量级锁状态下 CAS 失败，说明出现了竞争，锁膨胀成重量级锁。到了重量级锁，线程先自适应自旋几轮，期间锁被释放就直接拿到；还拿不到，就进入 Monitor 的 EntryList 排队并挂起，状态是 BLOCKED。持有者释放锁时唤醒排队的线程，被唤醒的线程要和新来的线程一起重新抢，所以 synchronized 是非公平的。另外，等 synchronized 锁的过程不能被中断，也不能设超时。</div></details>
@@ -1166,7 +1150,7 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
 </div>
 </section>
 <section id="u3-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u3-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>wait 为什么必须在 synchronized 里，且要放在 while 里？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>必须在 synchronized 里：WaitSet 属于对象的 monitor，只有 Owner 才能往里放人、叫人，否则抛 <code>IllegalMonitorStateException</code>；设计上也是为了让“判断条件 + wait”成为原子操作，避免丢失唤醒。要放在 while 里：Java 的 monitor 是 Mesa 风格，被 notify 只是回到 EntryList 重新抢锁，真正拿到锁时条件可能已经被别的线程改掉，也可能是虚假唤醒，所以要重新检查（<a href="#u3-3">3.3 节</a>的演示里 C 就是这样又睡回去的）。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Monitor 的三个区域各对应哪种线程状态？被 notify 的线程立刻就能执行吗？在 jstack 里会看到什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>Owner：持有锁的线程，通常是 RUNNABLE（在锁里 sleep 时是 TIMED_WAITING）；EntryList：等锁的线程，BLOCKED；WaitSet：调用了 wait 的线程，WAITING 或 TIMED_WAITING。被 notify 的线程<b>不能立刻执行</b>：它只是从 WaitSet 挪到 EntryList，变成 BLOCKED，要等 Owner 释放锁并抢到锁之后才继续。jstack 里显示 <code>waiting to re-lock in wait()</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>synchronized 抛异常为什么能自动释放锁？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>同步代码块编译后有一张<b>异常表</b>：块内抛出任何异常都会跳到一段处理代码，先执行 <code>monitorexit</code> 释放锁，再 <code>athrow</code> 把异常重新抛出去。同步方法则由 JVM 在方法异常退出时自动释放锁。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>无锁、偏向、轻量、重量四种状态下 Mark Word 分别存什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>无锁：hashCode 31 位 + GC 年龄 4 位，偏向位 0，锁标志 01。偏向锁：持有线程的指针 54 位 + epoch + GC 年龄，偏向位 1，锁标志 01。轻量级锁：指向持锁线程栈上 Lock Record 的指针，锁标志 00。重量级锁：指向 ObjectMonitor 的指针，锁标志 10。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>偏向锁为什么被废弃？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>撤销偏向要等全局安全点（STW），代价高；它只在“始终一个线程反复加锁”的场景收益明显，比如老式的 Vector、Hashtable，而现代应用多是线程池并发，收益很小；实现复杂、维护成本高。JDK 15 起默认关闭并废弃。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>调用过 hashCode 的对象，加锁会怎样？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>不能再进入偏向锁：hashCode 和线程指针要用 Mark Word 里同一块位置，只能留一个。这样的对象加锁直接走轻量级锁；如果对象正处于偏向状态时调用 hashCode，偏向会被撤销。轻量级锁和重量级锁没有这个问题，原 Mark Word 保存在 Lock Record 或 monitor 里。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q7"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么 synchronized 是非公平的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>释放锁时被唤醒的线程，要和刚好到达、正在自旋的新线程一起竞争，新线程往往先抢到；而且新来的等锁线程先压进 <code>_cxq</code>（后进先出），本身就不是严格的先来先得。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q8"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>用代码怎么证明 hashCode 存在 Mark Word 里？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>用 <code>Unsafe.getLong(obj, 0L)</code> 读出对象开头的 8 字节（就是 Mark Word），右移 8 位取 31 位，和 <code>obj.hashCode()</code> 的返回值比较。<a href="#u3-4">3.4 节</a>在 JDK 17 上实测，两者都是 <code>0x5c647e05</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q9"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>只有一个线程、在锁里调用一次 wait()，锁会变成什么状态？为什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><b>重量级锁</b>（锁标志 10）。WaitSet 只存在于 ObjectMonitor 里，轻量级锁没有地方放等待的线程，所以调用 wait 会强制锁膨胀，哪怕根本没有竞争（<a href="#u3-4">3.4 节</a> MarkWordDemo 第 6、7 行）。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u3-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>wait 为什么必须在 synchronized 里，且要放在 while 里？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>必须在 synchronized 里：WaitSet 属于对象的 monitor，只有 Owner 才能往里放人、叫人，否则抛 <code>IllegalMonitorStateException</code>；设计上也是为了让“判断条件 + wait”成为原子操作，避免丢失唤醒。要放在 while 里：Java 的 monitor 是 Mesa 风格，被 notify 只是回到 EntryList 重新抢锁，真正拿到锁时条件可能已经被别的线程改掉，也可能是虚假唤醒，所以要重新检查（<a href="#u3-3">3.3 节</a>的演示里 C 就是这样又睡回去的）。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Monitor 的三个区域各对应哪种线程状态？被 notify 的线程立刻就能执行吗？在 jstack 里会看到什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>Owner：持有锁的线程，通常是 RUNNABLE（在锁里 sleep 时是 TIMED_WAITING）；EntryList：等锁的线程，BLOCKED；WaitSet：调用了 wait 的线程，WAITING 或 TIMED_WAITING。被 notify 的线程<b>不能立刻执行</b>：它只是从 WaitSet 挪到 EntryList，变成 BLOCKED，要等 Owner 释放锁并抢到锁之后才继续。jstack 里显示 <code>waiting to re-lock in wait()</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>synchronized 抛异常为什么能自动释放锁？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>同步代码块编译后有一张<b>异常表</b>：块内抛出任何异常都会跳到一段处理代码，先执行 <code>monitorexit</code> 释放锁，再 <code>athrow</code> 把异常重新抛出去。同步方法则由 JVM 在方法异常退出时自动释放锁。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>无锁、偏向、轻量、重量四种状态下 Mark Word 分别存什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>无锁：hashCode 31 位 + GC 年龄 4 位，偏向位 0，锁标志 01。偏向锁：持有线程的指针 54 位 + epoch + GC 年龄，偏向位 1，锁标志 01。轻量级锁：指向持锁线程栈上 Lock Record 的指针，锁标志 00。重量级锁：指向 ObjectMonitor 的指针，锁标志 10。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>偏向锁为什么被废弃？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>撤销偏向要等全局安全点（STW），代价高；它只在“始终一个线程反复加锁”的场景收益明显，比如老式的 Vector、Hashtable，而现代应用多是线程池并发，收益很小；实现复杂、维护成本高。JDK 15 起默认关闭并废弃。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>调用过 hashCode 的对象，加锁会怎样？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>不能再进入偏向锁：hashCode 和线程指针要用 Mark Word 里同一块位置，只能留一个。这样的对象加锁直接走轻量级锁；如果对象正处于偏向状态时调用 hashCode，偏向会被撤销。轻量级锁和重量级锁没有这个问题，原 Mark Word 保存在 Lock Record 或 monitor 里。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q7"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么 synchronized 是非公平的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>释放锁时被唤醒的线程，要和刚好到达、正在自旋的新线程一起竞争，新线程往往先抢到；而且新来的等锁线程先压进 <code>_cxq</code>（后进先出），本身就不是严格的先来先得。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q8"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>用代码怎么证明 hashCode 存在 Mark Word 里？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>用 <code>Unsafe.getLong(obj, 0L)</code> 读出对象开头的 8 字节（就是 Mark Word），右移 8 位取 31 位，和 <code>obj.hashCode()</code> 的返回值比较。<a href="#u3-4">3.4 节</a>在 JDK 17 上实测，两者都是 <code>0x5c647e05</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u3-q9"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>只有一个线程、在锁里调用一次 wait()，锁会变成什么状态？为什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><b>重量级锁</b>（锁标志 10）。WaitSet 只存在于 ObjectMonitor 里，轻量级锁没有地方放等待的线程，所以调用 wait 会强制锁膨胀，哪怕根本没有竞争（<a href="#u3-4">3.4 节</a> MarkWordDemo 第 6、7 行）。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u2"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">2</span><span>JMM 与 volatile</span></a><a class="next" href="#u4"><span class="n">4</span><span>CAS 与原子类</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u4" data-label="单元四 CAS 与原子类"><header class="u-head"><div class="u-no">4</div><h1>CAS 与原子类</h1></header>
 <p class="core">CAS 是一条 CPU 原子指令：先比较，相等才交换。它不让线程睡下，失败了就重来。</p>
@@ -1248,14 +1232,13 @@ ref.compareAndSet(100, 101, stamp, stamp + 1);  // 值和版本号都对才成�
 <p>Java 里实现乐观锁，可以用原子类（CAS）、<code>AtomicStampedReference</code>（带版本号的 CAS），或者自己维护版本号。单元六的 StampedLock 会把这个思路用在读上。</p>
 </section>
 <section id="u4-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>CAS 你知道吗？有什么问题？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">CAS 是 Compare And Swap，比较并交换，有三个参数：内存位置、预期值和新值，只有内存里的值等于预期值时才改成新值，否则失败。它是乐观锁的思想，不加锁，失败就自旋重试。原子性由 CPU 的 cmpxchg 指令保证，Java 里通过 Unsafe 调用，AtomicInteger 就是 volatile 的 value 加上 CAS 自旋实现的。它有三个问题：ABA 问题，用 AtomicStampedReference 加版本号解决；竞争激烈时自旋开销大，可以用 LongAdder 分散热点；只能保证一个变量的原子操作，多个变量要封装成 AtomicReference 或直接加锁。</div></details>
 <details class="qa"><summary><span>乐观锁和悲观锁有什么区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">悲观锁认为一定会有人来改，先加锁再操作，比如 synchronized 和 ReentrantLock，适合写多、竞争激烈的场景。乐观锁认为一般没人改，操作时不加锁，提交时再检查有没有被改过，用 CAS 或数据库版本号实现，适合读多写少。</div></details>
 </div>
 </section>
 <section id="u4-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u4-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>CAS 的原子性由谁保证？Java 层面调的是什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>由 <b>CPU 指令</b>保证：x86 上是 <code>cmpxchg</code>，多核时加 <code>lock</code> 前缀，比较和交换在一条指令里完成，中间不会被打断。Java 层面调的是 <code>Unsafe</code> 的 native 方法，如 <code>compareAndSwapInt(对象, 字段偏移量, 预期值, 新值)</code>，原子类都是在它外面包了一层“读最新值 + CAS + 失败重试”。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u4-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span><a href="#u4-1">4.1 节</a>的实验里 CAS 失败了几十万次，结果为什么还是对的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>每次 CAS 都先比较：计数器的值还是自己刚读到的那个，才写入新值。被别的线程抢先改过，CAS 就失败、什么都不写，线程重新读最新值再试。所以每一次成功的加一，都是在最新值的基础上加的，不会有两个线程基于同一个旧值写回。失败只浪费 CPU，不会算错。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u4-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>举一个 ABA 真的会出问题的例子。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>无锁栈：栈是 A → B → C。线程 1 准备弹出，读到栈顶 A、下一个是 B，然后被切走。线程 2 弹出 A、弹出 B，再把 A 压回去，栈变成 A → C。线程 1 回来 CAS(栈顶: A → B) 成功，栈顶指向了已经被弹出的 B。CAS 只比较“是不是 A”，看不出 A 中间离开又回来过。解决办法是加版本号：<code>AtomicStampedReference</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u4-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>LongAdder 为什么比 AtomicLong 快？代价是什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>AtomicLong 所有线程 CAS 同一个 value，竞争激烈时大量失败重试。LongAdder 把热点<b>分散</b>到 <code>base</code> 和一组 <code>Cell</code> 上，不同线程改不同的 Cell，冲突少得多，Cell 之间还做了缓存行填充，避免伪共享。代价：<code>sum()</code> 要把 base 和所有 Cell 加起来，加的过程中别人还在改，不是精确的快照；内存占用也更大。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u4-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么不能所有锁都用 CAS？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>CAS 失败就重试，只适合“操作短、竞争小”。竞争激烈时大量线程空转，比挂起更费 CPU；临界区长时，每次重试都要把整段逻辑重做；有副作用的操作（发请求、写文件）没法重做；CAS 一次只能改一个变量。所以单元五的 ReentrantLock 先 CAS 试一下，失败了才排队挂起。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u4-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>CAS 的原子性由谁保证？Java 层面调的是什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>由 <b>CPU 指令</b>保证：x86 上是 <code>cmpxchg</code>，多核时加 <code>lock</code> 前缀，比较和交换在一条指令里完成，中间不会被打断。Java 层面调的是 <code>Unsafe</code> 的 native 方法，如 <code>compareAndSwapInt(对象, 字段偏移量, 预期值, 新值)</code>，原子类都是在它外面包了一层“读最新值 + CAS + 失败重试”。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u4-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span><a href="#u4-1">4.1 节</a>的实验里 CAS 失败了几十万次，结果为什么还是对的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>每次 CAS 都先比较：计数器的值还是自己刚读到的那个，才写入新值。被别的线程抢先改过，CAS 就失败、什么都不写，线程重新读最新值再试。所以每一次成功的加一，都是在最新值的基础上加的，不会有两个线程基于同一个旧值写回。失败只浪费 CPU，不会算错。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u4-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>举一个 ABA 真的会出问题的例子。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>无锁栈：栈是 A → B → C。线程 1 准备弹出，读到栈顶 A、下一个是 B，然后被切走。线程 2 弹出 A、弹出 B，再把 A 压回去，栈变成 A → C。线程 1 回来 CAS(栈顶: A → B) 成功，栈顶指向了已经被弹出的 B。CAS 只比较“是不是 A”，看不出 A 中间离开又回来过。解决办法是加版本号：<code>AtomicStampedReference</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u4-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>LongAdder 为什么比 AtomicLong 快？代价是什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>AtomicLong 所有线程 CAS 同一个 value，竞争激烈时大量失败重试。LongAdder 把热点<b>分散</b>到 <code>base</code> 和一组 <code>Cell</code> 上，不同线程改不同的 Cell，冲突少得多，Cell 之间还做了缓存行填充，避免伪共享。代价：<code>sum()</code> 要把 base 和所有 Cell 加起来，加的过程中别人还在改，不是精确的快照；内存占用也更大。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u4-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么不能所有锁都用 CAS？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>CAS 失败就重试，只适合“操作短、竞争小”。竞争激烈时大量线程空转，比挂起更费 CPU；临界区长时，每次重试都要把整段逻辑重做；有副作用的操作（发请求、写文件）没法重做；CAS 一次只能改一个变量。所以单元五的 ReentrantLock 先 CAS 试一下，失败了才排队挂起。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u3"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">3</span><span>synchronized</span></a><a class="next" href="#u5"><span class="n">5</span><span>ReentrantLock 与 AQS</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u5" data-label="单元五 ReentrantLock 与 AQS"><header class="u-head"><div class="u-no">5</div><h1>ReentrantLock 与 AQS</h1></header>
 <p class="core">ReentrantLock 是一把纯 Java 写的锁：抢锁就是用 CAS 把一个变量 <code>state</code> 从 0 改成 1，抢不到就排队睡下。“排队、睡下、叫醒”这部分是通用的，JDK 把它写成了 <strong>AQS</strong>。</p>
@@ -1393,7 +1376,6 @@ public final boolean release(int arg) {
     return false;
 }</code></pre></div>
 <ol><li><strong>先试</strong>：调子类的 tryAcquire。成功就直接返回，完全不碰队列（第①步）。</li><li><strong>排队</strong>：失败就把当前线程包成一个节点，用 CAS 接到队尾（第②、④步）。</li><li><strong>睡下</strong>：给前一个节点做记号，然后 park（第③、④步）。</li><li><strong>被叫醒再试</strong>：醒来后如果排在 head 后面，就再试一次。成功就成为新的 head，失败就回到第 3 步（第⑥步）。</li></ol>
-<p>下面的演示把这个过程放慢了，还能切换公平锁和非公平锁做对比。</p>
 <div class="lab-mount" data-lab="aqs"></div>
 <details class="deep"><summary><span class="badge" title="第一遍可以跳过">深入一层</span><span class="deep-t">acquire 和 release 的源码细节</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="deep-b">
 <ul><li><strong>addWaiter</strong>：把当前线程包成 Node，先设 <code>node.prev = tail</code>，再 CAS 把 tail 指向自己，成功后才设 <code>前驱.next = node</code>。队列为空时先用 CAS 放一个虚拟 head。</li><li><strong>acquireQueued</strong>：一个死循环。前驱是 head 就 tryAcquire，成功则 <code>setHead(node)</code>（把节点的 thread 置空），旧 head 出队。否则调 <code>shouldParkAfterFailedAcquire</code>，把前驱的 waitStatus 设为 SIGNAL，顺便跳过已取消的前驱。第一次做完记号不会立刻睡，而是回到循环开头再试一次，还失败才 <code>parkAndCheckInterrupt()</code>。</li><li><strong>waitStatus 的取值</strong>：0 是初始值；<code>SIGNAL(-1)</code> 就是上面的记号；<code>CANCELLED(1)</code> 表示等待超时或被中断、已经放弃排队；<code>CONDITION(-2)</code> 表示在条件队列里（<a href="#u5-6">5.6 节</a>）；<code>PROPAGATE(-3)</code> 用于共享模式（单元六）。</li><li><strong>中断</strong>：<code>acquire</code> 不响应中断，排队时被 interrupt 只记一笔，拿到锁后用 <code>selfInterrupt()</code> 把中断标志补上。<code>lockInterruptibly()</code> 走的是 <code>acquireInterruptibly</code>，被中断就抛异常并取消节点。</li><li><strong>唤醒时为什么从 tail 往前找</strong>：<code>unparkSuccessor</code> 发现 head.next 为 null 或已取消时，会从 tail 往前找离 head 最近的有效节点。因为 addWaiter 是先设 prev、再 CAS tail、最后才设 next，任何时刻 prev 链都是完整的，而 next 链可能暂时断开。这也是队列要做成<strong>双向链表</strong>的原因：取消节点、判断“前驱是不是 head”都要往前看。</li><li><strong>CLH</strong>：这个队列是 CLH 锁（一种经典的自旋锁队列）的变体。CLH 里每个线程自旋盯着前驱的状态，“记号做在前驱上”就是从这里来的。AQS 把自旋改成了 park，又加了 next 指针。</li></ul>
@@ -1439,7 +1421,6 @@ notEmpty.signal();                                // 只叫醒消费者</code></
 <p><strong>怎么选</strong>：简单互斥优先用 synchronized，代码简洁、不会忘了释放，没有竞争时还有锁升级优化（<a href="#u3-5">3.5 节</a>）。需要可中断、超时、公平、多个 Condition 时用 ReentrantLock。典型场景：用 <code>tryLock</code> 避免死锁，生产者消费者的“不满 / 不空”两个 Condition。</p>
 </section>
 <section id="u5-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>什么是 AQS？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">AQS 是 AbstractQueuedSynchronizer，是 JUC 里构建锁和同步器的基础框架，ReentrantLock、Semaphore、CountDownLatch 都基于它。它的核心是三样东西：一个 volatile 的 int state 表示资源状态，用 CAS 修改；一个 FIFO 的双向等待队列，抢不到资源的线程被封装成节点排队；以及 LockSupport 的 park/unpark，用来挂起和唤醒线程。它用模板方法模式，子类只需要实现 tryAcquire、tryRelease，定义 state 怎么改算抢到，排队和唤醒都由 AQS 完成。可以把它类比成用 Java 写的 Monitor：同步队列对应 EntryList，Condition 队列对应 WaitSet。</div></details>
 <details class="qa"><summary><span>ReentrantLock 的实现原理？公平锁和非公平锁有什么区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">ReentrantLock 是基于 AQS 的可重入互斥锁。加锁时用 CAS 把 state 从 0 改成 1，成功就把持有者设成自己；如果持有者就是自己，state 加一，这就是重入；都不满足就进入 AQS 的队列，把前驱节点标成 SIGNAL 后 park。释放时 state 减到 0 才算真正释放，然后唤醒 head 后面的线程，它醒来后再去抢锁。公平和非公平只差一步：公平锁抢锁前先用 hasQueuedPredecessors 看有没有人排在前面，非公平锁直接 CAS。非公平锁让正在运行的线程直接拿到锁，省掉了挂起和唤醒，吞吐量高得多，但排队的线程可能饥饿，所以 ReentrantLock 默认是非公平的。</div></details>
@@ -1447,7 +1428,7 @@ notEmpty.signal();                                // 只叫醒消费者</code></
 </div>
 </section>
 <section id="u5-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u5-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>ReentrantLock 的 unlock 为什么必须放在 finally 里？lock() 为什么写在 try 外面？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>ReentrantLock 是普通的 Java 对象，没有 synchronized 那样由编译器生成的异常出口。临界区抛了异常又没走到 unlock，state 就一直不为 0，其他线程永远拿不到锁，所以 unlock 必须放在 finally 里。lock() 写在 try 外面，是因为如果 lock 本身失败了（比如 lockInterruptibly 被中断），线程并没有拿到锁，不应该再去 finally 里 unlock，否则会抛 <code>IllegalMonitorStateException</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>等 ReentrantLock 的线程是什么状态？和等 synchronized 的线程有什么不同？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>等 ReentrantLock 的线程是 <b>WAITING</b>，jstack 显示 <code>WAITING (parking)</code> 和 <code>parking to wait for ... ReentrantLock$NonfairSync</code>。等 synchronized 的线程是 <b>BLOCKED</b>，在对象 monitor 的 EntryList 里。区别在挂起方式：前者是 AQS 用 <code>LockSupport.park()</code> 挂起的，后者是 JVM 的 ObjectMonitor 挂起的。另外，ReentrantLock 的持有者要用 <code>jstack -l</code> 在 <code>Locked ownable synchronizers</code> 里看。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>借 AQS 写一把锁，子类要实现哪两个方法？排队和唤醒是谁做的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>子类实现 <code>tryAcquire</code> 和 <code>tryRelease</code>：只管用 CAS 改 state、返回成功还是失败，一行都不碰队列。排队和唤醒都是 AQS 做的：<code>acquire</code> 先调 tryAcquire，失败就把线程包成节点接到队尾并 park；<code>release</code> 先调 tryRelease，返回 true 就 unpark 排在最前面的线程。这就是模板方法模式。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>T1 持有锁，T2、T3 排队。T1 释放后，state、head 和队列分别怎么变？head 节点的 thread 为什么是 null？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>T1 释放：state 从 1 变成 0，持有者清空；head 上有“办完叫醒我”的记号（SIGNAL），于是擦掉记号，unpark head 后面的 T2。T2 醒来发现自己排在 head 后面，再 CAS 一次，成功后 state 变回 1、持有者是 T2，<b>T2 的节点成为新的 head</b>，旧 head 出队，队列变成 head(T2) → T3。head 代表的是“正在办事的人”，他已经拿到锁、不用再排队，所以节点里的 thread 被清空；一开始 T1 没排过队，队列初始化时给它补的也是一个 thread 为 null 的虚拟节点。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>公平锁和非公平锁在代码上只差哪一行？非公平锁为什么快？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>只差 tryAcquire 里的 <code>!hasQueuedPredecessors()</code>：公平锁抢之前先看队列里有没有比自己早来的人，有就去排队；非公平锁直接 CAS。非公平锁快，是因为刚释放锁的线程（或刚到的线程）正在 CPU 上跑，可以直接拿走锁，省掉了“unpark 队头线程、等操作系统把它调度起来”这一来一回。<a href="#u5-5">5.5 节</a>的实测：4 个线程各加锁 10 万次，非公平 7 ms，公平 964 ms。代价是排队的线程可能饥饿。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Condition 的 await 和 signal 分别把节点从哪个队列挪到哪个队列？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><code>await()</code>：把当前线程包成节点放进这个 Condition 的<b>条件队列</b>，完全释放锁（记下重入次数），然后 park。<code>signal()</code>：把条件队列的第一个节点挪到<b>同步队列</b>的队尾。被挪过去的线程像普通排队者一样等着被叫醒、重新抢锁，抢到后才从 await 返回。这和 monitor 里从 WaitSet 回到 EntryList 是一回事。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q7"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>park/unpark 和 wait/notify 有什么区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① park/unpark 不需要先拿锁，wait/notify 必须在 synchronized 里调用；② unpark 能指定叫醒哪个线程，notify 只能叫醒任意一个；③ park/unpark 基于许可证，先 unpark 再 park 不会睡，所以不会丢失唤醒，而先 notify 再 wait 就会一直等下去；④ park 的线程是 WAITING (parking)，被中断时直接返回、不抛异常。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q8"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>练习：给 <code>MiniLock</code> 加上可重入和公平。参考答案见 <code>examples/MyFairLock.java</code>。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>两处改动：tryAcquire 在 state 为 0 时先判断 <code>!hasQueuedPredecessors()</code> 再 CAS（公平）；state 不为 0 但持有者是自己时 <code>setState(c + arg)</code>（重入）。tryRelease 要先检查调用者是不是持有者，把 state 减 arg，<b>减到 0 才清空持有者并返回 true</b>。要支持 Condition，还要实现 <code>isHeldExclusively()</code>。完整代码和测试见 <code>examples/MyFairLock.java</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u5-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>ReentrantLock 的 unlock 为什么必须放在 finally 里？lock() 为什么写在 try 外面？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>ReentrantLock 是普通的 Java 对象，没有 synchronized 那样由编译器生成的异常出口。临界区抛了异常又没走到 unlock，state 就一直不为 0，其他线程永远拿不到锁，所以 unlock 必须放在 finally 里。lock() 写在 try 外面，是因为如果 lock 本身失败了（比如 lockInterruptibly 被中断），线程并没有拿到锁，不应该再去 finally 里 unlock，否则会抛 <code>IllegalMonitorStateException</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>等 ReentrantLock 的线程是什么状态？和等 synchronized 的线程有什么不同？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>等 ReentrantLock 的线程是 <b>WAITING</b>，jstack 显示 <code>WAITING (parking)</code> 和 <code>parking to wait for ... ReentrantLock$NonfairSync</code>。等 synchronized 的线程是 <b>BLOCKED</b>，在对象 monitor 的 EntryList 里。区别在挂起方式：前者是 AQS 用 <code>LockSupport.park()</code> 挂起的，后者是 JVM 的 ObjectMonitor 挂起的。另外，ReentrantLock 的持有者要用 <code>jstack -l</code> 在 <code>Locked ownable synchronizers</code> 里看。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>借 AQS 写一把锁，子类要实现哪两个方法？排队和唤醒是谁做的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>子类实现 <code>tryAcquire</code> 和 <code>tryRelease</code>：只管用 CAS 改 state、返回成功还是失败，一行都不碰队列。排队和唤醒都是 AQS 做的：<code>acquire</code> 先调 tryAcquire，失败就把线程包成节点接到队尾并 park；<code>release</code> 先调 tryRelease，返回 true 就 unpark 排在最前面的线程。这就是模板方法模式。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>T1 持有锁，T2、T3 排队。T1 释放后，state、head 和队列分别怎么变？head 节点的 thread 为什么是 null？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>T1 释放：state 从 1 变成 0，持有者清空；head 上有“办完叫醒我”的记号（SIGNAL），于是擦掉记号，unpark head 后面的 T2。T2 醒来发现自己排在 head 后面，再 CAS 一次，成功后 state 变回 1、持有者是 T2，<b>T2 的节点成为新的 head</b>，旧 head 出队，队列变成 head(T2) → T3。head 代表的是“正在办事的人”，他已经拿到锁、不用再排队，所以节点里的 thread 被清空；一开始 T1 没排过队，队列初始化时给它补的也是一个 thread 为 null 的虚拟节点。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>公平锁和非公平锁在代码上只差哪一行？非公平锁为什么快？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>只差 tryAcquire 里的 <code>!hasQueuedPredecessors()</code>：公平锁抢之前先看队列里有没有比自己早来的人，有就去排队；非公平锁直接 CAS。非公平锁快，是因为刚释放锁的线程（或刚到的线程）正在 CPU 上跑，可以直接拿走锁，省掉了“unpark 队头线程、等操作系统把它调度起来”这一来一回。<a href="#u5-5">5.5 节</a>的实测：4 个线程各加锁 10 万次，非公平 7 ms，公平 964 ms。代价是排队的线程可能饥饿。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Condition 的 await 和 signal 分别把节点从哪个队列挪到哪个队列？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><code>await()</code>：把当前线程包成节点放进这个 Condition 的<b>条件队列</b>，完全释放锁（记下重入次数），然后 park。<code>signal()</code>：把条件队列的第一个节点挪到<b>同步队列</b>的队尾。被挪过去的线程像普通排队者一样等着被叫醒、重新抢锁，抢到后才从 await 返回。这和 monitor 里从 WaitSet 回到 EntryList 是一回事。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q7"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>park/unpark 和 wait/notify 有什么区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① park/unpark 不需要先拿锁，wait/notify 必须在 synchronized 里调用；② unpark 能指定叫醒哪个线程，notify 只能叫醒任意一个；③ park/unpark 基于许可证，先 unpark 再 park 不会睡，所以不会丢失唤醒，而先 notify 再 wait 就会一直等下去；④ park 的线程是 WAITING (parking)，被中断时直接返回、不抛异常。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u5-q8"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>练习：给 <code>MiniLock</code> 加上可重入和公平。参考答案见 <code>examples/MyFairLock.java</code>。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>两处改动：tryAcquire 在 state 为 0 时先判断 <code>!hasQueuedPredecessors()</code> 再 CAS（公平）；state 不为 0 但持有者是自己时 <code>setState(c + arg)</code>（重入）。tryRelease 要先检查调用者是不是持有者，把 state 减 arg，<b>减到 0 才清空持有者并返回 true</b>。要支持 Condition，还要实现 <code>isHeldExclusively()</code>。完整代码和测试见 <code>examples/MyFairLock.java</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u4"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">4</span><span>CAS 与原子类</span></a><a class="next" href="#u6"><span class="n">6</span><span>Semaphore、CountDownLatch 与读写锁</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u6" data-label="单元六 Semaphore、CountDownLatch 与读写锁"><header class="u-head"><div class="u-no">6</div><h1>Semaphore、CountDownLatch 与读写锁</h1></header>
 <p class="core">ReentrantLock 把 state 当成“重入了几次”。给 state 换个含义、换个算法，同一套 AQS 排队机制就能做出别的同步器。</p>
@@ -1583,7 +1564,6 @@ if (!sl.validate(stamp)) {             // 期间有人写过
 <p>排队、park、unpark 这些代码，四个同步器一行都没写，全是 AQS 的。CyclicBarrier 不在表里，它是用 ReentrantLock + Condition 搭的。</p>
 </section>
 <section id="u6-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>Semaphore 和 CountDownLatch 的原理？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">两者都基于 AQS 的共享模式，区别在 state 的含义。Semaphore 的 state 是剩余许可证数，acquire 时自旋 CAS 减一，结果小于 0 就进入 AQS 队列 park；release 时 CAS 加一并唤醒排队的线程，常用来限流。CountDownLatch 的 state 是计数，countDown 用 CAS 减一，减到 0 时唤醒所有 await 的线程；await 只判断 state 是否为 0，不为 0 就排队。共享模式下，被唤醒的线程拿到资源后还会继续唤醒后面的线程，所以计数归零时所有等待者都会醒来。CountDownLatch 是一次性的，不能重置。</div></details>
 <details class="qa"><summary><span>CountDownLatch 和 CyclicBarrier 有什么区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">CountDownLatch 是一个线程等其他 N 件事完成，countDown 的线程减完就走、不会阻塞，计数归零后不能重用，底层是 AQS 的共享模式。CyclicBarrier 是 N 个线程互相等，每个线程调 await 都会阻塞，直到最后一个到达，然后执行可选的 barrierAction，并自动重置进入下一轮，底层是 ReentrantLock 加 Condition。</div></details>
@@ -1591,7 +1571,7 @@ if (!sl.validate(stamp)) {             // 期间有人写过
 </div>
 </section>
 <section id="u6-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u6-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>用 Semaphore 让一个方法最多 5 个线程同时执行，代码怎么写？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><code>private final Semaphore sem = new Semaphore(5);</code> 方法里先 <code>sem.acquire();</code>，再在 <code>try { 业务 } finally { sem.release(); }</code> 里执行。不想排队、拿不到就失败时用 <code>if (!sem.tryAcquire()) return 系统繁忙;</code>。release 一定放在 finally 里，而且只在 acquire 成功后才 release，否则许可证会越还越多。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Semaphore 和 CountDownLatch 的 state 分别是什么意思？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>Semaphore 的 state 是<b>剩余许可证数</b>：acquire 减一，减完不小于 0 就算拿到；release 加一。CountDownLatch 的 state 是<b>还要等几次 countDown</b>：countDown 减一，减到 0 时叫醒所有 await 的线程；await 不改 state，只看它是不是 0。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>共享模式和独占模式差在哪？CountDownLatch 归零时，为什么所有 await 的线程都会醒？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>独占模式同一时刻只有一个线程能拿到（ReentrantLock），共享模式只要资源还够，多个线程可以同时拿到（Semaphore、CountDownLatch、读锁）。共享模式的 <code>tryAcquireShared</code> 返回整数，正数表示“拿到了还有剩余”，这时拿到的线程会<b>接着叫醒下一个共享节点</b>。CountDownLatch 归零后 tryAcquireShared 总是返回 1，所以 A 叫醒 B、B 叫醒 C，像多米诺骨牌一样全部醒来。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>CyclicBarrier 为什么能循环使用？它和 CountDownLatch 有什么区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>CyclicBarrier 基于 ReentrantLock + Condition，内部计数 count。最后一个到达的线程把 count 减到 0 后，执行 barrierAction、signalAll 叫醒所有人，<b>然后把 count 重置为 N、开始新的一轮</b>，所以能循环用。区别：CountDownLatch 是一个线程等其他 N 件事，countDown 的线程不阻塞，一次性；CyclicBarrier 是 N 个线程互相等，每个 await 的线程都阻塞，可重用，还能指定到齐时的回调。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>读写锁的 state 怎么同时记录读和写？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>把 32 位的 state 拆成两半：<b>高 16 位</b>记读锁被持有的次数（共享模式，多个线程可以同时加），<b>低 16 位</b>记写锁的重入次数（独占模式）。读锁要求没有别的线程持有写锁；写锁要求高 16 位为 0（没人在读），并且写锁没人持有或是自己持有。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>读锁为什么不能升级成写锁？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>写锁要求没有任何读者。如果两个线程都持有读锁，又同时想升级成写锁，每个线程都在等对方先释放读锁，结果死锁。所以 ReentrantReadWriteLock 不支持升级：持有读锁再去拿写锁，线程会把自己卡住（状态 WAITING）。反过来可以：持有写锁时再拿读锁，然后释放写锁，这是锁降级。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u6-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>用 Semaphore 让一个方法最多 5 个线程同时执行，代码怎么写？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><code>private final Semaphore sem = new Semaphore(5);</code> 方法里先 <code>sem.acquire();</code>，再在 <code>try { 业务 } finally { sem.release(); }</code> 里执行。不想排队、拿不到就失败时用 <code>if (!sem.tryAcquire()) return 系统繁忙;</code>。release 一定放在 finally 里，而且只在 acquire 成功后才 release，否则许可证会越还越多。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Semaphore 和 CountDownLatch 的 state 分别是什么意思？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>Semaphore 的 state 是<b>剩余许可证数</b>：acquire 减一，减完不小于 0 就算拿到；release 加一。CountDownLatch 的 state 是<b>还要等几次 countDown</b>：countDown 减一，减到 0 时叫醒所有 await 的线程；await 不改 state，只看它是不是 0。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>共享模式和独占模式差在哪？CountDownLatch 归零时，为什么所有 await 的线程都会醒？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>独占模式同一时刻只有一个线程能拿到（ReentrantLock），共享模式只要资源还够，多个线程可以同时拿到（Semaphore、CountDownLatch、读锁）。共享模式的 <code>tryAcquireShared</code> 返回整数，正数表示“拿到了还有剩余”，这时拿到的线程会<b>接着叫醒下一个共享节点</b>。CountDownLatch 归零后 tryAcquireShared 总是返回 1，所以 A 叫醒 B、B 叫醒 C，像多米诺骨牌一样全部醒来。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>CyclicBarrier 为什么能循环使用？它和 CountDownLatch 有什么区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>CyclicBarrier 基于 ReentrantLock + Condition，内部计数 count。最后一个到达的线程把 count 减到 0 后，执行 barrierAction、signalAll 叫醒所有人，<b>然后把 count 重置为 N、开始新的一轮</b>，所以能循环用。区别：CountDownLatch 是一个线程等其他 N 件事，countDown 的线程不阻塞，一次性；CyclicBarrier 是 N 个线程互相等，每个 await 的线程都阻塞，可重用，还能指定到齐时的回调。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>读写锁的 state 怎么同时记录读和写？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>把 32 位的 state 拆成两半：<b>高 16 位</b>记读锁被持有的次数（共享模式，多个线程可以同时加），<b>低 16 位</b>记写锁的重入次数（独占模式）。读锁要求没有别的线程持有写锁；写锁要求高 16 位为 0（没人在读），并且写锁没人持有或是自己持有。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u6-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>读锁为什么不能升级成写锁？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>写锁要求没有任何读者。如果两个线程都持有读锁，又同时想升级成写锁，每个线程都在等对方先释放读锁，结果死锁。所以 ReentrantReadWriteLock 不支持升级：持有读锁再去拿写锁，线程会把自己卡住（状态 WAITING）。反过来可以：持有写锁时再拿读锁，然后释放写锁，这是锁降级。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u5"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">5</span><span>ReentrantLock 与 AQS</span></a><a class="next" href="#u7"><span class="n">7</span><span>线程池</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u7" data-label="单元七 线程池"><header class="u-head"><div class="u-no">7</div><h1>线程池</h1></header>
 <p class="core">线程池是一个<strong>生产者-消费者模型</strong>：提交任务的线程是生产者，阻塞队列是缓冲区，线程池里的线程是消费者。线程能复用，是因为每个线程都在一个循环里不停地从队列取任务。</p>
@@ -1611,7 +1591,7 @@ if (!sl.validate(stamp)) {             // 期间有人写过
 <div class="tbl"><table><thead><tr><th>参数</th><th>含义</th><th>类比（银行窗口）</th></tr></thead><tbody><tr><td>corePoolSize</td><td>核心线程数，默认不会被回收</td><td>常开的窗口</td></tr><tr><td>maximumPoolSize</td><td>最大线程数（核心 + 非核心）</td><td>最多能开的窗口</td></tr><tr><td>keepAliveTime + unit</td><td>非核心线程空闲多久后销毁</td><td>临时窗口闲多久就关闭</td></tr><tr><td>workQueue</td><td>任务队列</td><td>等候区的椅子</td></tr><tr><td>threadFactory</td><td>创建线程的工厂，用来设置线程名、是否守护等</td><td>给柜员发工牌</td></tr><tr><td>handler</td><td>线程和队列都满时的拒绝策略</td><td>等候区也满了怎么办</td></tr></tbody></table></div>
 </section>
 <section id="u7-3"><h2><span class="no">7.3</span>提交一个任务时发生了什么</h2>
-<p><code>execute(task)</code> 的判断顺序（下面的模拟器可以亲手提交任务试试）：</p>
+<p><code>execute(task)</code> 的判断顺序：</p>
 <ol><li>当前线程数 &lt; corePoolSize → <strong>创建核心线程</strong>执行它（即使有核心线程空闲，也会新建）。</li><li>否则，尝试<strong>放入队列</strong>。</li><li>队列满了 → 线程数 &lt; maximumPoolSize 时<strong>创建非核心线程</strong>执行这个新任务。</li><li>线程数也到了 max → <strong>执行拒绝策略</strong>。</li></ol>
 <div class="lab-mount" data-lab="pool"></div>
 <p>反直觉的点：<strong>是先进队列，队列满了才扩到 max 线程</strong>。所以用无界队列时，maximumPoolSize 完全不起作用。这个设计偏向 CPU 密集型任务。有些 Web 服务器的线程池为了 IO 密集型请求，改成了“先扩线程到 max，再进队列”。</p>
@@ -1693,7 +1673,6 @@ latch.await(30, TimeUnit.MINUTES);       // 加超时，防止一直卡住
 log.info("全部 {} 页导入完成", pages);</code></pre></div>
 </section>
 <section id="u7-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>说一下线程池的核心参数和执行原理。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">线程池的核心是 ThreadPoolExecutor 的 7 个参数：核心线程数、最大线程数、非核心线程的存活时间和单位、任务队列、线程工厂和拒绝策略。提交任务时，先看核心线程满没满，没满就新建核心线程执行；满了就放进队列；队列也满了，再看是否达到最大线程数，没达到就创建非核心线程执行；都满了就执行拒绝策略。拒绝策略有四种，默认 AbortPolicy 抛异常，还有 CallerRunsPolicy 由调用者线程执行、DiscardPolicy 直接丢弃、DiscardOldestPolicy 丢弃队列里最老的任务。线程能复用，是因为每个 Worker 的 run 方法里有一个循环，不停从队列里取任务执行。</div></details>
 <details class="qa"><summary><span>核心线程 5、最大线程 10、队列容量 20，一下子提交 40 个执行很久的任务，会怎样？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">按顺序算。前 5 个任务各新建一个核心线程执行；第 6 到 25 个进队列，把 20 个位置排满；第 26 到 30 个队列放不下，再新建 5 个非核心线程执行，线程数到了 10；第 31 到 40 个，线程和队列都满了，触发拒绝策略，默认的 AbortPolicy 抛 RejectedExecutionException。最后是 10 个线程在跑、20 个任务在排队、10 个被拒绝。注意第 26 到 30 个任务是新建的非核心线程直接拿去执行的，比队列里排着的先执行。</div></details>
@@ -1701,7 +1680,7 @@ log.info("全部 {} 页导入完成", pages);</code></pre></div>
 </div>
 </section>
 <section id="u7-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u7-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>不看图，说出 execute 的 4 步判断。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① 线程数 < corePoolSize：新建核心线程执行这个任务；② 否则放进队列（成功后还会二次检查线程池状态和线程数）；③ 队列满了，线程数 < maximumPoolSize：新建非核心线程执行这个新任务；④ 线程数也到了 max：执行拒绝策略。关键是<b>先排队，队列满了才加线程</b>，所以无界队列下 max 不起作用。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>线程池的线程是怎么做到复用的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>线程池里的线程被包成 Worker，线程启动后执行 <code>runWorker</code>，里面是一个循环：<code>while (task != null || (task = getTask()) != null)</code>，取到任务就直接调用 <code>task.run()</code>（不是 start），执行完再回去取下一个。所以一个线程会不停地执行不同的任务，直到 getTask 返回 null 才退出。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>keepAliveTime 是怎么实现的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>在 <code>getTask()</code> 里：当前线程数超过 corePoolSize（或开启了 allowCoreThreadTimeOut）时，用 <code>workQueue.poll(keepAliveTime, unit)</code> 取任务，超时返回 null，runWorker 的循环结束，线程退出；否则用 <code>take()</code> 一直阻塞等。核心线程和非核心线程在代码里没有标记，只看当前数量。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>execute 和 submit 的任务抛异常，线程分别会怎样？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>execute：异常抛出 runWorker，<b>这个线程销毁</b>，线程池再新建一个补上，异常堆栈会打印出来。submit：任务被包成 FutureTask，异常被捕获存进 Future，<b>线程继续复用</b>；不调用 <code>get()</code> 就看不到这个异常，调用时抛 <code>ExecutionException</code>。线上建议在任务里 try-catch，或重写 afterExecute、设置 UncaughtExceptionHandler。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么不让用 Executors？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>FixedThreadPool 和 SingleThreadExecutor 用的是容量为 <code>Integer.MAX_VALUE</code> 的 LinkedBlockingQueue，任务堆积会 OOM；CachedThreadPool 的 maximumPoolSize 是 <code>Integer.MAX_VALUE</code>，任务多时无限创建线程，也会 OOM；ScheduledThreadPool 的队列同样无界。应该直接 <code>new ThreadPoolExecutor(...)</code>，用有界队列，明确拒绝策略，并给线程命名。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>核心线程 2、最大线程 4、队列容量 3，连续提交 10 个执行很久的任务，从第几个开始被拒绝？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><b>第 8 个</b>。第 1、2 个新建核心线程执行；第 3 到 5 个进队列，排满 3 个位置；第 6、7 个队列放不下，新建 2 个非核心线程，线程数到了最大值 4；第 8 到 10 个线程和队列都满了，被拒绝。JDK 17 实测：最后 4 个线程在跑、3 个任务在排队，被拒绝的是 8、9、10。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u7-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>不看图，说出 execute 的 4 步判断。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① 线程数 < corePoolSize：新建核心线程执行这个任务；② 否则放进队列（成功后还会二次检查线程池状态和线程数）；③ 队列满了，线程数 < maximumPoolSize：新建非核心线程执行这个新任务；④ 线程数也到了 max：执行拒绝策略。关键是<b>先排队，队列满了才加线程</b>，所以无界队列下 max 不起作用。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>线程池的线程是怎么做到复用的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>线程池里的线程被包成 Worker，线程启动后执行 <code>runWorker</code>，里面是一个循环：<code>while (task != null || (task = getTask()) != null)</code>，取到任务就直接调用 <code>task.run()</code>（不是 start），执行完再回去取下一个。所以一个线程会不停地执行不同的任务，直到 getTask 返回 null 才退出。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>keepAliveTime 是怎么实现的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>在 <code>getTask()</code> 里：当前线程数超过 corePoolSize（或开启了 allowCoreThreadTimeOut）时，用 <code>workQueue.poll(keepAliveTime, unit)</code> 取任务，超时返回 null，runWorker 的循环结束，线程退出；否则用 <code>take()</code> 一直阻塞等。核心线程和非核心线程在代码里没有标记，只看当前数量。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>execute 和 submit 的任务抛异常，线程分别会怎样？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>execute：异常抛出 runWorker，<b>这个线程销毁</b>，线程池再新建一个补上，异常堆栈会打印出来。submit：任务被包成 FutureTask，异常被捕获存进 Future，<b>线程继续复用</b>；不调用 <code>get()</code> 就看不到这个异常，调用时抛 <code>ExecutionException</code>。线上建议在任务里 try-catch，或重写 afterExecute、设置 UncaughtExceptionHandler。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么不让用 Executors？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>FixedThreadPool 和 SingleThreadExecutor 用的是容量为 <code>Integer.MAX_VALUE</code> 的 LinkedBlockingQueue，任务堆积会 OOM；CachedThreadPool 的 maximumPoolSize 是 <code>Integer.MAX_VALUE</code>，任务多时无限创建线程，也会 OOM；ScheduledThreadPool 的队列同样无界。应该直接 <code>new ThreadPoolExecutor(...)</code>，用有界队列，明确拒绝策略，并给线程命名。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>核心线程 2、最大线程 4、队列容量 3，连续提交 10 个执行很久的任务，从第几个开始被拒绝？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><b>第 8 个</b>。第 1、2 个新建核心线程执行；第 3 到 5 个进队列，排满 3 个位置；第 6、7 个队列放不下，新建 2 个非核心线程，线程数到了最大值 4；第 8 到 10 个线程和队列都满了，被拒绝。JDK 17 实测：最后 4 个线程在跑、3 个任务在排队，被拒绝的是 8、9、10。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u6"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">6</span><span>Semaphore、CountDownLatch 与读写锁</span></a><a class="next" href="#u8"><span class="n">8</span><span>Future 与 CompletableFuture</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u8" data-label="单元八 Future 与 CompletableFuture"><header class="u-head"><div class="u-no">8</div><h1>Future 与 CompletableFuture</h1></header>
 <p class="core">Future 只能干等一个结果；CompletableFuture 让你提前登记“结果出来后做什么”，把多个异步任务串起来、并起来，全程不阻塞。</p>
@@ -1750,13 +1729,12 @@ CompletableFuture.allOf(f1, f2, f3).join();   // allOf 本身返回 Void，结�
 </div></details>
 </section>
 <section id="u8-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>CompletableFuture 和 Future 有什么区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">Future 只能通过 get 阻塞等结果，没法表达任务之间的依赖，也没法组合多个任务。CompletableFuture 实现了 Future 和 CompletionStage，可以注册回调，用 thenApply、thenCompose 串联任务，用 thenCombine、allOf 并联任务，用 exceptionally、handle 处理异常，整个过程不阻塞。我在项目里用它并行调用多个服务再汇总数据。使用时要传自定义线程池，因为默认的 ForkJoinPool.commonPool 是全局共享的，线程数只有核数减一，IO 任务容易把它占满。</div></details>
 </div>
 </section>
 <section id="u8-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u8-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Future 有哪些不足？CompletableFuture 各用什么方法解决？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① <code>get()</code> 只能阻塞等 → CompletableFuture 用 <code>thenApply</code>、<code>thenAccept</code> 等登记回调，结果出来后自动执行；② 没法表达“A 完成后用结果做 B” → <code>thenApply</code>、<code>thenCompose</code> 串联；③ 没法组合多个任务 → <code>thenCombine</code> 合并两个，<code>allOf</code>、<code>anyOf</code> 等多个；④ 没有异常回调 → <code>exceptionally</code>、<code>handle</code>、<code>whenComplete</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u8-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>thenApply 和 thenCompose 的区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>两者都是拿上一步的结果做下一步。<code>thenApply(fn)</code> 的 fn 返回一个普通值，比如 <code>user -> user.getName()</code>；<code>thenCompose(fn)</code> 的 fn 返回的是另一个 CompletableFuture，比如 <code>user -> queryOrdersAsync(user)</code>。如果这种情况用 thenApply，会得到 <code>CompletableFuture&lt;CompletableFuture&lt;T&gt;&gt;</code>，thenCompose 把它“拍平”成 <code>CompletableFuture&lt;T&gt;</code>。类比 Stream 的 map 和 flatMap。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u8-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>exceptionally、handle、whenComplete 的区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><code>exceptionally(ex -> 默认值)</code>：只在异常时触发，返回一个兜底结果。<code>handle((r, ex) -> ...)</code>：正常和异常都触发，可以改变结果。<code>whenComplete((r, ex) -> ...)</code>：正常和异常都触发，但<b>不改变结果</b>，原来的结果或异常继续往后传，常用来打日志。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u8-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么要给 CompletableFuture 传自定义线程池？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>不传时用 <code>ForkJoinPool.commonPool()</code>，它是全 JVM 共享的（parallelStream 也用它），线程数默认只有 CPU 核数减一。业务任务多是调接口、查库这类 IO 任务，几个慢调用就能把它占满，拖慢所有用它的代码。自定义线程池可以按业务隔离、按 IO 密集型设大小、设拒绝策略、给线程命名。另外父任务和子任务不要用同一个线程池，否则父任务占满线程等子任务，子任务排在队列里拿不到线程，会死锁。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u8-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>Future 有哪些不足？CompletableFuture 各用什么方法解决？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① <code>get()</code> 只能阻塞等 → CompletableFuture 用 <code>thenApply</code>、<code>thenAccept</code> 等登记回调，结果出来后自动执行；② 没法表达“A 完成后用结果做 B” → <code>thenApply</code>、<code>thenCompose</code> 串联；③ 没法组合多个任务 → <code>thenCombine</code> 合并两个，<code>allOf</code>、<code>anyOf</code> 等多个；④ 没有异常回调 → <code>exceptionally</code>、<code>handle</code>、<code>whenComplete</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u8-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>thenApply 和 thenCompose 的区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>两者都是拿上一步的结果做下一步。<code>thenApply(fn)</code> 的 fn 返回一个普通值，比如 <code>user -> user.getName()</code>；<code>thenCompose(fn)</code> 的 fn 返回的是另一个 CompletableFuture，比如 <code>user -> queryOrdersAsync(user)</code>。如果这种情况用 thenApply，会得到 <code>CompletableFuture&lt;CompletableFuture&lt;T&gt;&gt;</code>，thenCompose 把它“拍平”成 <code>CompletableFuture&lt;T&gt;</code>。类比 Stream 的 map 和 flatMap。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u8-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>exceptionally、handle、whenComplete 的区别？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><code>exceptionally(ex -> 默认值)</code>：只在异常时触发，返回一个兜底结果。<code>handle((r, ex) -> ...)</code>：正常和异常都触发，可以改变结果。<code>whenComplete((r, ex) -> ...)</code>：正常和异常都触发，但<b>不改变结果</b>，原来的结果或异常继续往后传，常用来打日志。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u8-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么要给 CompletableFuture 传自定义线程池？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>不传时用 <code>ForkJoinPool.commonPool()</code>，它是全 JVM 共享的（parallelStream 也用它），线程数默认只有 CPU 核数减一。业务任务多是调接口、查库这类 IO 任务，几个慢调用就能把它占满，拖慢所有用它的代码。自定义线程池可以按业务隔离、按 IO 密集型设大小、设拒绝策略、给线程命名。另外父任务和子任务不要用同一个线程池，否则父任务占满线程等子任务，子任务排在队列里拿不到线程，会死锁。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u7"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">7</span><span>线程池</span></a><a class="next" href="#u9"><span class="n">9</span><span>ThreadLocal</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u9" data-label="单元九 ThreadLocal"><header class="u-head"><div class="u-no">9</div><h1>ThreadLocal</h1></header>
 <p class="core"><strong>数据不在 ThreadLocal 里，而在 Thread 里</strong>：每个线程身上挂着一张 Map，ThreadLocal 对象只是这张 Map 的 key。顺着这条引用链，内存泄漏的原因能自己推出来。</p>
@@ -1817,13 +1795,12 @@ static class Entry extends WeakReference&lt;ThreadLocal&lt;?&gt;&gt; {
 <ul><li><strong>InheritableThreadLocal</strong>：在 <code>new Thread()</code> 时，把父线程的 <code>inheritableThreadLocals</code> 复制一份给子线程。</li><li>它的问题：<strong>只在创建线程时复制一次</strong>。线程池里的线程是早就创建好的，后续提交任务时不会再复制，任务拿到的是创建线程那一刻的旧值。</li><li><strong>TransmittableThreadLocal（TTL）</strong>：把“复制”的时机从创建线程改到<strong>提交任务</strong>。用 <code>TtlRunnable</code> 包装任务后，提交时抓取父线程当前的值，任务执行前设到工作线程上，执行完再恢复工作线程原来的值。</li><li>应用：全链路追踪的 traceId、多租户的租户 ID 在异步线程中传递。</li></ul>
 </section>
 <section id="u9-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>谈谈你对 ThreadLocal 的理解。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">ThreadLocal 让每个线程有自己的变量副本，用来做线程隔离，比如在拦截器里存当前登录用户，后面的 Service 直接取。原理是每个 Thread 对象里有一个 ThreadLocalMap，key 是 ThreadLocal 对象本身，value 是存的值；调用 get 时，先拿当前线程的 Map，再用 ThreadLocal 当 key 去查。它的问题是内存泄漏：Entry 的 key 是弱引用、value 是强引用，ThreadLocal 没有外部引用后 key 会被 GC 回收，但 value 还被线程引用着；线程池的线程不会结束，value 就一直回收不了，还可能让下一个请求读到上一个请求的数据。解决办法是用完在 finally 里调用 remove。</div></details>
 </div>
 </section>
 <section id="u9-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u9-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>ThreadLocal 的数据存在哪里？key 和 value 分别是什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>存在<b>线程自己身上</b>：每个 Thread 对象有一个 <code>threadLocals</code> 字段，是一张 ThreadLocalMap。key 是 ThreadLocal 对象本身（<b>弱引用</b>），value 是 set 进去的值（<b>强引用</b>）。get 时先拿当前线程的 Map，再用这个 ThreadLocal 当 key 去查，所以同一个 ThreadLocal 在不同线程里拿到的是各自的值。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u9-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>画出引用链，说明泄漏的是 key 还是 value。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>强引用链：<code>Thread → ThreadLocalMap → Entry → value</code>；Entry 的 key 用<b>弱引用</b>指向 ThreadLocal 对象；外部代码里的变量（如局部变量 tl）强引用着 ThreadLocal 对象。外部引用没了之后，GC 会回收 ThreadLocal 对象，key 变成 null；但 value 还被线程强引用着。<b>泄漏的是 value</b>：线程池的线程不死，它就一直回收不了，也没有 key 能找到它。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u9-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>key 为什么设计成弱引用？有了弱引用为什么还要 remove？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>如果 key 是强引用，外部不再用这个 ThreadLocal 时，它也会因为被 Entry 强引用而回收不了，key 和 value 一起泄漏。弱引用让 key 至少能被回收，ThreadLocalMap 在 get、set、remove 时还会顺手清理 key 为 null 的条目。但这是被动清理，之后不再调用就不会发生；而且 ThreadLocal 通常是 static 的，key 永远不会被回收，弱引用根本起不了作用。线程池里不清理还会让下一个任务读到上一个任务的数据。所以用完必须在 finally 里 <code>remove()</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u9-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么 InheritableThreadLocal 在线程池里不好用？TTL 怎么解决？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>InheritableThreadLocal 只在 <code>new Thread()</code> 时把父线程的值复制给子线程一次。线程池的线程早就创建好了，之后提交任务时不会再复制，任务拿到的是创建线程那一刻的旧值，甚至是别的请求的值。TransmittableThreadLocal（TTL）把复制的时机改到<b>提交任务</b>：用 <code>TtlRunnable</code> 包装任务，提交时抓取父线程当前的值，执行前设到工作线程上，执行完再恢复原值。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u9-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>ThreadLocal 的数据存在哪里？key 和 value 分别是什么？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>存在<b>线程自己身上</b>：每个 Thread 对象有一个 <code>threadLocals</code> 字段，是一张 ThreadLocalMap。key 是 ThreadLocal 对象本身（<b>弱引用</b>），value 是 set 进去的值（<b>强引用</b>）。get 时先拿当前线程的 Map，再用这个 ThreadLocal 当 key 去查，所以同一个 ThreadLocal 在不同线程里拿到的是各自的值。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u9-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>画出引用链，说明泄漏的是 key 还是 value。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>强引用链：<code>Thread → ThreadLocalMap → Entry → value</code>；Entry 的 key 用<b>弱引用</b>指向 ThreadLocal 对象；外部代码里的变量（如局部变量 tl）强引用着 ThreadLocal 对象。外部引用没了之后，GC 会回收 ThreadLocal 对象，key 变成 null；但 value 还被线程强引用着。<b>泄漏的是 value</b>：线程池的线程不死，它就一直回收不了，也没有 key 能找到它。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u9-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>key 为什么设计成弱引用？有了弱引用为什么还要 remove？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>如果 key 是强引用，外部不再用这个 ThreadLocal 时，它也会因为被 Entry 强引用而回收不了，key 和 value 一起泄漏。弱引用让 key 至少能被回收，ThreadLocalMap 在 get、set、remove 时还会顺手清理 key 为 null 的条目。但这是被动清理，之后不再调用就不会发生；而且 ThreadLocal 通常是 static 的，key 永远不会被回收，弱引用根本起不了作用。线程池里不清理还会让下一个任务读到上一个任务的数据。所以用完必须在 finally 里 <code>remove()</code>。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u9-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么 InheritableThreadLocal 在线程池里不好用？TTL 怎么解决？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>InheritableThreadLocal 只在 <code>new Thread()</code> 时把父线程的值复制给子线程一次。线程池的线程早就创建好了，之后提交任务时不会再复制，任务拿到的是创建线程那一刻的旧值，甚至是别的请求的值。TransmittableThreadLocal（TTL）把复制的时机改到<b>提交任务</b>：用 <code>TtlRunnable</code> 包装任务，提交时抓取父线程当前的值，执行前设到工作线程上，执行完再恢复原值。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u8"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">8</span><span>Future 与 CompletableFuture</span></a><a class="next" href="#u10"><span class="n">10</span><span>并发容器与死锁</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u10" data-label="单元十 并发容器与死锁"><header class="u-head"><div class="u-no">10</div><h1>并发容器与死锁</h1></header>
 <p class="core">并发容器是前面所有工具的综合应用：ConcurrentHashMap 用 CAS、synchronized 和 volatile，阻塞队列用 ReentrantLock 和 Condition。</p>
@@ -1904,7 +1881,6 @@ new Thread(() -&gt; {
 <ol><li><code>jps</code> 找到进程 ID。</li><li><code>jstack &lt;pid&gt;</code>，输出末尾会直接写 <code>Found one Java-level deadlock</code>，并列出每个线程持有和等待的锁。</li><li>图形化工具：JConsole、VisualVM 的“检测死锁”按钮。</li><li>代码里自检：<code>ManagementFactory.getThreadMXBean().findDeadlockedThreads()</code>。</li></ol>
 </section>
 <section id="u10-interview" class="interview"><h2>面试这样说</h2>
-<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>
 <div class="qa-list">
 <details class="qa"><summary><span>HashMap 为什么线程不安全？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">多个线程同时写 HashMap 会出三种问题。一是丢数据：put 先看桶是不是空的再放，两个线程同时看到空桶，后放的会覆盖先放的；两个线程同时扩容，各建一个新数组，最后只留下一个。二是 size 不准，++size 不是原子操作。三是结构被写坏：JDK 7 扩容用头插法，并发扩容可能把链表连成环，get 时死循环；JDK 8 改成尾插法，链表不再成环，但红黑树的指针仍可能被改乱，JDK 17 上也能复现线程卡在 TreeNode.root 里空转。所以多线程场景要用 ConcurrentHashMap。</div></details>
 <details class="qa"><summary><span>ConcurrentHashMap 怎么保证线程安全？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="ans">JDK 7 用分段锁，Segment 继承 ReentrantLock，默认 16 段，不同段之间可以并发写。JDK 8 改成和 HashMap 一样的数组加链表加红黑树，锁的粒度细化到每个桶：桶为空时用 CAS 插入，不为空时用 synchronized 锁住桶的头节点；读操作不加锁，靠 volatile 保证可见性；元素计数用类似 LongAdder 的 baseCount 加 CounterCell。扩容时其他线程还会帮忙迁移数据。</div></details>
@@ -1913,7 +1889,7 @@ new Thread(() -&gt; {
 </div>
 </section>
 <section id="u10-quiz" class="quiz"><h2>自测</h2>
-<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div><ol class="quizlist"><li class="qz" data-qid="u10-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>HashMap 被多个线程同时写，会坏成哪几种样子？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>三种。<b>丢数据</b>：两个线程同时看到同一个桶是空的，后放的覆盖先放的；两个线程同时扩容，只有一个新数组能留下。<b>size 不准</b>：<code>++size</code> 不是原子操作，<code>size()</code> 和真正的元素个数对不上。<b>结构被写坏</b>：JDK 7 并发扩容可能把链表连成环；JDK 8 以后红黑树的指针仍可能被改成环，线程在 <code>TreeNode.root</code> 里永远空转，还可能抛 ClassCastException。<a href="#u10-1">10.1 节</a>的实验里，跑完的 28 轮没有一轮是 400000，另有 2 轮直接卡死。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>ArrayList 并发 add 之后，为什么会出现 null？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><code>add</code> 分两步：先把元素写进数组的第 size 格，再把 size 加一。一个线程拿到的还是<b>扩容前的旧数组</b>，等它写进去时，别的线程已经把旧数组复制成新数组了：它写的那一格在新数组里是空的，size 却加上了，于是新数组里留下 null。同样是这两步，两个线程读到同一个 size，还会写进同一格、丢掉一个元素。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>JDK 8 的 ConcurrentHashMap put 时什么情况用 CAS，什么情况用 synchronized？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>目标桶<b>为空</b>时，用 CAS 把新节点放进去，不加锁；桶里<b>已有元素</b>时，用 synchronized 锁住桶的头节点，再插入链表或红黑树。不同的桶互不影响。另外，数组初始化用 CAS 改 sizeCtl 保证只有一个线程做；桶头是 MOVED 时说明正在扩容，当前线程先帮忙迁移。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>JDK 8 的 ConcurrentHashMap 为什么去掉了 Segment？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>Segment 的个数在创建时就定死了（默认 16），<b>最多 16 个线程同时写</b>，再多只能排队，扩容也不会增加。JDK 8 锁的是单个桶的头节点，数组有多少个桶，能同时写的线程就有多少；空桶连锁都不加，直接 CAS。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么 ConcurrentHashMap 不允许 null？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>为了避免歧义：<code>get(key)</code> 返回 null 时，分不清是“没有这个 key”还是“值就是 null”。HashMap 单线程下可以再调 <code>containsKey</code> 确认，但并发下两次调用之间数据可能已经被别的线程改了，确认不了。所以干脆不允许 null 的 key 和 value。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>死锁的四个条件是什么？工程上最常破坏哪个？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>互斥、占有并等待、不可剥夺、循环等待，四个同时满足才会死锁。互斥是锁的本意，破坏不了。工程上最常破坏<b>循环等待</b>：所有线程按固定顺序加锁（比如转账时总是先锁 ID 小的账户），等待关系就不会成环。其次是破坏“不可剥夺”：用 <code>tryLock(timeout)</code>，拿不到就释放手里的锁。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q7"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>线上怀疑死锁，具体怎么查？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① <code>jps</code> 找到进程号；② <code>jstack &lt;pid&gt;</code>，输出末尾会直接打印 <code>Found one Java-level deadlock</code>，列出每个线程在等哪把锁、这把锁被谁拿着；ReentrantLock 引起的要加 <code>-l</code> 看 Locked ownable synchronizers；③ 也可以用 JConsole、VisualVM 的“检测死锁”；④ 代码里可以用 <code>ManagementFactory.getThreadMXBean().findDeadlockedThreads()</code> 定期自检。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
+<div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u10-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>HashMap 被多个线程同时写，会坏成哪几种样子？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>三种。<b>丢数据</b>：两个线程同时看到同一个桶是空的，后放的覆盖先放的；两个线程同时扩容，只有一个新数组能留下。<b>size 不准</b>：<code>++size</code> 不是原子操作，<code>size()</code> 和真正的元素个数对不上。<b>结构被写坏</b>：JDK 7 并发扩容可能把链表连成环；JDK 8 以后红黑树的指针仍可能被改成环，线程在 <code>TreeNode.root</code> 里永远空转，还可能抛 ClassCastException。<a href="#u10-1">10.1 节</a>的实验里，跑完的 28 轮没有一轮是 400000，另有 2 轮直接卡死。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>ArrayList 并发 add 之后，为什么会出现 null？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><code>add</code> 分两步：先把元素写进数组的第 size 格，再把 size 加一。一个线程拿到的还是<b>扩容前的旧数组</b>，等它写进去时，别的线程已经把旧数组复制成新数组了：它写的那一格在新数组里是空的，size 却加上了，于是新数组里留下 null。同样是这两步，两个线程读到同一个 size，还会写进同一格、丢掉一个元素。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>JDK 8 的 ConcurrentHashMap put 时什么情况用 CAS，什么情况用 synchronized？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>目标桶<b>为空</b>时，用 CAS 把新节点放进去，不加锁；桶里<b>已有元素</b>时，用 synchronized 锁住桶的头节点，再插入链表或红黑树。不同的桶互不影响。另外，数组初始化用 CAS 改 sizeCtl 保证只有一个线程做；桶头是 MOVED 时说明正在扩容，当前线程先帮忙迁移。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>JDK 8 的 ConcurrentHashMap 为什么去掉了 Segment？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>Segment 的个数在创建时就定死了（默认 16），<b>最多 16 个线程同时写</b>，再多只能排队，扩容也不会增加。JDK 8 锁的是单个桶的头节点，数组有多少个桶，能同时写的线程就有多少；空桶连锁都不加，直接 CAS。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么 ConcurrentHashMap 不允许 null？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>为了避免歧义：<code>get(key)</code> 返回 null 时，分不清是“没有这个 key”还是“值就是 null”。HashMap 单线程下可以再调 <code>containsKey</code> 确认，但并发下两次调用之间数据可能已经被别的线程改了，确认不了。所以干脆不允许 null 的 key 和 value。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>死锁的四个条件是什么？工程上最常破坏哪个？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>互斥、占有并等待、不可剥夺、循环等待，四个同时满足才会死锁。互斥是锁的本意，破坏不了。工程上最常破坏<b>循环等待</b>：所有线程按固定顺序加锁（比如转账时总是先锁 ID 小的账户），等待关系就不会成环。其次是破坏“不可剥夺”：用 <code>tryLock(timeout)</code>，拿不到就释放手里的锁。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u10-q7"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>线上怀疑死锁，具体怎么查？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① <code>jps</code> 找到进程号；② <code>jstack &lt;pid&gt;</code>，输出末尾会直接打印 <code>Found one Java-level deadlock</code>，列出每个线程在等哪把锁、这把锁被谁拿着；ReentrantLock 引起的要加 <code>-l</code> 看 Locked ownable synchronizers；③ 也可以用 JConsole、VisualVM 的“检测死锁”；④ 代码里可以用 <code>ManagementFactory.getThreadMXBean().findDeadlockedThreads()</code> 定期自检。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u9"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">9</span><span>ThreadLocal</span></a><a class="next" href="#u11"><span class="n">11</span><span>手写实操题</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u11" data-label="单元十一 手写实操题"><header class="u-head"><div class="u-no">11</div><h1>手写实操题</h1></header>
 <p class="core">线程协作题只有一个模板：<strong>共享状态 +“没轮到就等，干完改状态并叫醒别人”</strong>。不同工具只是“等”和“叫醒”的写法不同。</p>
@@ -2258,13 +2234,13 @@ function scrollHl(col) {
 
 /* Monitor 的三个区域、线程状态表：好几个演示共用 */
 function zones(mon) {
-  const z = (cls, k, list, sub) => '<div class="zone ' + cls + '"><div class="zk">' + k + '</div><div class="toks">' + (list.length ? list.map(t => th(t, 'tok-' + t)).join('') : '<span class="none">空</span>') + '</div><div class="zs">' + sub + '</div></div>';
-  return '<div class="zones">' + z('z-owner', 'Owner', mon.owner ? [mon.owner] : [], '持有锁的线程') + z('z-entry', 'EntryList', mon.entry, '等锁 · BLOCKED') + z('z-wait', 'WaitSet', mon.wait, '调用了 wait · WAITING') + '</div>';
+  const z = (cls, k, list) => '<div class="zone ' + cls + '"><div class="zk">' + k + '</div><div class="toks">' + list.map(t => th(t, 'tok-' + t)).join('') + '</div></div>';
+  return '<div class="zones">' + z('z-owner', 'Owner', mon.owner ? [mon.owner] : []) + z('z-entry', 'EntryList', mon.entry) + z('z-wait', 'WaitSet', mon.wait) + '</div>';
 }
 function thrTable(names, tmap, st) {
-  return '<div class="tbl-wrap"><table class="thr"><thead><tr><th>线程</th><th>状态</th><th>jstack 里能看到</th></tr></thead><tbody>' + names.map(t => {
+  return '<div class="tbl-wrap"><table class="thr"><thead><tr><th>线程</th><th>状态</th><th>jstack</th></tr></thead><tbody>' + names.map(t => {
     const x = tmap[t];
-    return '<tr class="' + chg(st, 'th' + t).trim() + '"><td>' + th(t) + '</td><td>' + pill(x.st) + (x.note ? '<div class="tn">' + x.note + '</div>' : '') + '</td><td><code class="js">' + esc(x.js || '—') + '</code></td></tr>';
+    return '<tr class="' + chg(st, 'th' + t).trim() + '"><td>' + th(t) + '</td><td>' + pill(x.st) + '</td><td><code class="js">' + esc(x.js || '—') + '</code></td></tr>';
   }).join('') + '</tbody></table></div>';
 }
 const TS = (st, js, note) => ({st, js: js || '', note: note || ''});
@@ -2272,7 +2248,7 @@ const TS = (st, js, note) => ({st, js: js || '', note: note || ''});
 /* ===================== 控件 ===================== */
 function labTop(cfg) {
   if (cfg.bare) return '';
-  return '<div class="lab-top"><h3 class="lab-title">' + cfg.title + '</h3>' + (cfg.intro ? '<p class="lab-intro">' + cfg.intro + '</p>' : '') + '</div>';
+  return '<div class="lab-top"><h3 class="lab-title">' + cfg.title + '</h3></div>';
 }
 function iconBtn(cls, id, label) {
   return '<button type="button" class="btn icon ghost ' + cls + '" title="' + label + '" aria-label="' + label + '">' + icon(id) + '</button>';
@@ -2336,11 +2312,11 @@ function stepLab(root, cfg) {
       iconBtn('b-prev', 'prev', '上一步（←）') +
       '<button type="button" class="btn icon ghost b-play"></button>' +
       '<button type="button" class="btn primary b-next" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div></div>' +
-    '<div class="prog"><ol class="dots"></ol><span class="step-n"></span></div>' +
+    '<div class="prog"><ol class="dots"></ol></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
     '<div class="bench' + (cfg.stack ? ' stack' : '') + '">' + (cfg.code ? '<div class="code-col"></div>' : '') + '<div class="stage"></div></div>';
   const q = s => $(s, root);
-  const codeCol = q('.code-col'), stage = q('.stage'), K = q('.step-n'), T = q('.narr-t'), P = q('.narr-p'), dots = q('.dots'), narr = q('.narr');
+  const codeCol = q('.code-col'), stage = q('.stage'), T = q('.narr-t'), P = q('.narr-p'), dots = q('.dots'), narr = q('.narr');
   const bPrev = q('.b-prev'), bNext = q('.b-next'), bPlay = q('.b-play');
   const S = {v: cfg.variants ? cfg.variants[0].key : null, i: 0, timer: null, shown: -1};
   let steps = cfg.steps(S.v);
@@ -2348,7 +2324,6 @@ function stepLab(root, cfg) {
     const st = steps[S.i];
     if (codeCol) { codeCol.innerHTML = cfg.code(S.v).map(p => codePanel(p, st.hl)).join(''); scrollHl(codeCol); }
     flip(stage, () => { stage.innerHTML = cfg.stage(st.s, st, S.v); });
-    K.textContent = (S.i + 1) + ' / ' + steps.length;
     if (S.shown !== S.v + ':' + S.i) { S.shown = S.v + ':' + S.i; say(narr); }
     T.textContent = st.t;
     P.innerHTML = st.d;
@@ -2405,9 +2380,9 @@ const MD_CODE = [
   {id: 'blocked', title: '线程 blocked', lines: ['synchronized (lock) { }']}
 ];
 function mdStage(s, st) {
-  return '<div class="stack-v"><div class="box"><div class="box-h">对象 lock 的 ObjectMonitor</div>' + zones(s.mon) + '</div>' +
-    '<div class="box"><div class="box-h">三个线程此刻的状态</div>' + thrTable(['waiter', 'owner', 'blocked'], s.th, st) + '</div>' +
-    (s.out ? '<div class="box"><div class="box-h">对应程序输出</div><code style="font-size:12.5px">' + esc(s.out) + '</code></div>' : '') + '</div>';
+  return '<div class="stack-v"><div class="box"><div class="box-h">ObjectMonitor</div>' + zones(s.mon) + '</div>' +
+    '<div class="box"><div class="box-h">线程状态</div>' + thrTable(['waiter', 'owner', 'blocked'], s.th, st) + '</div>' +
+    (s.out ? '<div class="box"><div class="box-h">输出</div><code style="font-size:12.5px">' + esc(s.out) + '</code></div>' : '') + '</div>';
 }
 function mdSteps() {
   const L = '- locked ' + ADDR, WTL = '- waiting to lock ' + ADDR, WON = '- waiting on ' + ADDR, RL = '- waiting to re-lock in wait() ' + ADDR;
@@ -2441,7 +2416,7 @@ const SME = {
   RT: 'M410 78 L585 212', TR: 'M610 212 L432 78',
   WB: 'M305 244 H215', TB: 'M620 260 C620 292 140 292 140 260'
 };
-const SM_JS = {NEW: '（还没有对应的系统线程）', RUNNABLE: 'java.lang.Thread.State: RUNNABLE', BLOCKED: 'BLOCKED (on object monitor)', TERMINATED: '（线程已结束，jstack 里看不到它）'};
+const SM_JS = {NEW: '—', RUNNABLE: 'java.lang.Thread.State: RUNNABLE', BLOCKED: 'BLOCKED (on object monitor)', TERMINATED: '—'};
 function smJs(st, via) {
   if (st === 'WAITING') return via === 'park' ? 'WAITING (parking)' : 'WAITING (on object monitor)';
   if (st === 'TIMED_WAITING') return via === 'sleep' ? 'TIMED_WAITING (sleeping)' : 'TIMED_WAITING (on object monitor)';
@@ -2471,7 +2446,7 @@ function smActions(st, via) {
   return [];
 }
 function stateMachine(root, cfg) {
-  const S = {st: 'NEW', via: null, edge: null, msg: '线程对象刚 new 出来，还没调用 start()。点下面的操作，看它怎么在 6 种状态之间转换。', hist: ['NEW']};
+  const S = {st: 'NEW', via: null, edge: null, msg: '线程对象刚 new 出来，还没调用 start()。', hist: ['NEW']};
   root.innerHTML = labTop(cfg) +
     '<div class="sm-wrap"></div><div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div><div class="sm-acts"></div><ol class="sm-hist" aria-label="走过的状态"></ol>';
   const svgEl = () => {
@@ -2503,7 +2478,7 @@ function stateMachine(root, cfg) {
 }
 
 /* ===================== 1.8 notify vs notifyAll ===================== */
-const NT_CODE = v => [{id: 'X', title: 'A、B、C 三个线程都执行这段代码（myTurn 分别是 0、1、2）', lines: [
+const NT_CODE = v => [{id: 'X', title: 'A / B / C · myTurn = 0 / 1 / 2', lines: [
   'synchronized (lock) {',
   '    while (state != myTurn) {',
   '        lock.wait();',
@@ -2513,9 +2488,9 @@ const NT_CODE = v => [{id: 'X', title: 'A、B、C 三个线程都执行这段代
   v === 'one' ? '    lock.notify();       // 只叫醒一个' : '    lock.notifyAll();    // 叫醒全部',
   '}']}];
 function ntStage(s, st) {
-  return '<div class="stack-v"><div class="grid2"><div class="box kv' + chg(st, 'state') + '"><span class="rk">state（该谁打印）</span><b class="big">' + s.state + '</b><span class="note">' + ['轮到 A', '轮到 B', '轮到 C'][s.state] + '</span></div>' +
-    '<div class="box kv' + chg(st, 'out') + '"><span class="rk">已经打印</span><b class="big" style="font-size:22px">' + (s.out || '—') + '</b></div></div>' +
-    '<div class="box"><div class="box-h">对象 lock 的 monitor</div>' + zones(s.mon) + '</div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
+  return '<div class="stack-v"><div class="grid2"><div class="box kv' + chg(st, 'state') + '"><span class="rk">state</span><b class="big">' + s.state + '</b><span class="note">' + ['轮到 A', '轮到 B', '轮到 C'][s.state] + '</span></div>' +
+    '<div class="box kv' + chg(st, 'out') + '"><span class="rk">已打印</span><b class="big" style="font-size:22px">' + (s.out || '—') + '</b></div></div>' +
+    '<div class="box"><div class="box-h">monitor</div>' + zones(s.mon) + '</div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
 }
 function ntSteps(v) {
   const X = 'X';
@@ -2563,8 +2538,8 @@ const IT_CODE = v => [
   {id: 'main', title: 'main 线程', lines: ['t.start();', 't.interrupt();   // 请求 t 停下']}
 ];
 function itStage(s, st) {
-  return '<div class="stack-v"><div class="grid2"><div class="box kv"><span class="rk">线程 t 的状态</span><span>' + pill(s.st) + '</span><span class="note">' + s.where + '</span></div>' +
-    '<div class="box kv' + chg(st, 'flag') + '"><span class="rk">t 的中断标志位</span><b class="big">' + s.flag + '</b><span class="note">' + (s.flag ? '已被请求中断' : '没有中断请求') + '</span></div></div>' +
+  return '<div class="stack-v"><div class="grid2"><div class="box kv"><span class="rk">线程 t 的状态</span><span>' + pill(s.st) + '</span></div>' +
+    '<div class="box kv' + chg(st, 'flag') + '"><span class="rk">中断标志位</span><b class="big">' + s.flag + '</b></div></div>' +
     '<div class="box"><span class="rk">while 条件</span> <code>!isInterrupted()</code> → <code>' + (s.cond == null ? '—' : s.cond ? 'true，继续循环' : 'false，退出循环') + '</code></div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
 }
 function itSteps(v) {
@@ -2596,8 +2571,8 @@ const PROG = {
   sync: [{op: 'monitorenter', k: 'enter', h: '加锁'}, {op: 'getfield count', k: 'read', h: '读'}, {op: 'iconst_1 + iadd', k: 'add', h: '加'}, {op: 'putfield count', k: 'write', h: '写回'}, {op: 'monitorexit', k: 'exit', h: '解锁'}]
 };
 const RACE_SRC = {
-  plain: {id: 'J', title: 'Counter.java · 两个线程各调一次 inc()', lines: ['class Counter {', '    int count = 0;', '    void inc() {', '        count++;', '    }', '}']},
-  sync: {id: 'J', title: 'Counter.java · 两个线程各调一次 inc()', lines: ['class Counter {', '    int count = 0;', '    void inc() {', '        synchronized (this) {', '            count++;', '        }', '    }', '}']}
+  plain: {id: 'J', title: 'Counter.java', lines: ['class Counter {', '    int count = 0;', '    void inc() {', '        count++;', '    }', '}']},
+  sync: {id: 'J', title: 'Counter.java', lines: ['class Counter {', '    int count = 0;', '    void inc() {', '        synchronized (this) {', '            count++;', '        }', '    }', '}']}
 };
 function raceLab(root, cfg) {
   root.innerHTML = labTop(cfg) +
@@ -2611,7 +2586,7 @@ function raceLab(root, cfg) {
   function reset(mode) {
     stopAuto();
     R = {mode: mode || (R && R.mode) || 'plain', count: 0, owner: null, th: {T1: {pc: 0, stack: null, blocked: false}, T2: {pc: 0, stack: null, blocked: false}}, log: [], n: 0,
-      lastT: '还没有线程执行', lastD: '点右边线程卡片上的“执行下一条”，或者先看一遍演示。'};
+      lastT: '两个线程各执行一次 count++', lastD: ''};
     render();
   }
   const push = text => { R.n++; R.log.unshift({n: R.n, text}); };
@@ -2645,7 +2620,7 @@ function raceLab(root, cfg) {
     const st = done ? 'TERMINATED' : me.blocked ? 'BLOCKED' : 'RUNNABLE';
     return '<div class="box stack-v"><div class="lane-h">' + th(t) + pill(st) + '<button type="button" class="btn sm' + (done || me.blocked ? '' : ' primary') + ' r-run" data-t="' + t + '" style="margin-left:auto"' + (done ? ' disabled' : '') + '>' + (done ? '已执行完' : me.blocked ? '等锁中' : '执行下一条') + '</button></div>' +
       '<ol class="bc">' + prog.map((ins, i) => '<li class="' + (i < me.pc ? 'done' : '') + (i === me.pc ? ' cur' : '') + '"><span class="pc">' + (i === me.pc ? '▶' : '') + '</span><code>' + ins.op + '</code><span class="hint2">' + ins.h + '</span></li>').join('') + '</ol>' +
-      '<div class="opstack"><span class="rk">' + t + ' 的操作数栈</span><code>' + (me.stack === null ? '空' : '[ ' + me.stack + ' ]') + '</code></div></div>';
+      '<div class="opstack"><span class="rk">操作数栈</span><code>' + (me.stack === null ? '[ ]' : '[ ' + me.stack + ' ]') + '</code></div></div>';
   }
   function render() {
     pressSeg(root, b => b.dataset.v === R.mode);
@@ -2657,10 +2632,10 @@ function raceLab(root, cfg) {
     if (fin) verdict = R.count === 2 ? '<div class="verdict ok">两次 count++，结果 count = 2，正确。' + (R.mode === 'sync' ? '锁让“读、加、写”变成了一个整体，另一个线程只能等在外面。' : '这次两个线程恰好没有交错，但跑对一次不代表代码正确。') + '</div>'
       : '<div class="verdict bad">两次 count++，结果却是 <b>count = ' + R.count + '</b>。后写回的线程用的是它更早读到的旧值，把另一个线程的 +1 覆盖了。这就是 2.0 节卖票程序余票对不上的原因。</div>';
     flip(stage, () => {
-      stage.innerHTML = '<div class="stack-v"><div class="box lane-h"><span class="rk">内存里的共享变量</span><b class="big">count = ' + R.count + '</b>' + (R.mode === 'sync' ? '<span style="margin-left:auto" class="lane-h"><span class="rk">this 的锁</span>' + (R.owner ? th(R.owner) : pill('NEW').replace('NEW', '空闲')) + '</span>' : '') + '</div>' +
+      stage.innerHTML = '<div class="stack-v"><div class="box lane-h"><span class="rk">内存</span><b class="big">count = ' + R.count + '</b>' + (R.mode === 'sync' ? '<span style="margin-left:auto" class="lane-h"><span class="rk">this</span>' + (R.owner ? th(R.owner) : pill('NEW').replace('NEW', '空闲')) + '</span>' : '') + '</div>' +
         '<div class="grid2">' + tcol('T1') + tcol('T2') + '</div>' + verdict + '</div>';
     });
-    logEl.innerHTML = R.log.length ? R.log.slice(0, 14).map(x => '<li><span class="tm">' + x.n + '</span><span>' + esc(x.text) + '</span></li>').join('') : '<li><span class="tm">—</span><span class="none">还没有执行任何指令</span></li>';
+    logEl.innerHTML = R.log.length ? R.log.slice(0, 14).map(x => '<li><span class="tm">' + x.n + '</span><span>' + esc(x.text) + '</span></li>').join('') : '';
   }
   stage.addEventListener('click', e => { const b = e.target.closest('.r-run'); if (b && !auto) step(b.dataset.t); });
   $$('.seg button', root).forEach(b => { b.onclick = () => reset(b.dataset.v); });
@@ -2674,7 +2649,7 @@ function raceLab(root, cfg) {
 
 /* ===================== 2.1 最小结果是 2 ===================== */
 function m2Stage(s, st) {
-  const lane = (t, x) => '<div class="box lane"><div class="lane-h">' + th(t) + '<span class="note">' + x.what + '</span><span class="reg" style="margin-left:auto">寄存器：' + (x.reg == null ? '—' : x.reg) + '</span></div><div class="bar"><i style="width:' + (x.done * 2) + '%"></i></div><span class="note">已完成 ' + x.done + ' / 50 次</span></div>';
+  const lane = (t, x) => '<div class="box lane"><div class="lane-h">' + th(t) + '<span class="reg" style="margin-left:auto">寄存器：' + (x.reg == null ? '—' : x.reg) + '</span></div><div class="bar"><i style="width:' + (x.done * 2) + '%"></i></div><span class="note">' + x.done + ' / 50</span></div>';
   return '<div class="stack-v"><div class="box lane-h' + chg(st, 'x') + '"><span class="rk">内存里的 x</span><b class="big">' + s.x + '</b></div>' + lane('A', s.A) + lane('B', s.B) + (s.v ? '<div class="verdict bad">' + s.v + '</div>' : '') + '</div>';
 }
 const M2_STEPS = [
@@ -2693,16 +2668,15 @@ const M2_STEPS = [
 ];
 
 /* ===================== 2.2 可见性 ===================== */
-const MESI_S = {M: '已修改', E: '独占', S: '共享', I: '失效'};
 const MESI_L = {M: 'M 已修改：只有这个核有最新值，和内存不一致', E: 'E 独占：只有这个核有，和内存一致', S: 'S 共享：多个核都有，和内存一致', I: 'I 失效：这一行不能再用，要重新读'};
 const C = (sb, st, v, iq) => ({sb, cache: {st, v}, iq});
 function visStage(s, st) {
-  const core = (n, c, thr) => '<div class="core-c"><div class="core-h">核 ' + n + ' ' + th(thr) + '<span class="note">运行线程 ' + thr + '</span></div>' +
-    '<div class="rowv"><span class="rk">写缓冲 Store Buffer</span><div class="slots' + chg(st, 'sb' + n) + '">' + (c.sb.length ? c.sb.map(x => '<span class="chip">' + esc(x) + '</span>').join('') : '<span class="none">空</span>') + '</div></div>' +
-    '<div class="rowv"><span class="rk">L1 缓存行</span><div class="cline' + chg(st, 'cache' + n) + '"><span class="mesi m-' + c.cache.st + '" title="' + MESI_L[c.cache.st] + '">' + c.cache.st + '</span><code>stop = ' + c.cache.v + '</code><span class="note">' + MESI_S[c.cache.st] + '</span></div></div>' +
-    '<div class="rowv"><span class="rk">失效队列 Invalidate Queue</span><div class="slots' + chg(st, 'iq' + n) + '">' + (c.iq.length ? c.iq.map(x => '<span class="chip warn">' + esc(x) + '</span>').join('') : '<span class="none">空</span>') + '</div></div></div>';
+  const core = (n, c, thr) => '<div class="core-c"><div class="core-h">核 ' + n + ' ' + th(thr) + '</div>' +
+    '<div class="rowv"><span class="rk">写缓冲 Store Buffer</span><div class="slots' + chg(st, 'sb' + n) + '">' + (c.sb.length ? c.sb.map(x => '<span class="chip">' + esc(x) + '</span>').join('') : '') + '</div></div>' +
+    '<div class="rowv"><span class="rk">L1 缓存行</span><div class="cline' + chg(st, 'cache' + n) + '"><span class="mesi m-' + c.cache.st + '" title="' + MESI_L[c.cache.st] + '">' + c.cache.st + '</span><code>stop = ' + c.cache.v + '</code></div></div>' +
+    '<div class="rowv"><span class="rk">失效队列 Invalidate Queue</span><div class="slots' + chg(st, 'iq' + n) + '">' + (c.iq.length ? c.iq.map(x => '<span class="chip warn">' + esc(x) + '</span>').join('') : '') + '</div></div></div>';
   return '<div class="stack-v"><div class="grid2">' + core(0, s.c0, 'A') + core(1, s.c1, 'B') + '</div>' +
-    '<div class="bus">' + (s.msg && s.msg.length ? s.msg.map(m => '<div class="msg">' + esc(m) + '</div>').join('') : '<div class="msg none">暂时没有消息</div>') + '</div>' +
+    '<div class="bus">' + (s.msg && s.msg.length ? s.msg.map(m => '<div class="msg">' + esc(m) + '</div>').join('') : '') + '</div>' +
     '<div class="memrow' + chg(st, 'mem') + '"><span class="rk">主内存</span><code>stop = ' + s.mem + '</code></div>' +
     '<div class="bview ' + s.loop + chg(st, 'bview') + '">' + th('B') + '<span>' + s.bsees + '</span></div></div>';
 }
@@ -2787,9 +2761,9 @@ const DCL_CODE = v => [
   {id: 'N', title: 'new Singleton() 实际是三步', lines: ['memory = allocate();      // ① 分配内存，字段都是默认值', 'ctorInstance(memory);     // ② 执行构造方法，加载 config', 'instance = memory;        // ③ 把引用赋给 instance']}
 ];
 function dclStage(s) {
-  const obj = s.obj ? '<div class="box' + (s.obj.init ? '' : '') + '"><div class="box-h">堆上的 Singleton 对象</div><div>config = <code>' + (s.obj.init ? '已加载' : 'null') + '</code> ' + (s.obj.init ? pill('RUNNABLE').replace('RUNNABLE', '构造完成') : '<span class="pill bad">只分配了内存</span>') + '</div></div>' : '<div class="box"><div class="box-h">堆上的 Singleton 对象</div><span class="none">还没有创建</span></div>';
-  return '<div class="stack-v"><div class="grid2">' + obj + '<div class="box"><div class="box-h">静态字段 instance</div><code>' + (s.inst ? '→ 指向左边的对象' : 'null') + '</code></div></div>' +
-    '<div class="grid2"><div class="box lane"><div class="lane-h">' + th('A') + '</div><span class="note">' + s.a + '</span></div><div class="box lane"><div class="lane-h">' + th('B') + '</div><span class="note">' + s.b + '</span></div></div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
+  const obj = s.obj ? '<div class="box' + (s.obj.init ? '' : '') + '"><div class="box-h">Singleton 对象</div><div>config = <code>' + (s.obj.init ? '已加载' : 'null') + '</code> ' + (s.obj.init ? pill('RUNNABLE').replace('RUNNABLE', '构造完成') : '<span class="pill bad">只分配了内存</span>') + '</div></div>' : '<div class="box"><div class="box-h">Singleton 对象</div><span class="none">—</span></div>';
+  return '<div class="stack-v"><div class="grid2">' + obj + '<div class="box"><div class="box-h">instance</div><code>' + (s.inst ? '→ Singleton 对象' : 'null') + '</code></div></div>' +
+    (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
 }
 function dclSteps(v) {
   const s1 = {t: 'A：两次检查都是 null，准备 new', d: 'A 第一次检查发现 instance 是 null，进入 synchronized；第二次检查仍是 null，开始创建对象。', hl: [{p: 'G', i: 2, t: 'A'}, {p: 'G', i: 3, t: 'A'}, {p: 'G', i: 4, t: 'A'}], s: {obj: null, inst: false, a: '持有锁，准备 new', b: '还没调用'}};
@@ -2809,10 +2783,10 @@ function dclSteps(v) {
 /* ===================== 3.2 字节码与异常表 ===================== */
 const BC_LINES = ['monitorenter', 'aload_0', 'dup', 'getfield      count', 'iconst_1', 'iadd', 'putfield      count', 'aload_1', 'monitorexit', 'goto          27', 'astore_2', 'aload_1', 'monitorexit', 'aload_2', 'athrow', 'return', '', 'Exception table:', '  from  to  target  type', '     7  19      22   any', '    22  25      22   any'];
 const BC_NUMS = ['6:', '7:', '8:', '9:', '12:', '13:', '14:', '17:', '18:', '19:', '22:', '23:', '24:', '25:', '26:', '27:', '', '', '', '', ''];
-const BC_CODE = () => [{id: 'J', title: 'javap -c 的输出（block() 方法，节选）', lines: BC_LINES, nums: BC_NUMS, plain: true}];
+const BC_CODE = () => [{id: 'J', title: 'javap -c · block()', lines: BC_LINES, nums: BC_NUMS, plain: true}];
 function bcStage(s) {
-  return '<div class="stack-v"><div class="grid2"><div class="box kv"><span class="rk">lock 的持有情况</span><span>' + (s.lock ? th('main') + ' 持有中' : '<span class="pill idle">空闲</span>') + '</span></div>' +
-    '<div class="box kv"><span class="rk">异常</span><span>' + (s.ex ? '<span class="pill bad">' + s.ex + '</span>' : '<span class="none">没有</span>') + '</span></div></div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
+  return '<div class="stack-v"><div class="grid2"><div class="box kv"><span class="rk">lock</span><span>' + (s.lock ? th('main') : '<span class="pill idle">空闲</span>') + '</span></div>' +
+    '<div class="box kv"><span class="rk">异常</span><span>' + (s.ex ? '<span class="pill bad">' + s.ex + '</span>' : '<span class="none">—</span>') + '</span></div></div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
 }
 function bcSteps(v) {
   const J = 'J', t = 'main';
@@ -2845,18 +2819,18 @@ function bitGrid(hex, kind) {
   const legend = segs.map(s => {
     const w = s[0] - s[1] + 1, val = (n >> BigInt(s[1])) & ((1n << BigInt(w)) - 1n);
     let disp;
-    if (s[3] === 'p' || s[3] === 't') disp = '0x' + (val << BigInt(s[1])).toString(16) + (val === 0n ? '（还没偏向任何线程）' : '（地址）');
+    if (s[3] === 'p' || s[3] === 't') disp = '0x' + (val << BigInt(s[1])).toString(16) + '';
     else if (s[3] === 'h') disp = '0x' + val.toString(16);
     else disp = val.toString(2).padStart(w, '0');
-    return '<li><span class="sw" style="background:' + SW[s[3]] + '"></span><b>' + s[2] + '</b><span class="note mono">第 ' + s[0] + (w > 1 ? '~' + s[1] : '') + ' 位</span><code>' + disp + '</code></li>';
+    return '<li><span class="sw" style="background:' + SW[s[3]] + '"></span><b>' + s[2] + '</b><code>' + disp + '</code></li>';
   }).join('');
-  return '<div class="bits"><div class="bitaxis"><span>第 63 位</span><span>第 32 位</span></div>' + row(63, 32) + '<div class="bitaxis"><span>第 31 位</span><span>第 0 位</span></div>' + row(31, 0) + '</div><ul class="seglegend">' + legend + '</ul>';
+  return '<div class="bits"><div class="bitaxis"><span>63</span><span>32</span></div>' + row(63, 32) + '<div class="bitaxis"><span>31</span><span>0</span></div>' + row(31, 0) + '</div><ul class="seglegend">' + legend + '</ul>';
 }
 const MW_STATES = [
-  {k: 'unlocked', label: '无锁 001', hex: '0x0000005c647e0501', src: 'MarkWordDemo 第 2 行：调用 hashCode() 之后', note: '中间那段 hashCode 的值是 0x5c647e05，正好等于 hashCode() 的返回值。'},
-  {k: 'biased', label: '偏向锁 101', hex: '0x000000014300e005', src: '用 -XX:+UseBiasedLocking 打开偏向锁后，加锁中实测', note: '高位存的是持有线程的指针（常说的“线程 ID”），低三位 101。'},
-  {k: 'thin', label: '轻量级锁 00', hex: '0x000000016bddaad0', src: 'MarkWordDemo 第 3 行：单线程加锁中', note: '除了最低两位，其余都是指向持锁线程栈上 Lock Record 的地址；原来的 hashCode 被搬进了 Lock Record。'},
-  {k: 'heavy', label: '重量级锁 10', hex: '0x000000012693e942', src: 'MarkWordDemo 第 5 行：另一个线程来抢锁', note: '其余位是 ObjectMonitor 的地址（最低两位补 0 后是 0x12693e940）。'}
+  {k: 'unlocked', label: '无锁 001', hex: '0x0000005c647e0501', note: '中间那段 hashCode 的值是 0x5c647e05，正好等于 hashCode() 的返回值。'},
+  {k: 'biased', label: '偏向锁 101', hex: '0x000000014300e005', note: '高位存的是持有线程的指针（常说的“线程 ID”），低三位 101。'},
+  {k: 'thin', label: '轻量级锁 00', hex: '0x000000016bddaad0', note: '除了最低两位，其余都是指向持锁线程栈上 Lock Record 的地址；原来的 hashCode 被搬进了 Lock Record。'},
+  {k: 'heavy', label: '重量级锁 10', hex: '0x000000012693e942', note: '其余位是 ObjectMonitor 的地址（最低两位补 0 后是 0x12693e940）。'}
 ];
 function markWordLab(root, cfg) {
   let cur = 0;
@@ -2864,7 +2838,7 @@ function markWordLab(root, cfg) {
     '<div class="ctrl">' + segHtml('锁状态', MW_STATES.map((m, i) => ['i', i, m.label])) + '</div><div class="mw-body"></div>';
   const render = () => {
     const m = MW_STATES[cur];
-    $('.mw-body', root).innerHTML = '<div class="box"><div class="mw-head"><span class="rk">Mark Word</span><code>' + m.hex + '</code><span class="note">' + m.src + '</span></div>' + bitGrid(m.hex, m.k) + '<p class="narr-p" style="margin-top:8px">' + m.note + '</p></div>';
+    $('.mw-body', root).innerHTML = '<div class="box"><div class="mw-head"><span class="rk">Mark Word</span><code>' + m.hex + '</code></div>' + bitGrid(m.hex, m.k) + '<p class="narr-p" style="margin-top:8px">' + m.note + '</p></div>';
     pressSeg(root, (b, i) => i === cur);
   };
   $$('.seg button', root).forEach((b, i) => { b.onclick = () => { cur = i; render(); }; });
@@ -2893,11 +2867,11 @@ function markStrip(m) {
 function lcStage(s, st) {
   const m = s.mark;
   const obj = '<div class="mw-head"><span class="rk">Mark Word</span><code class="' + chg(st, 'mark').trim() + '">' + m.hex + '</code><span class="tag">' + m.label + '</span></div>' + markStrip(m) +
-    (m.kind === 'thin' ? '<div class="lane-h" style="margin-top:8px"><span class="note">持锁线程</span>' + th('A', 'tok-A') + '<span class="note">没有 monitor，Mark Word 直接指向 A 栈上的 Lock Record</span></div>' : '');
-  const stack = s.lr ? '<div class="box' + chg(st, 'lr') + '"><div class="box-h">' + th('A') + ' 的栈帧里</div><code style="font-size:12.5px">Lock Record @ 0x16bddaad0，保管着原 Mark Word 0x0000005c647e0501</code></div>' : '';
-  const mon = s.mon ? '<div class="box' + chg(st, 'mon') + '"><div class="box-h">ObjectMonitor @ 0x12693e940 <span class="note">JVM 另外分配的 C++ 对象，_header 里保管着原 Mark Word</span></div>' + zones(s.mon) + '</div>'
-    : '<div class="box"><div class="box-h">ObjectMonitor</div><span class="none">' + (s.monNote || '还不存在。没有竞争、也没人调用 wait 时，根本用不到它。') + '</span></div>';
-  return '<div class="stack-v"><div class="box' + chg(st, 'obj') + '"><div class="box-h">堆上的对象 lock</div>' + obj + '</div>' + stack + mon + '<div class="box"><div class="box-h">两个线程此刻的状态</div>' + thrTable(['A', 'B'], s.th, st) + '</div></div>';
+    (m.kind === 'thin' ? '<div class="lane-h" style="margin-top:8px"><span class="rk">持有者</span>' + th('A', 'tok-A') + '</div>' : '');
+  const stack = s.lr ? '<div class="box' + chg(st, 'lr') + '"><div class="box-h">' + th('A') + ' 的栈帧</div><code style="font-size:12.5px">Lock Record @ 0x16bddaad0：原 Mark Word 0x0000005c647e0501</code></div>' : '';
+  const mon = s.mon ? '<div class="box' + chg(st, 'mon') + '"><div class="box-h">ObjectMonitor @ 0x12693e940</div>' + zones(s.mon) + '</div>'
+    : '<div class="box"><div class="box-h">ObjectMonitor</div><span class="none">—</span></div>';
+  return '<div class="stack-v"><div class="box' + chg(st, 'obj') + '"><div class="box-h">对象 lock</div>' + obj + '</div>' + stack + mon + '<div class="box"><div class="box-h">线程状态</div>' + thrTable(['A', 'B'], s.th, st) + '</div></div>';
 }
 const LC_CODE = () => [
   {id: 'main', title: 'main 线程', lines: ['Object lock = new Object();', 'lock.hashCode();']},
@@ -2918,7 +2892,7 @@ function lcSteps() {
     {t: 'B 退出同步块：释放锁，叫醒 A', d: 'monitorexit 把 Owner 清空，再从 EntryList 叫醒 A。B 的线程结束。', hl: [{p: 'B', i: 3, t: 'B'}], chg: ['thB'], s: {mark: MK.heavy, lr: false, mon: {owner: null, entry: ['A'], wait: []}, th: {A: TS('BLOCKED', RL, '已被唤醒，正在抢锁'), B: X}}},
     {t: 'A 重新拿到锁，从 wait() 返回', d: 'A 成为 Owner，回到 while 再检查一次 ready：这次是 true，跳出循环执行 use()。', hl: [{p: 'A', i: 1, t: 'A'}, {p: 'A', i: 4, t: 'A'}], chg: ['thA'], s: {mark: MK.heavy, lr: false, mon: {owner: 'A', entry: [], wait: []}, th: {A: TS('RUNNABLE', L, '持有锁'), B: X}}},
     {t: 'A 退出：monitor 空了，对象头还指向它', d: '三个区域都空了，但对象头仍然指向这个 ObjectMonitor：<b>正在使用的重量级锁不会退回轻量级锁</b>。', hl: [{p: 'A', i: 5, t: 'A'}], chg: ['thA'], s: {mark: MK.heavy, lr: false, mon: {owner: null, entry: [], wait: []}, th: {A: X, B: X}}},
-    {t: '稍后：JVM 回收空闲的 monitor', d: 'JDK 15 起，后台线程会异步回收不再使用的 monitor：把 _header 里保管的原 Mark Word 写回对象头，对象回到无锁状态，hashCode 也还在。', hl: [], chg: ['mark'], s: {mark: MK.hashed, lr: false, mon: null, monNote: '已被回收：原 Mark Word 写回了对象头。下次再有竞争，会重新膨胀。', th: {A: X, B: X}}}
+    {t: '稍后：JVM 回收空闲的 monitor', d: 'JDK 15 起，后台线程会异步回收不再使用的 monitor：把 _header 里保管的原 Mark Word 写回对象头，对象回到无锁状态，hashCode 也还在。', hl: [], chg: ['mark'], s: {mark: MK.hashed, lr: false, mon: null, th: {A: X, B: X}}}
   ];
 }
 
@@ -2932,9 +2906,9 @@ const UP_CODE = () => [
 ];
 function upStage(s, st) {
   const ladder = '<div class="ladder">' + RUNGS.map((r, i) => '<div class="rung' + (i === s.lv ? ' on' : i < s.lv ? ' past' : '') + '"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>').join('') + '</div>';
-  const thr = '<div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + ['T1', 'T2', 'T3'].map(t => '<div class="box lane' + chg(st, 'th' + t) + '"><div class="lane-h">' + th(t) + pill(s.th[t][0]) + '</div><span class="note">' + (s.th[t][1] || '') + '</span></div>').join('') + '</div>';
+  const thr = '<div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + ['T1', 'T2', 'T3'].map(t => '<div class="box lane' + chg(st, 'th' + t) + '"><div class="lane-h">' + th(t) + pill(s.th[t][0]) + '</div></div>').join('') + '</div>';
   return '<div class="stack-v">' + ladder + '<div class="box' + chg(st, 'mark') + '"><div class="mw-head"><span class="rk">Mark Word</span><code>' + s.hex + '</code></div>' + bitGrid(s.hex, s.kind) + '</div>' +
-    '<div class="box"><span class="rk">这次加锁的代价</span><div>' + s.cost + '</div></div>' + (s.mon ? '<div class="box"><div class="box-h">ObjectMonitor</div>' + zones(s.mon) + '</div>' : '') + thr + '</div>';
+    '<div class="box"><span class="rk">代价</span><div>' + s.cost + '</div></div>' + (s.mon ? '<div class="box"><div class="box-h">ObjectMonitor</div>' + zones(s.mon) + '</div>' : '') + thr + '</div>';
 }
 function upSteps() {
   const N = ['NEW', '还没执行到'], X = ['TERMINATED', '已结束'];
@@ -2950,7 +2924,7 @@ function upSteps() {
     {t: 'T2 来加锁：先撤销偏向', d: 'T1 已经结束，T2 来加锁，发现对象偏向的是别人，就要<b>撤销偏向</b>：等全局安全点（所有线程暂停，STW），检查 T1 是否还在同步块里。T1 不在，于是对象回到无锁状态。', hl: [{p: 'T2', i: 0, t: 'T2'}], chg: ['mark', 'thT2'],
       s: {lv: 0, hex: '0x0000000000000001', kind: 'unlocked', cost: '等全局安全点（STW）撤销偏向，这一步很贵', th: {T1: X, T2: ['RUNNABLE', '正在加锁'], T3: N}}},
     {t: 'T2 用 CAS 加上轻量级锁', d: 'T2 在自己的栈帧里建 Lock Record，用一次 CAS 把 Mark Word 换成指向它的指针，末两位 <b>00</b>。', hl: [{p: 'T2', i: 0, t: 'T2'}, {p: 'T2', i: 1, t: 'T2'}], chg: ['mark'],
-      s: {lv: 2, hex: '0x000000016bddaad0', kind: 'thin', cost: '一次 CAS（地址取自 3.4 节实测，仅作示意）', th: {T1: X, T2: ['RUNNABLE', '持有锁'], T3: N}}},
+      s: {lv: 2, hex: '0x000000016bddaad0', kind: 'thin', cost: '一次 CAS', th: {T1: X, T2: ['RUNNABLE', '持有锁'], T3: N}}},
     {t: 'T2 还没放锁，T3 来抢：膨胀为重量级', d: 'T3 的 CAS 失败，出现了真正的竞争。锁膨胀成重量级，末两位 <b>10</b>，Mark Word 指向 ObjectMonitor。T3 自适应自旋几轮仍拿不到，就 park 挂起。', hl: [{p: 'T3', i: 0, t: 'T3'}], chg: ['mark', 'thT3'],
       s: {lv: 3, hex: '0x000000012693e942', kind: 'heavy', cost: 'T3 自旋失败后 park：进内核挂起，微秒级', mon: {owner: 'T2', entry: ['T3'], wait: []}, th: {T1: X, T2: ['RUNNABLE', '持有锁'], T3: ['BLOCKED', '在 EntryList 等锁']}}},
     {t: 'T2 释放锁，唤醒 T3', d: 'T2 退出时从 EntryList 叫醒 T3（unpark，同样要进内核）。之后这把锁一直是重量级，直到空闲后被 JVM 回收（3.2 节）。', hl: [{p: 'T2', i: 2, t: 'T2'}], chg: ['thT2', 'thT3'],
@@ -2961,7 +2935,7 @@ function upSteps() {
 /* ===================== 通用：队列节点、线程卡片、区域 ===================== */
 const verdictHtml = s => (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '');
 function qNodes(list, st, empty) {
-  if (!list.length) return '<div class="none qempty">' + (empty || '空') + '</div>';
+  if (!list.length) return empty ? '<div class="none qempty">' + empty + '</div>' : '';
   return list.map((n, i) => (i ? '<span class="link" aria-hidden="true">→</span>' : '') +
     '<div class="node' + chg(st, 'n-' + n.id) + '" data-flip="n-' + n.id + '"><div class="ntags">' + (n.tags || []).map(t => '<span class="tag">' + t + '</span>').join('') + '</div>' +
     '<div class="nrow"><span class="rk">thread</span>' + (n.thread ? th(n.thread) : '<code>null</code>') + '</div>' +
@@ -2971,16 +2945,16 @@ function qNodes(list, st, empty) {
 function tCards(names, map, st) {
   return '<div class="tcards">' + names.map(t => {
     const x = map[t];
-    return '<div class="tcard' + chg(st, 'th' + t) + '">' + th(t, 'tc-' + t) + pill(x.st) + '<div class="tn">' + (x.n || '') + '</div></div>';
+    return '<div class="tcard' + chg(st, 'th' + t) + '">' + th(t, 'tc-' + t) + pill(x.st) + '</div>';
   }).join('') + '</div>';
 }
 const TX = (st, n) => ({st, n});
-function zone(k, list, sub, cls, key) {
-  return '<div class="zone ' + (cls || '') + '"><div class="zk">' + k + '</div><div class="toks">' + (list.length ? list.map(t => th(t, (key || 'z') + '-' + t)).join('') : '<span class="none">空</span>') + '</div>' + (sub ? '<div class="zs">' + sub + '</div>' : '') + '</div>';
+function zone(k, list, cls, key) {
+  return '<div class="zone ' + (cls || '') + '"><div class="zk">' + k + '</div><div class="toks">' + list.map(t => th(t, (key || 'z') + '-' + t)).join('') + '</div></div>';
 }
 
 /* ===================== 4.2 CAS 自旋 ===================== */
-const CAS_CODE = [{id: 'U', title: 'Unsafe.getAndAddInt（AtomicInteger 的自增就是调它）', lines: [
+const CAS_CODE = [{id: 'U', title: 'Unsafe.getAndAddInt', lines: [
   'public final int getAndAddInt(Object o, long offset, int delta) {',
   '    int v;',
   '    do {',
@@ -3035,11 +3009,11 @@ const ABA_CODE = v => [{id: 'P', title: v === 'stamp' ? '无锁栈的 pop · Ato
   '}']}];
 function abaStage(s, st, v) {
   const node = n => '<span class="snode' + (s.bad === n ? ' bad' : '') + '" data-flip="sn-' + n + '">' + n + '</span>';
-  const chain = s.stack.length ? s.stack.map((n, i) => (i ? '<span class="link" aria-hidden="true">→</span>' : '') + node(n)).join('') : '<span class="none">空</span>';
+  const chain = s.stack.length ? s.stack.map((n, i) => (i ? '<span class="link" aria-hidden="true">→</span>' : '') + node(n)).join('') : '';
   const vars = '<div class="box' + chg(st, 'T1') + '"><div class="box-h">' + th('T1') + ' 的局部变量</div><div class="kvrow"><span class="rk">old</span><code>' + (s.old || '—') + '</code><span class="rk">next</span><code>' + (s.next || '—') + '</code>' +
     (v === 'stamp' ? '<span class="rk">stamp</span><code>' + (s.ms == null ? '—' : s.ms) + '</code>' : '') + '</div></div>';
-  const held = '<div class="box' + chg(st, 'T2') + '"><div class="box-h">' + th('T2') + ' 弹出后拿在手里的节点</div><div class="schain">' + (s.held.length ? s.held.map(n => '<span class="snode" data-flip="h-' + n + '">' + n + '</span>').join('') : '<span class="none">无</span>') + '</div></div>';
-  return '<div class="stack-v"><div class="box' + chg(st, 'top') + '"><div class="box-h">栈（栈顶 top 在最左）' + (v === 'stamp' ? '　版本号 <code>' + s.stamp + '</code>' : '') + '</div><div class="schain">' + chain + '</div></div>' +
+  const held = '<div class="box' + chg(st, 'T2') + '"><div class="box-h">' + th('T2') + ' 手里的节点</div><div class="schain">' + (s.held.length ? s.held.map(n => '<span class="snode" data-flip="h-' + n + '">' + n + '</span>').join('') : '') + '</div></div>';
+  return '<div class="stack-v"><div class="box' + chg(st, 'top') + '"><div class="box-h">栈' + (v === 'stamp' ? '　stamp <code>' + s.stamp + '</code>' : '') + '</div><div class="schain">' + (s.stack.length ? '<span class="rk">top →</span>' : '') + chain + '</div></div>' +
     '<div class="grid2">' + vars + held + '</div>' + verdictHtml(s) + '</div>';
 }
 function abaSteps(v) {
@@ -3074,7 +3048,7 @@ function abaSteps(v) {
 
 /* ===================== 5.4 AQS 排队（与可视化实验室同一份步骤） ===================== */
 const AQS_SYNC = {
-  nonfair: {id: 'S', title: 'ReentrantLock.NonfairSync（JDK 8，有删减）', lines: [
+  nonfair: {id: 'S', title: 'ReentrantLock.NonfairSync', lines: [
     'final void lock() {',
     '    if (compareAndSetState(0, 1))       // 先插队试一次',
     '        setExclusiveOwnerThread(current);',
@@ -3094,7 +3068,7 @@ const AQS_SYNC = {
     '    }',
     '    return false;',
     '}']},
-  fair: {id: 'S', title: 'ReentrantLock.FairSync（JDK 8，有删减）', lines: [
+  fair: {id: 'S', title: 'ReentrantLock.FairSync', lines: [
     'final void lock() {',
     '    acquire(1);                          // 不插队',
     '}',
@@ -3113,7 +3087,7 @@ const AQS_SYNC = {
     '    return false;',
     '}']}
 };
-const AQS_Q = {id: 'Q', title: 'AbstractQueuedSynchronizer（公平、非公平共用）', lines: [
+const AQS_Q = {id: 'Q', title: 'AbstractQueuedSynchronizer', lines: [
   'public final void acquire(int arg) {',
   '    if (!tryAcquire(arg) &&',
   '        acquireQueued(addWaiter(Node.EXCLUSIVE), arg))',
@@ -3141,14 +3115,14 @@ const AQS_Q = {id: 'Q', title: 'AbstractQueuedSynchronizer（公平、非公平�
   '    }',
   '    return false;',
   '}']};
-const WSN = {'0': '初始值', '-1': 'SIGNAL：释放时叫醒后继'};
+const WSN = {'-1': 'SIGNAL'};
 const aqN = (id, thread, ws) => ({id, thread, ws});
 function aqsStage(s, st) {
   const q = s.q.map((n, i) => Object.assign({}, n, {tags: [].concat(i === 0 ? ['head'] : [], i === s.q.length - 1 ? ['tail'] : []), note: WSN[n.ws]}));
   return '<div class="stack-v"><div class="grid2">' +
-    '<div class="box kv' + chg(st, 'state') + '"><span class="rk">state（volatile int）</span><b class="big">' + s.state + '</b><span class="note">' + (s.state === 0 ? '0：没有线程持有锁' : '被持有，重入 ' + s.state + ' 层') + '</span></div>' +
-    '<div class="box kv' + chg(st, 'owner') + '"><span class="rk">exclusiveOwnerThread</span><b class="reg">' + (s.owner ? th(s.owner) : '<code>null</code>') + '</b><span class="note">' + (s.owner ? '当前持有锁的线程' : '没有持有者') + '</span></div></div>' +
-    '<div class="box"><div class="box-h">同步队列（双向链表）</div><div class="queue">' + qNodes(q, st, 'head = tail = null：队列还没初始化') + '</div></div>' +
+    '<div class="box kv' + chg(st, 'state') + '"><span class="rk">state</span><b class="big">' + s.state + '</b></div>' +
+    '<div class="box kv' + chg(st, 'owner') + '"><span class="rk">exclusiveOwnerThread</span><b class="reg">' + (s.owner ? th(s.owner) : '<code>null</code>') + '</b></div></div>' +
+    '<div class="box"><div class="box-h">同步队列</div><div class="queue">' + qNodes(q, st, 'head = tail = null') + '</div></div>' +
     tCards(['T1', 'T2', 'T3', 'T4'], s.th, st) + '</div>';
 }
 function aqsSteps(v) {
@@ -3198,11 +3172,11 @@ function condStage(s, st) {
   const q = (title, list, key, empty) => '<div class="box' + chg(st, key) + '"><div class="box-h">' + title + '</div><div class="queue">' + qNodes(list, st, empty) + '</div></div>';
   const sync = s.sync.length ? [{id: 'hd', thread: null, tags: ['head']}].concat(s.sync.map(t => ({id: t, thread: t}))) : [];
   return '<div class="stack-v"><div class="grid2">' +
-    '<div class="box kv' + chg(st, 'owner') + '"><span class="rk">持有锁的线程</span><b class="reg">' + (s.owner ? th(s.owner) : '<code>null</code>') + '</b><span class="note">state = ' + (s.owner ? 1 : 0) + '</span></div>' +
-    '<div class="box kv' + chg(st, 'count') + '"><span class="rk">缓冲区里的元素 count</span><b class="big">' + s.count + '</b></div></div>' +
-    q('同步队列 · 等锁', sync, 'sync', '空：没人等锁') +
-    q('notEmpty 的条件队列 · 消费者在这里等', s.ne.map(t => ({id: t, thread: t})), 'ne', '空') +
-    q('notFull 的条件队列 · 生产者在这里等', [], 'nf', '空：缓冲区没满，生产者不用等') +
+    '<div class="box kv' + chg(st, 'owner') + '"><span class="rk">持有锁</span><b class="reg">' + (s.owner ? th(s.owner) : '<code>null</code>') + '</b></div>' +
+    '<div class="box kv' + chg(st, 'count') + '"><span class="rk">count</span><b class="big">' + s.count + '</b></div></div>' +
+    q('同步队列', sync, 'sync') +
+    q('notEmpty 条件队列', s.ne.map(t => ({id: t, thread: t})), 'ne') +
+    q('notFull 条件队列', [], 'nf') +
     tCards(['C1', 'C2', 'P'], s.th, st) + verdictHtml(s) + '</div>';
 }
 const COND_STEPS = (() => {
@@ -3229,7 +3203,7 @@ const COND_STEPS = (() => {
 
 /* ===================== 6.2 CountDownLatch：共享模式的传播 ===================== */
 const LATCH_CODE = v => [
-  {id: 'S', title: 'CountDownLatch.Sync（JDK 8，有删减）', lines: [
+  {id: 'S', title: 'CountDownLatch.Sync', lines: [
     'protected int tryAcquireShared(int acquires) {   // await 调它',
     '    return (getState() == 0) ? 1 : -1;',
     '}',
@@ -3255,9 +3229,9 @@ const LATCH_CODE = v => [
     '}']}
 ];
 function latchStage(s, st) {
-  const q = s.hid ? [{id: s.hid, thread: null, tags: ['head'], note: s.hid === 'h0' ? '虚拟节点' : '原来是 ' + s.hid + ' 的节点'}].concat(s.q.map(t => ({id: t, thread: t, note: '共享节点'}))) : [];
-  return '<div class="stack-v"><div class="box kv' + chg(st, 'state') + '"><span class="rk">state（还要等几次 countDown）</span><b class="big">' + s.state + '</b></div>' +
-    '<div class="box"><div class="box-h">同步队列 · await 的线程在这里排队</div><div class="queue">' + qNodes(q, st, '还没有人排队') + '</div></div>' +
+  const q = s.hid ? [{id: s.hid, thread: null, tags: ['head']}].concat(s.q.map(t => ({id: t, thread: t}))) : [];
+  return '<div class="stack-v"><div class="box kv' + chg(st, 'state') + '"><span class="rk">state</span><b class="big">' + s.state + '</b></div>' +
+    '<div class="box"><div class="box-h">同步队列</div><div class="queue">' + qNodes(q, st) + '</div></div>' +
     tCards(['A', 'B', 'C', 'W1', 'W2'], s.th, st) + verdictHtml(s) + '</div>';
 }
 function latchSteps(v) {
@@ -3306,7 +3280,7 @@ function poolLab(root, cfg) {
       '<label><span>任务耗时（秒）</span><input class="p-dur" type="number" min="1" max="10" value="4"></label>' +
       '<label><span>拒绝策略</span><select class="p-pol"><option value="abort">AbortPolicy</option><option value="caller">CallerRunsPolicy</option><option value="discard">DiscardPolicy</option><option value="oldest">DiscardOldestPolicy</option></select></label>' +
     '</div>' +
-    '<div class="bench"><div class="code-col"><div class="box"><div class="box-h p-pathh"></div><ol class="flow p-flow"></ol></div><div class="box"><div class="box-h">事件记录（最新在上）</div><ol class="log p-log"></ol></div></div><div class="stage"></div></div>';
+    '<div class="bench"><div class="code-col"><div class="box"><div class="box-h p-pathh"></div><ol class="flow p-flow"></ol></div><div class="box"><div class="box-h">事件记录</div><ol class="log p-log"></ol></div></div><div class="stage"></div></div>';
   const q = s => $(s, root);
   const stage = q('.stage'), flowEl = q('.p-flow'), logEl = q('.p-log'), pathH = q('.p-pathh');
   const bOne = q('.p-one'), bBurst = q('.p-burst'), bRun = q('.p-run');
@@ -3397,18 +3371,18 @@ function poolLab(root, cfg) {
       return '执行 ' + POLN[pol()];
     };
     return [
-      ['线程数 < corePoolSize ？', '是 → 新建核心线程，直接执行这个任务'],
-      ['队列还没满？', '是 → 放进队列，等空闲线程来取'],
-      ['线程数 < maximumPoolSize ？', '是 → 新建非核心线程，直接执行这个任务'],
-      ['线程和队列都满了', '→ 执行拒绝策略']
+      ['线程数 < corePoolSize ？', '是 → 新建核心线程'],
+      ['队列还没满？', '是 → 入队'],
+      ['线程数 < maximumPoolSize ？', '是 → 新建非核心线程'],
+      ['线程和队列都满了', '→ 拒绝策略']
     ].map((x, i) => '<li class="' + cls(i + 1) + '"><span class="q">' + '①②③④'.charAt(i) + ' ' + esc(x[0]) + '</span><span class="a">' + esc(x[1]) + '</span>' + (val(i + 1) ? '<span class="v">' + esc(val(i + 1)) + '</span>' : '') + '</li>').join('');
   }
   function render() {
-    q('.p-k').textContent = '模拟时间 ' + POOL.t.toFixed(1) + ' 秒' + (timer ? '' : ' · 已暂停');
+    q('.p-k').textContent = 't = ' + POOL.t.toFixed(1) + ' s';
     if (q('.p-t').textContent !== POOL.lastT) say(q('.p-t').parentNode);
     q('.p-t').textContent = POOL.lastT;
     q('.p-d').innerHTML = POOL.lastD;
-    pathH.textContent = POOL.path ? '任务 #' + POOL.path.id + ' 在 execute() 里的判断路径' : 'execute() 的判断路径';
+    pathH.textContent = 'execute(' + (POOL.path ? '#' + POOL.path.id : '') + ')';
     flowEl.innerHTML = flowHtml();
     bOne.disabled = bBurst.disabled = !!POOL.caller;
     pressSeg(root, b => +b.dataset.sp === speed);
@@ -3416,20 +3390,20 @@ function poolLab(root, cfg) {
     const task = (t, isNew) => '<span class="task' + (isNew ? ' new' : '') + '" data-flip="task' + t.id + '">#' + t.id + '</span>';
     const workers = POOL.workers.length ? POOL.workers.map(w => {
       let st, body;
-      if (w.task) { st = 'RUNNABLE'; body = '<div class="st">执行 ' + task(w.task, w.task.id === lastId) + '　还剩 ' + Math.max(0, w.task.left).toFixed(1) + 's</div><div class="bar"><i style="width:' + Math.round(100 * (1 - Math.max(0, w.task.left) / w.task.dur)) + '%"></i></div>'; }
-      else if (w.wait === 'poll') { st = 'TIMED_WAITING'; body = '<div class="st">空闲：poll(keepAlive) 等任务，' + Math.max(0, PRM.keep - w.idle).toFixed(1) + 's 后超时退出</div>'; }
-      else { st = 'WAITING'; body = '<div class="st">空闲：阻塞在 workQueue.take()，不会超时</div>'; }
+      if (w.task) { st = 'RUNNABLE'; body = '<div class="st">' + task(w.task, w.task.id === lastId) + '　' + Math.max(0, w.task.left).toFixed(1) + 's</div><div class="bar"><i style="width:' + Math.round(100 * (1 - Math.max(0, w.task.left) / w.task.dur)) + '%"></i></div>'; }
+      else if (w.wait === 'poll') { st = 'TIMED_WAITING'; body = '<div class="st">poll(keepAlive)　' + Math.max(0, PRM.keep - w.idle).toFixed(1) + 's</div>'; }
+      else { st = 'WAITING'; body = '<div class="st">take()</div>'; }
       return '<div class="wk" data-flip="w' + w.id + '"><div class="wk-h"><b>W' + w.id + '</b>' + pill(st) + '</div>' + body + '</div>';
-    }).join('') : '<div class="none">线程池里还没有线程</div>';
+    }).join('') : '';
     let slots = '';
     for (let i = 0; i < PRM.cap; i++) { const t = POOL.queue[i]; slots += '<span class="slot">' + (t ? task(t, t.id === lastId) : '') + '</span>'; }
     flip(stage, () => {
       stage.innerHTML = '<div class="stack-v">' +
         '<div class="stats"><div class="stat"><span class="rk">线程数</span><b>' + POOL.workers.length + ' / ' + PRM.max + '</b></div><div class="stat"><span class="rk">队列</span><b>' + POOL.queue.length + ' / ' + PRM.cap + '</b></div><div class="stat"><span class="rk">已完成</span><b>' + POOL.done + '</b></div><div class="stat"><span class="rk">被拒绝</span><b>' + POOL.rejected.length + '</b></div></div>' +
-        '<div class="box"><div class="box-h">工作线程（核心 ' + PRM.core + ' 个，最多 ' + PRM.max + ' 个）</div><div class="workers">' + workers + '</div></div>' +
-        '<div class="box"><div class="box-h">阻塞队列（先进先出，队头在左）</div><div class="slotsq">' + slots + '</div></div>' +
-        '<div class="box"><div class="box-h">提交任务的线程（main）</div><div class="caller">' + (POOL.caller ? pill('RUNNABLE') + '<span>正在自己执行 ' + task(POOL.caller, true) + '（CallerRunsPolicy），还剩 ' + Math.max(0, POOL.caller.left).toFixed(1) + 's</span>' : '<span class="none">空闲，可以提交任务</span>') + '</div></div>' +
-        '<div class="box"><div class="box-h">被拒绝 / 被丢弃的任务</div><div class="rej">' + (POOL.rejected.length ? POOL.rejected.map(r => '<span class="task" title="' + r.how + '">#' + r.id + ' · ' + r.how + '</span>').join('') : '<span class="none">暂无</span>') + '</div></div>' +
+        '<div class="box"><div class="box-h">工作线程</div><div class="workers">' + workers + '</div></div>' +
+        '<div class="box"><div class="box-h">阻塞队列</div><div class="slotsq">' + slots + '</div></div>' +
+        '<div class="box"><div class="box-h">main</div><div class="caller">' + (POOL.caller ? pill('RUNNABLE') + '<span>' + task(POOL.caller, true) + '　' + Math.max(0, POOL.caller.left).toFixed(1) + 's</span>' : '') + '</div></div>' +
+        '<div class="box"><div class="box-h">被拒绝</div><div class="rej">' + POOL.rejected.map(r => '<span class="task" title="' + r.how + '">#' + r.id + '</span>').join('') + '</div></div>' +
         '</div>';
     });
     logEl.innerHTML = POOL.log.slice(0, 14).map(x => '<li><span class="tm">' + x.tm + '</span><span>' + esc(x.text) + '</span></li>').join('');
@@ -3481,21 +3455,21 @@ function cfStage(s, st, v) {
     return '<div class="tl-row"><div class="tl-name"><b>' + name + '</b>' + pill(s.th[name]) + '</div><div class="tl-track">' + segs + '<i class="tl-now" style="left:' + pc(s.now) + '"></i></div></div>';
   };
   const ticks = [0, 0.5, 1, 1.5, 2].map(x => '<span style="left:' + pc(x) + '">' + x + 's</span>').join('');
-  return '<div class="stack-v"><div class="box"><div class="box-h">时间线 · 现在 t = ' + s.now.toFixed(1) + ' 秒</div><div class="tl">' + lane('main') + lane('pool-1') + lane('pool-2') +
+  return '<div class="stack-v"><div class="box"><div class="box-h">t = ' + s.now.toFixed(1) + ' s</div><div class="tl">' + lane('main') + lane('pool-1') + lane('pool-2') +
     '<div class="tl-row"><div></div><div class="tl-axis">' + ticks + '</div></div></div>' +
-    '<div class="tl-key"><span><i class="tl-sw run"></i>执行</span><span><i class="tl-sw wait"></i>阻塞等待</span><span><i class="tl-sw cb"></i>合并结果</span></div></div>' +
-    '<div class="box kv' + chg(st, 'res') + '"><span class="rk">页面结果</span><span>' + s.res + '</span></div>' + verdictHtml(s) + '</div>';
+    '</div>' +
+    '<div class="box kv' + chg(st, 'res') + '"><span class="rk">结果</span><span>' + s.res + '</span></div>' + verdictHtml(s) + '</div>';
 }
 function cfSteps(v) {
   const R = 'RUNNABLE', W = 'WAITING', E = 'TERMINATED';
   const th3 = (m, a, b) => ({main: m, 'pool-1': a, 'pool-2': b});
   if (v === 'future') return [
     {t: 't = 0：两个任务提交到线程池', d: '用户服务要 1.0 秒，订单服务要 1.4 秒，两个线程池线程同时开始。', hl: [{p: 'M', i: 0, t: 'main'}, {p: 'M', i: 1, t: 'main'}],
-      s: {now: 0, th: th3(R, R, R), res: '还没有'}},
+      s: {now: 0, th: th3(R, R, R), res: '—'}},
     {t: 'main 调用 uf.get()：卡住了', d: '用户服务还没返回，get() 阻塞，main 进入 WAITING。这段时间它什么都干不了。', hl: [{p: 'M', i: 2, t: 'main'}], chg: ['res'],
-      s: {now: 0.5, th: th3(W, R, R), res: '还没有，main 在干等'}},
+      s: {now: 0.5, th: th3(W, R, R), res: '—'}},
     {t: 't = 1.0：用户返回，接着等订单', d: 'uf.get() 返回了，main 马上又卡在 of.get() 上。', hl: [{p: 'M', i: 3, t: 'main'}],
-      s: {now: 1.0, th: th3(W, E, R), res: '还没有，main 在干等'}},
+      s: {now: 1.0, th: th3(W, E, R), res: '—'}},
     {t: 't = 1.4：订单返回，main 醒来合并', d: '两个结果都拿到了，main 在自己的线程里拼出页面。', hl: [{p: 'M', i: 4, t: 'main'}], chg: ['res'],
       s: {now: 1.5, th: th3(R, E, E), res: 'Page(user, orders)'}},
     {t: 't = 2.1：main 做完其他工作', d: 'doOtherWork 只能排在最后做。', hl: [{p: 'M', i: 5, t: 'main'}],
@@ -3504,15 +3478,15 @@ function cfSteps(v) {
   ];
   return [
     {t: 't = 0：两个任务提交到线程池', d: '和左边的 Future 写法一样，两个服务同时开始。', hl: [{p: 'M', i: 0, t: 'main'}, {p: 'M', i: 1, t: 'main'}],
-      s: {now: 0, th: th3(R, R, R), res: '还没有'}},
+      s: {now: 0, th: th3(R, R, R), res: '—'}},
     {t: 'thenCombine 只登记，立刻返回', d: '“两个都完成后合并”这个动作被登记到 uf 和 of 上，main 不等，直接去做别的事。', hl: [{p: 'M', i: 2, t: 'main'}, {p: 'M', i: 3, t: 'main'}],
-      s: {now: 0.3, th: th3(R, R, R), res: '还没有，但合并动作已经登记好了'}},
+      s: {now: 0.3, th: th3(R, R, R), res: '—'}},
     {t: 't = 0.6：main 做完别的事，调用 join', d: '结果还没出来，main 这才开始等。它是真的没事可做了才等的。', hl: [{p: 'M', i: 4, t: 'main'}],
-      s: {now: 0.6, th: th3(W, R, R), res: '还没有'}},
+      s: {now: 0.6, th: th3(W, R, R), res: '—'}},
     {t: 't = 1.0：用户返回', d: 'uf 完成时检查登记在它上面的动作：of 还没完成，合并先不执行。', hl: [],
-      s: {now: 1.0, th: th3(W, E, R), res: '还没有'}},
+      s: {now: 1.0, th: th3(W, E, R), res: '—'}},
     {t: 't = 1.4：订单返回，pool-2 顺手合并', d: 'of 完成时发现两个都齐了，<b>由刚完成任务的 pool-2 线程直接执行合并</b>（不带 Async 的回调，由完成上一步的线程执行）。', hl: [], chg: ['res'],
-      s: {now: 1.45, th: th3(W, E, R), res: '正在合并'}},
+      s: {now: 1.45, th: th3(W, E, R), res: '合并中'}},
     {t: 't = 1.5：合并完成，join 返回', d: 'pf 有了结果，main 从 join 返回。', hl: [{p: 'M', i: 4, t: 'main'}], chg: ['res'],
       s: {now: 1.5, th: th3(E, E, E), res: 'Page(user, orders)',
         v: ['ok', '总耗时 1.5 秒。区别不在“并行”，而在 main 不用一直守着：结果出来后要做什么，提前登记好，由线程池里的线程接着做。']}}
@@ -3546,19 +3520,19 @@ function tlStage(s) {
   const edge = (d, cls, label, lx, ly) => '<path class="rf-e ' + cls + '" d="' + d + '" marker-end="url(#rf-a)"/>' + (label ? '<text class="rf-l" x="' + lx + '" y="' + ly + '" text-anchor="middle">' + label + '</text>' : '');
   const tlCls = s.tl ? '' : 'gone', valCls = s.val === 'gone' ? 'gone' : s.val === 'leak' ? 'leak' : '';
   let svg = '<svg class="rf-svg" viewBox="0 0 680 290" role="img" aria-label="ThreadLocal 引用链"><defs><marker id="rf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="rf-m" d="M0 0L10 5L0 10z"/></marker></defs>';
-  svg += box(20, 24, 170, 54, '栈帧：局部变量 tl', s.stack ? '方法还没返回' : '方法已返回', s.stack ? '' : 'gone');
-  svg += box(440, 24, 220, 54, 'ThreadLocal 对象', s.tl ? '' : '已被 GC 回收', tlCls);
-  svg += box(20, 196, 130, 54, '线程池线程 W', '不会结束');
+  svg += box(20, 24, 170, 54, '局部变量 tl', '', s.stack ? '' : 'gone');
+  svg += box(440, 24, 220, 54, 'ThreadLocal 对象', '', tlCls);
+  svg += box(20, 196, 130, 54, '线程 W', '');
   svg += box(175, 196, 130, 54, 'ThreadLocalMap', 'W.threadLocals');
   if (s.entry) {
     svg += '<g class="rf-box ' + (s.val === 'leak' ? 'leak' : '') + '"><rect x="335" y="176" width="150" height="94" rx="9"/><text x="410" y="196" text-anchor="middle">Entry</text>' +
       '<text class="sub" x="350" y="224">key  = ' + (s.tl ? 'ThreadLocal' : 'null') + '</text><text class="sub" x="350" y="254">value = User</text></g>';
   } else {
-    svg += '<g class="rf-box gone"><rect x="335" y="176" width="150" height="94" rx="9"/><text x="410" y="228" text-anchor="middle">Entry 已删除</text></g>';
+    svg += '<g class="rf-box gone"><rect x="335" y="176" width="150" height="94" rx="9"/><text x="410" y="228" text-anchor="middle">Entry</text></g>';
   }
-  svg += box(510, 196, 150, 54, 'User 对象', s.val === 'gone' ? '已被 GC 回收' : s.val === 'leak' ? '回收不了' : 'value', valCls);
-  if (s.stack) svg += edge('M190 51 H436', 'strong', '强引用', 312, 43);
-  if (s.entry && s.tl) svg += edge('M485 214 C 520 190, 548 130, 550 82', 'weak', '弱引用', 592, 150);
+  svg += box(510, 196, 150, 54, 'User 对象', '', valCls);
+  if (s.stack) svg += edge('M190 51 H436', 'strong');
+  if (s.entry && s.tl) svg += edge('M485 214 C 520 190, 548 130, 550 82', 'weak');
   svg += edge('M150 223 H171', 'strong');
   if (s.entry) svg += edge('M305 223 H331', 'strong');
   if (s.entry) svg += edge('M485 248 H506', 'strong');
@@ -3598,10 +3572,10 @@ const DL_JSTACK = 'Found one Java-level deadlock:\n"T1":\n  waiting to lock moni
 function dlStage(s, st) {
   const lock = (k, addr) => {
     const x = s.locks[k];
-    return '<div class="zone ' + (x.owner ? 'z-owner' : '') + chg(st, 'lk' + k) + '"><div class="zk">锁 ' + k + ' <span class="note">' + esc(addr) + '</span></div><div class="toks"><span class="rk">持有</span>' + (x.owner ? th(x.owner, 'own-' + k + x.owner) : '<span class="none">无</span>') + '</div><div class="toks"><span class="rk">排队</span>' + (x.wait.length ? x.wait.map(t => th(t, 'w-' + k + t)).join('') : '<span class="none">无</span>') + '</div></div>';
+    return '<div class="zone ' + (x.owner ? 'z-owner' : '') + chg(st, 'lk' + k) + '"><div class="zk">锁 ' + k + ' <span class="note">' + esc(addr) + '</span></div><div class="toks"><span class="rk">持有</span>' + (x.owner ? th(x.owner, 'own-' + k + x.owner) : '') + '</div><div class="toks"><span class="rk">排队</span>' + (x.wait.length ? x.wait.map(t => th(t, 'w-' + k + t)).join('') : '') + '</div></div>';
   };
   return '<div class="stack-v"><div class="grid2">' + lock('a', DL_A) + lock('b', DL_B) + '</div>' +
-    '<div class="box"><div class="box-h">两个线程此刻的状态</div>' + thrTable(['T1', 'T2'], s.th, st) + '</div>' +
+    '<div class="box"><div class="box-h">线程状态</div>' + thrTable(['T1', 'T2'], s.th, st) + '</div>' +
     '<div class="box' + chg(st, 'graph') + '"><div class="box-h">等待关系</div><div class="wfg">' + s.graph + '</div></div>' +
     (s.js ? '<pre class="js-pre">' + esc(s.js) + '</pre>' : '') + verdictHtml(s) + '</div>';
 }
@@ -3610,9 +3584,9 @@ function dlSteps(v) {
   const N = TS('NEW', '', '还没开始');
   if (v === 'cross') return [
     {t: 'T1 拿到 a', d: 'T1 进入第一个同步块，然后 sleep(100)。sleep 不释放锁。', hl: [{p: 'T1', i: 0, t: 'T1'}, {p: 'T1', i: 1, t: 'T1'}], chg: ['lka', 'thT1'],
-      s: {locks: {a: {owner: 'T1', wait: []}, b: {owner: null, wait: []}}, th: {T1: TS('TIMED_WAITING', L('a'), '拿着 a 在 sleep'), T2: N}, graph: '还没有人在等'}},
+      s: {locks: {a: {owner: 'T1', wait: []}, b: {owner: null, wait: []}}, th: {T1: TS('TIMED_WAITING', L('a'), '拿着 a 在 sleep'), T2: N}, graph: ''}},
     {t: 'T2 拿到 b', d: 'T2 的加锁顺序和 T1 相反：先拿 b。', hl: [{p: 'T2', i: 0, t: 'T2'}, {p: 'T2', i: 1, t: 'T2'}], chg: ['lkb', 'thT2'],
-      s: {locks: {a: {owner: 'T1', wait: []}, b: {owner: 'T2', wait: []}}, th: {T1: TS('TIMED_WAITING', L('a'), '拿着 a 在 sleep'), T2: TS('TIMED_WAITING', L('b'), '拿着 b 在 sleep')}, graph: '还没有人在等'}},
+      s: {locks: {a: {owner: 'T1', wait: []}, b: {owner: 'T2', wait: []}}, th: {T1: TS('TIMED_WAITING', L('a'), '拿着 a 在 sleep'), T2: TS('TIMED_WAITING', L('b'), '拿着 b 在 sleep')}, graph: ''}},
     {t: 'T1 醒来去拿 b：被 T2 占着', d: 'T1 进入 b 的 EntryList，状态 BLOCKED。注意它<b>手里还拿着 a</b>：这就是“占有并等待”。', hl: [{p: 'T1', i: 2, t: 'T1'}], chg: ['lkb', 'thT1', 'graph'],
       s: {locks: {a: {owner: 'T1', wait: []}, b: {owner: 'T2', wait: ['T1']}}, th: {T1: TS('BLOCKED', WL('b'), '拿着 a，等 b'), T2: TS('TIMED_WAITING', L('b'), '拿着 b 在 sleep')}, graph: th('T1') + ' 等 b → b 在 ' + th('T2') + ' 手里'}},
     {t: 'T2 醒来去拿 a：被 T1 占着，成环', d: 'T2 也 BLOCKED。T1 等 T2 放 b，T2 等 T1 放 a，谁都不会先放手：<b>循环等待</b>形成，两个线程永远卡住。', hl: [{p: 'T2', i: 2, t: 'T2'}], chg: ['lka', 'thT2', 'graph'],
@@ -3622,20 +3596,20 @@ function dlSteps(v) {
   ];
   return [
     {t: 'T1 拿到 a', d: '两个线程约定好：都先拿 a，再拿 b。', hl: [{p: 'T1', i: 0, t: 'T1'}, {p: 'T1', i: 1, t: 'T1'}], chg: ['lka', 'thT1'],
-      s: {locks: {a: {owner: 'T1', wait: []}, b: {owner: null, wait: []}}, th: {T1: TS('TIMED_WAITING', L('a'), '拿着 a 在 sleep'), T2: N}, graph: '还没有人在等'}},
+      s: {locks: {a: {owner: 'T1', wait: []}, b: {owner: null, wait: []}}, th: {T1: TS('TIMED_WAITING', L('a'), '拿着 a 在 sleep'), T2: N}, graph: ''}},
     {t: 'T2 也先拿 a：拿不到，排队', d: 'T2 BLOCKED 在 a 上，但它<b>手里什么锁都没有</b>，不会挡住任何人。', hl: [{p: 'T2', i: 0, t: 'T2'}], chg: ['lka', 'thT2', 'graph'],
       s: {locks: {a: {owner: 'T1', wait: ['T2']}, b: {owner: null, wait: []}}, th: {T1: TS('TIMED_WAITING', L('a'), '拿着 a 在 sleep'), T2: TS('BLOCKED', WL('a'), '两手空空，等 a')}, graph: th('T2') + ' 等 a → a 在 ' + th('T1') + ' 手里 → ' + th('T1') + ' 不等任何人'}},
     {t: 'T1 拿到 b，用完后依次释放', d: 'b 没人占，T1 直接拿到，用完后先放 b 再放 a，线程结束。', hl: [{p: 'T1', i: 2, t: 'T1'}, {p: 'T1', i: 5, t: 'T1'}], chg: ['lka', 'lkb', 'thT1'],
       s: {locks: {a: {owner: null, wait: ['T2']}, b: {owner: null, wait: []}}, th: {T1: TS('TERMINATED', '', '完成'), T2: TS('BLOCKED', WL('a'), '马上能拿到 a')}, graph: th('T2') + ' 等 a → a 空出来了'}},
     {t: 'T2 拿到 a，再拿到 b，完成', d: 'T2 依次拿到两把锁，顺利完成。', hl: [{p: 'T2', i: 0, t: 'T2'}, {p: 'T2', i: 2, t: 'T2'}], chg: ['lka', 'lkb', 'thT2', 'graph'],
-      s: {locks: {a: {owner: 'T2', wait: []}, b: {owner: 'T2', wait: []}}, th: {T1: TS('TERMINATED', '', '完成'), T2: TS('RUNNABLE', L('b'), '拿着 a 和 b')}, graph: '没有人在等',
+      s: {locks: {a: {owner: 'T2', wait: []}, b: {owner: 'T2', wait: []}}, th: {T1: TS('TERMINATED', '', '完成'), T2: TS('RUNNABLE', L('b'), '拿着 a 和 b')}, graph: '',
         v: ['ok', '所有线程按同一个顺序加锁，等待关系只会指向“顺序更靠前的锁”，不可能绕回来成环。转账时“先锁 ID 小的账户”就是这个做法。']}}
   ];
 }
 
 /* ===================== 11.1 循环打印 ABC：notifyAll 与 Condition ===================== */
 const ABC_CODE = {
-  all: [{id: 'X', title: 'A、B、C 三个线程都执行（myTurn 分别是 0、1、2）', lines: [
+  all: [{id: 'X', title: 'A / B / C · myTurn = 0 / 1 / 2', lines: [
     'synchronized (LOCK) {',
     '    while (state != myTurn)',
     '        LOCK.wait();',
@@ -3643,7 +3617,7 @@ const ABC_CODE = {
     '    state = (state + 1) % 3;',
     '    LOCK.notifyAll();          // 把所有人都叫醒',
     '}']}],
-  cond: [{id: 'X', title: 'A、B、C 三个线程都执行（id 分别是 0、1、2）', lines: [
+  cond: [{id: 'X', title: 'A / B / C · id = 0 / 1 / 2', lines: [
     'lock.lock();',
     'try {',
     '    while (state != id)',
@@ -3654,13 +3628,13 @@ const ABC_CODE = {
     '} finally { lock.unlock(); }']}]
 };
 function abcStage(s, st, v) {
-  const top = '<div class="grid2"><div class="box kv' + chg(st, 'state') + '"><span class="rk">state（该谁打印）</span><b class="big">' + s.state + '</b><span class="note">' + ['轮到 A', '轮到 B', '轮到 C'][s.state] + '</span></div>' +
-    '<div class="box kv' + chg(st, 'out') + '"><span class="rk">已经打印 · 白醒次数</span><b class="big" style="font-size:22px">' + (s.out || '—') + '</b><span class="note">白醒 ' + s.waste + ' 次</span></div></div>';
+  const top = '<div class="grid2"><div class="box kv' + chg(st, 'state') + '"><span class="rk">state</span><b class="big">' + s.state + '</b><span class="note">' + ['轮到 A', '轮到 B', '轮到 C'][s.state] + '</span></div>' +
+    '<div class="box kv' + chg(st, 'out') + '"><span class="rk">已打印</span><b class="big" style="font-size:22px">' + (s.out || '—') + '</b><span class="note">白醒 ' + s.waste + ' 次</span></div></div>';
   let mid;
-  if (v === 'all') mid = '<div class="box"><div class="box-h">对象 LOCK 的 monitor</div>' + zones(s.mon) + '</div>';
-  else mid = '<div class="box"><div class="box-h">一把 ReentrantLock，三个 Condition</div><div class="zones4">' +
-    zone('持有锁', s.owner ? [s.owner] : [], '', 'z-owner', 'own') + zone('同步队列', s.sync, '等锁', 'z-entry', 'sq') +
-    zone('conds[0]', s.c[0], 'A 在这等', 'z-wait', 'c0') + zone('conds[1]', s.c[1], 'B 在这等', 'z-wait', 'c1') + zone('conds[2]', s.c[2], 'C 在这等', 'z-wait', 'c2') + '</div></div>';
+  if (v === 'all') mid = '<div class="box"><div class="box-h">monitor</div>' + zones(s.mon) + '</div>';
+  else mid = '<div class="box"><div class="box-h">ReentrantLock</div><div class="zones4">' +
+    zone('持有锁', s.owner ? [s.owner] : [], 'z-owner', 'own') + zone('同步队列', s.sync, 'z-entry', 'sq') +
+    zone('conds[0]', s.c[0], 'z-wait', 'c0') + zone('conds[1]', s.c[1], 'z-wait', 'c1') + zone('conds[2]', s.c[2], 'z-wait', 'c2') + '</div></div>';
   return '<div class="stack-v">' + top + mid + verdictHtml(s) + '</div>';
 }
 function abcSteps(v) {
@@ -3698,29 +3672,29 @@ function abcSteps(v) {
    逐步演示只写配置（code / steps / stage），交给 stepLab；自己管交互的演示用 run 指定挂载函数。
    键名就是正文里挂载点的 data-lab，也是实验室页面的地址（lab/index.html#键名）。 */
 const DEMOS = {
-  monitordemo: {title: '跟着 MonitorStateDemo 走一遍', intro: '和下面的 MonitorStateDemo 是同一个场景：三个线程分别待在 Owner、EntryList、WaitSet。每一步都标出了此刻的线程状态和 jstack 里会看到的那一行。', code: () => MD_CODE, steps: mdSteps, stage: mdStage},
-  statemachine: {title: '线程的 6 种状态是怎么转换的', intro: '每次只能点当前状态下真实存在的操作。留意两个容易错的地方：被 notify 的线程先变成 BLOCKED；等 ReentrantLock 的线程是 WAITING。', run: stateMachine},
-  notifydemo: {title: '三个线程轮流打印：notify 为什么会卡死', intro: '同一个场景，切换 notify 和 notifyAll 对比。这也是单元十一“循环打印 ABC”最容易写错的地方。', variants: [{key: 'one', label: 'notify()'}, {key: 'all', label: 'notifyAll()'}], variantLabel: '唤醒方式', code: NT_CODE, steps: ntSteps, stage: ntStage},
-  interruptdemo: {title: '中断标志是怎么被“吞掉”的', intro: '盯住中断标志位这一个比特。切换 catch 里的写法，看线程能不能停下来。', variants: [{key: 'keep', label: 'catch 里恢复标志'}, {key: 'drop', label: 'catch 里什么都不做'}], variantLabel: 'catch 写法', code: IT_CODE, steps: itSteps, stage: itStage},
-  race: {title: 'count++ 为什么会丢', intro: '两个线程各执行一次 count++，正确结果是 2。点哪个线程，哪个线程就执行一条字节码。试试先让两个线程都“读”一次，再各自写回。', run: raceLab},
-  min2: {title: '各加 50 次，最小为什么是 2', intro: '把上面那段构造过程一步步放慢。', code: () => [{id: 'X', title: '两个线程都执行', lines: ['for (int i = 0; i < 50; i++) {', '    x++;   // 读 x → 加 1 → 写回 x', '}']}], steps: () => M2_STEPS, stage: m2Stage},
-  visibility: {title: '一个核写的值，另一个核为什么看不到', intro: '线程 A 把 stop 改成 true，线程 B 在另一个核上循环读 stop。切换“普通变量 / volatile”，对比写缓冲、缓存行和失效队列的变化。', variants: [{key: 'plain', label: '普通变量'}, {key: 'vol', label: 'volatile'}], variantLabel: '变量类型', code: v => VIS_CODE[v], steps: visSteps, stage: visStage},
-  hb: {title: '用 happens-before 推出 ④ 一定打印 42', intro: '一条边一条边地连。切换到“普通变量”，看链条从哪里断开。', variants: [{key: 'vol', label: 'ready 是 volatile'}, {key: 'plain', label: 'ready 是普通变量'}], variantLabel: 'ready 的类型', code: HB_CODE, steps: hbSteps, stage: hbStage},
-  dcl: {title: '没有 volatile 的 DCL 怎么拿到“半个对象”', intro: '两个线程同时调用 getInstance()。切换有无 volatile，对比 ② ③ 的执行顺序。', variants: [{key: 'plain', label: '没有 volatile'}, {key: 'vol', label: '加上 volatile'}], variantLabel: 'instance 的声明', code: DCL_CODE, steps: dclSteps, stage: dclStage},
-  bytecode: {title: '沿着字节码走一遍：正常出口和异常出口', intro: '同一段字节码，切换“正常执行 / 抛出异常”，看两条路径怎么都走到 monitorexit。', variants: [{key: 'ok', label: '正常执行'}, {key: 'ex', label: '抛出异常'}], variantLabel: '执行路径', code: BC_CODE, steps: bcSteps, stage: bcStage},
-  markword: {title: '把 Mark Word 的 64 位摊开看', intro: '下面每个十六进制值都是 MarkWordDemo 在 JDK 17 上打印出来的真实值。切换锁状态，看同样的 64 位在不同状态下怎么被重新解读。', run: markWordLab},
-  lifecycle: {title: 'synchronized 的一生', intro: '把本单元串起来：一个对象从创建到被两个线程争抢，Mark Word 怎么变，ObjectMonitor 什么时候出现，线程怎么在三个区域之间移动。', code: LC_CODE, steps: lcSteps, stage: lcStage},
-  upgrade: {title: '锁升级：每一级省掉了什么', intro: '偏向锁打开时，一个对象先后被 T1、T2、T3 加锁。看 Mark Word 的比特怎么变，以及每次加锁付出的代价。', code: UP_CODE, steps: upSteps, stage: upStage},
-  cas: {title: '两个线程同时自增：CAS 失败了就重来', intro: '盯住内存里的 value 和两个线程各自读到的值。和 2.2 节的 count++ 对比：同样是两个线程读到同一个旧值，CAS 在写回那一步拦住了过时的写入。', code: () => CAS_CODE, steps: () => CAS_STEPS, stage: casStage},
-  aba: {title: 'ABA：栈顶还是 A，栈却已经变了', intro: '一个用 CAS 实现的无锁栈。T1 读完栈顶后被切走，T2 趁机弹出两个、再压回一个。切换上面的引用类型，对比有无版本号。', variants: [{key: 'plain', label: 'AtomicReference'}, {key: 'stamp', label: 'AtomicStampedReference'}], variantLabel: '栈顶引用', code: ABA_CODE, steps: abaSteps, stage: abaStage},
-  aqs: {title: '四个线程抢一把 ReentrantLock', intro: '比上面的表多了两件事：T1 重入一次，以及 T1 释放后新来的 T4。前 8 步公平锁和非公平锁完全一样，从第 9 步开始切换“非公平 / 公平”，看 T4 会不会插队。', variants: [{key: 'nonfair', label: '非公平（默认）'}, {key: 'fair', label: '公平'}], variantLabel: '锁类型', code: v => [AQS_SYNC[v], AQS_Q], steps: aqsSteps, stage: aqsStage},
-  cond: {title: '一把锁、两条队列：await 和 signal 在挪什么', intro: '两个消费者 C1、C2 先来，缓冲区是空的；然后生产者 P 放进一个元素。盯住节点在“条件队列”和“同步队列”之间怎么移动。', code: () => COND_CODE, steps: () => COND_STEPS, stage: condStage},
-  latch: {title: 'CountDownLatch 归零：唤醒一个接一个传下去', intro: 'A、B、C 三个线程 await，W1、W2 各 countDown 一次。切换到“假如不传播”，看少了 setHeadAndPropagate 会怎样。', variants: [{key: 'share', label: '共享模式（实际）'}, {key: 'excl', label: '假如不传播'}], variantLabel: '唤醒方式', code: LATCH_CODE, steps: latchSteps, stage: latchStage},
-  pool: {title: '线程池模拟器：任务会走到哪一步', intro: '每个任务要执行一段时间。先预提交了一批任务，把核心线程和队列都占满了。这时再提交一个任务会走到哪一步？点“提交 1 个”，再点“运行”，看线程怎么消化队列、空闲后怎么超时退出。改参数会重置模拟。', run: poolLab},
-  cf: {title: '同样是并行调用，main 线程在干什么', intro: '用户服务 1.0 秒，订单服务 1.4 秒，main 还有 0.6 秒的其他工作。切换两种写法，看总耗时和 main 的等待时间。', variants: [{key: 'future', label: 'Future + get()'}, {key: 'cf', label: 'CompletableFuture'}], variantLabel: '写法', code: v => CF_CODE[v], steps: cfSteps, stage: cfStage},
-  tlref: {title: '顺着引用链看：泄漏的是 key 还是 value', intro: '线程池里的线程 W 处理一个请求。实线是强引用，虚线是弱引用。切换“用完 remove”，对比 GC 之后剩下什么。', variants: [{key: 'leak', label: '忘了 remove'}, {key: 'remove', label: 'finally 里 remove'}], variantLabel: '写法', code: v => TL_CODE[v], steps: tlSteps, stage: tlStage},
-  deadlock: {title: '两把锁、两个线程：环是怎么形成的', intro: '切换加锁顺序：两个线程各按自己的顺序加锁，还是都按 a → b 的固定顺序。每一步都标出了 jstack 里会看到的那一行。', variants: [{key: 'cross', label: '顺序相反'}, {key: 'order', label: '固定顺序'}], variantLabel: '加锁顺序', code: DL_CODE, steps: dlSteps, stage: dlStage},
-  abc: {title: 'notifyAll 和 Condition：每次叫醒了谁', intro: '同一道题的写法一和写法二。右上角数着“白醒”的次数：被叫醒后发现没轮到自己、又睡回去的次数。', variants: [{key: 'all', label: 'synchronized + notifyAll'}, {key: 'cond', label: '三个 Condition'}], variantLabel: '写法', code: v => ABC_CODE[v], steps: abcSteps, stage: abcStage}
+  monitordemo: {title: '跟着 MonitorStateDemo 走一遍', code: () => MD_CODE, steps: mdSteps, stage: mdStage},
+  statemachine: {title: '线程的 6 种状态是怎么转换的', run: stateMachine},
+  notifydemo: {title: '三个线程轮流打印：notify 为什么会卡死', variants: [{key: 'one', label: 'notify()'}, {key: 'all', label: 'notifyAll()'}], variantLabel: '唤醒方式', code: NT_CODE, steps: ntSteps, stage: ntStage},
+  interruptdemo: {title: '中断标志是怎么被“吞掉”的', variants: [{key: 'keep', label: 'catch 里恢复标志'}, {key: 'drop', label: 'catch 里什么都不做'}], variantLabel: 'catch 写法', code: IT_CODE, steps: itSteps, stage: itStage},
+  race: {title: 'count++ 为什么会丢', run: raceLab},
+  min2: {title: '各加 50 次，最小为什么是 2', code: () => [{id: 'X', title: '两个线程都执行', lines: ['for (int i = 0; i < 50; i++) {', '    x++;   // 读 x → 加 1 → 写回 x', '}']}], steps: () => M2_STEPS, stage: m2Stage},
+  visibility: {title: '一个核写的值，另一个核为什么看不到', variants: [{key: 'plain', label: '普通变量'}, {key: 'vol', label: 'volatile'}], variantLabel: '变量类型', code: v => VIS_CODE[v], steps: visSteps, stage: visStage},
+  hb: {title: '用 happens-before 推出 ④ 一定打印 42', variants: [{key: 'vol', label: 'ready 是 volatile'}, {key: 'plain', label: 'ready 是普通变量'}], variantLabel: 'ready 的类型', code: HB_CODE, steps: hbSteps, stage: hbStage},
+  dcl: {title: '没有 volatile 的 DCL 怎么拿到“半个对象”', variants: [{key: 'plain', label: '没有 volatile'}, {key: 'vol', label: '加上 volatile'}], variantLabel: 'instance 的声明', code: DCL_CODE, steps: dclSteps, stage: dclStage},
+  bytecode: {title: '沿着字节码走一遍：正常出口和异常出口', variants: [{key: 'ok', label: '正常执行'}, {key: 'ex', label: '抛出异常'}], variantLabel: '执行路径', code: BC_CODE, steps: bcSteps, stage: bcStage},
+  markword: {title: '把 Mark Word 的 64 位摊开看', run: markWordLab},
+  lifecycle: {title: 'synchronized 的一生', code: LC_CODE, steps: lcSteps, stage: lcStage},
+  upgrade: {title: '锁升级：每一级省掉了什么', code: UP_CODE, steps: upSteps, stage: upStage},
+  cas: {title: '两个线程同时自增：CAS 失败了就重来', code: () => CAS_CODE, steps: () => CAS_STEPS, stage: casStage},
+  aba: {title: 'ABA：栈顶还是 A，栈却已经变了', variants: [{key: 'plain', label: 'AtomicReference'}, {key: 'stamp', label: 'AtomicStampedReference'}], variantLabel: '栈顶引用', code: ABA_CODE, steps: abaSteps, stage: abaStage},
+  aqs: {title: '四个线程抢一把 ReentrantLock', variants: [{key: 'nonfair', label: '非公平'}, {key: 'fair', label: '公平'}], variantLabel: '锁类型', code: v => [AQS_SYNC[v], AQS_Q], steps: aqsSteps, stage: aqsStage},
+  cond: {title: '一把锁、两条队列：await 和 signal 在挪什么', code: () => COND_CODE, steps: () => COND_STEPS, stage: condStage},
+  latch: {title: 'CountDownLatch 归零：唤醒一个接一个传下去', variants: [{key: 'share', label: '共享模式'}, {key: 'excl', label: '假如不传播'}], variantLabel: '唤醒方式', code: LATCH_CODE, steps: latchSteps, stage: latchStage},
+  pool: {title: '线程池模拟器：任务会走到哪一步', run: poolLab},
+  cf: {title: '同样是并行调用，main 线程在干什么', variants: [{key: 'future', label: 'Future + get()'}, {key: 'cf', label: 'CompletableFuture'}], variantLabel: '写法', code: v => CF_CODE[v], steps: cfSteps, stage: cfStage},
+  tlref: {title: '顺着引用链看：泄漏的是 key 还是 value', variants: [{key: 'leak', label: '忘了 remove'}, {key: 'remove', label: 'finally 里 remove'}], variantLabel: '写法', code: v => TL_CODE[v], steps: tlSteps, stage: tlStage},
+  deadlock: {title: '两把锁、两个线程：环是怎么形成的', variants: [{key: 'cross', label: '顺序相反'}, {key: 'order', label: '固定顺序'}], variantLabel: '加锁顺序', code: DL_CODE, steps: dlSteps, stage: dlStage},
+  abc: {title: 'notifyAll 和 Condition：每次叫醒了谁', variants: [{key: 'all', label: 'synchronized + notifyAll'}, {key: 'cond', label: '三个 Condition'}], variantLabel: '写法', code: v => ABC_CODE[v], steps: abcSteps, stage: abcStage}
 };
 
 /* 两个页面共用的骨架：深浅色、手机抽屉、一次只显示一个视图（article.view），地址栏的 #id 决定显示哪个、滚到哪。
@@ -3990,7 +3964,7 @@ function quizMeter(sec) {
   const all = $$('.qz', sec), ok = all.filter(x => x.classList.contains('done')).length, m = $('.qz-meter', sec);
   if (!m) return;
   $('i', m).style.width = (all.length ? 100 * ok / all.length : 0) + '%';
-  $('.qz-count', m).textContent = ok + ' / ' + all.length;
+  m.title = ok + ' / ' + all.length;
   m.classList.toggle('full', !!all.length && ok === all.length);
 }
 function unitMarks() {
