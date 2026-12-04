@@ -1,12 +1,8 @@
-# 单元八 Future 与 CompletableFuture：从“等结果”到“编排结果”
+# 单元八 Future 与 CompletableFuture
 
-本单元的核心：Future 只能阻塞地等一个结果；CompletableFuture 让你提前登记“结果出来后做什么”，把多个异步任务串联、并联起来，且不阻塞。
+Future 只能干等一个结果；CompletableFuture 让你提前登记“结果出来后做什么”，把多个异步任务串起来、并起来，全程不阻塞。
 
-**学完这个单元，你能：**
-
-- 说清 Future 有哪些不足。
-- 用 CompletableFuture 串联、合并多个异步任务，并处理异常。
-- 知道为什么要给它传自定义线程池。
+单元七里，用 submit 把任务交给线程池，拿回的是一个 Future；想要结果，只能调 get 干等。本单元看 Future 缺了什么，以及 CompletableFuture 怎么补上。
 
 ## 8.1 Future 与 FutureTask
 
@@ -21,9 +17,37 @@
 3. 无法组合多个 Future，比如“等全部完成”或“任一完成”。
 4. 没有异常回调。
 
-## 8.2 CompletableFuture 常用 API
+## 8.2 一个任务依赖另外两个
 
-CompletableFuture 实现了 `Future` 和 `CompletionStage`。创建方式：`supplyAsync(supplier, executor)`（有返回值）、`runAsync(runnable, executor)`（无返回值）、`completedFuture(value)`。
+订单详情页要同时查用户信息和订单列表。两个查询互不依赖，可以并行，都完成后再拼成一页：
+
+```java
+ExecutorService pool = new ThreadPoolExecutor(...);   // 自定义线程池
+
+CompletableFuture<User> userF =
+        CompletableFuture.supplyAsync(() -> userService.get(id), pool);
+CompletableFuture<List<Order>> orderF =
+        CompletableFuture.supplyAsync(() -> orderService.list(id), pool);
+
+// pageF 依赖 userF 和 orderF：两个并行，都完成后合并
+CompletableFuture<Page> pageF = userF
+        .thenCombine(orderF, (user, orders) -> new Page(user, orders))
+        .exceptionally(ex -> {
+            log.error("build page failed", ex);
+            return Page.empty();
+        });
+
+Page page = pageF.join();
+
+// 更多个任务时用 allOf
+CompletableFuture.allOf(f1, f2, f3).join();   // allOf 本身返回 Void，结果要各自 join
+```
+
+`supplyAsync` 把查询提交到线程池，立刻返回一个 CompletableFuture，不等结果。`thenCombine` 登记“两个都完成后做什么”，`exceptionally` 登记“出错了返回什么”。直到最后 `join`，主线程才真正停下来等。
+
+## 8.3 常用 API
+
+上面用到的方法，和其他常用的放在一起。CompletableFuture 同时实现了 `Future` 和 `CompletionStage`，后者就是定义这些“完成后做什么”方法的接口。创建方式：`supplyAsync(supplier, executor)`（有返回值）、`runAsync(runnable, executor)`（无返回值）、`completedFuture(value)`。
 
 | 场景 | 方法 | 说明 |
 | --- | --- | --- |
@@ -38,30 +62,6 @@ CompletableFuture 实现了 `Future` 和 `CompletionStage`。创建方式：`sup
 | 取结果 | `join()` / `get()` | join 抛未受检 `CompletionException`，get 抛受检异常 |
 
 **带 Async 后缀和不带的区别**：`thenApply` 由完成上一步的线程接着执行（如果注册时上一步已完成，就由当前调用线程执行）；`thenApplyAsync` 会把这一步重新提交到线程池。
-
-## 8.3 典型场景：一个任务依赖另外两个
-
-```java
-ExecutorService pool = new ThreadPoolExecutor(...);   // 自定义线程池
-
-CompletableFuture<User> userF =
-        CompletableFuture.supplyAsync(() -> userService.get(id), pool);
-CompletableFuture<List<Order>> orderF =
-        CompletableFuture.supplyAsync(() -> orderService.list(id), pool);
-
-// T3 依赖 T1、T2：两个并行，都完成后合并
-CompletableFuture<Page> pageF = userF
-        .thenCombine(orderF, (user, orders) -> new Page(user, orders))
-        .exceptionally(ex -> {
-            log.error("build page failed", ex);
-            return Page.empty();
-        });
-
-Page page = pageF.join();
-
-// 更多个任务时用 allOf
-CompletableFuture.allOf(f1, f2, f3).join();   // allOf 本身返回 Void，结果要各自 join
-```
 
 ## 8.4 异常处理
 
