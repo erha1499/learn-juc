@@ -1,16 +1,10 @@
-# 单元五 ReentrantLock 与 AQS：用 Java 代码写一把锁
+# 单元五 ReentrantLock 与 AQS
 
-本单元的核心：ReentrantLock 是一把纯 Java 写的锁。抢锁就是用 CAS 把一个 volatile 变量 `state` 从 0 改成 1；抢不到的线程排进队列，park 睡下；释放时把 state 改回 0，再 unpark 排在最前面的线程。这套“排队、睡下、叫醒”的流程是通用的，JDK 把它写成了 **AQS**，每种锁只需要告诉它“state 怎么改算抢到”。
+ReentrantLock 是一把纯 Java 写的锁：抢锁就是用 CAS 把一个变量 `state` 从 0 改成 1，抢不到就排队睡下。“排队、睡下、叫醒”这部分是通用的，JDK 把它写成了 **AQS**。
 
-**学完这个单元，你能：**
+单元三的 synchronized 靠 JVM 实现：锁状态记在对象头里，排队靠 C++ 写的 ObjectMonitor。单元四学了 CAS：不加锁也能原子地修改一个变量。本单元把两者接起来，看 JDK 怎么只用 Java 代码做出一把锁。
 
-- 用 ReentrantLock 正确加锁、解锁，说出它比 synchronized 多了哪些能力。
-- 借 AQS 写出一把能用的锁，并用“先试、排队、睡下、被叫醒再试”讲清 AQS 在背后做了什么。
-- 说清公平锁和非公平锁差在哪一步，以及 Condition 和 wait/notify 的对应关系。
-
-单元三的 synchronized 靠 JVM 实现：锁状态记在对象头里，排队靠 C++ 写的 ObjectMonitor。单元四学了 CAS：不加锁也能原子地修改一个变量。本单元把两者接起来，看 JDK 怎么只用 Java 代码做出一把锁。顺序是：先学会用 ReentrantLock（5.1），看抢不到锁的线程在干什么（5.2），然后借 AQS 自己写一把锁（5.3），再一步一步看 AQS 在背后做了什么（5.4），最后是公平锁（5.5）、Condition（5.6），以及和 synchronized 怎么选（5.7）。
-
-## 5.1 先会用：ReentrantLock
+## 5.1 ReentrantLock 怎么用
 
 单元二的卖票程序，换成 ReentrantLock 是这样写的：
 
@@ -57,9 +51,9 @@ if (lock.tryLock(1, TimeUnit.SECONDS)) {   // 最多等 1 秒
 }
 ```
 
-## 5.2 先看现象：抢不到 ReentrantLock 的线程在干什么
+## 5.2 抢不到锁的线程在干什么
 
-3.2 节的 `MonitorStateDemo` 看过抢不到 synchronized 的线程：它们在 EntryList 里，状态是 BLOCKED。把锁换成 ReentrantLock 再看一次：`examples/LockStateDemo.java` 让 owner 线程拿着锁睡 3 秒，t2、t3 先后来抢。
+**换成 ReentrantLock，抢不到锁的线程还是 BLOCKED 吗？** 3.2 节看过抢不到 synchronized 的线程：它们在 EntryList 里，状态是 BLOCKED。这次让 owner 线程拿着一把 ReentrantLock 睡 3 秒，t2、t3 先后来抢，打印锁对象、排队线程数和三个线程的状态。
 
 JDK 17 实测输出：
 
@@ -89,12 +83,14 @@ t3 拿到了锁
 从这些输出能读出三件事，本单元剩下的内容就是在解释它们：
 
 - **抢不到锁的线程在排队**：排队线程数是 2，先来的 t2 先拿到锁。
-- **它们是 WAITING，不是 BLOCKED**（1.5 节提过）：BLOCKED 专指等 synchronized 的锁。这里的线程是被 `LockSupport.park()` 挂起的，和 monitor 无关。
+- **它们是 WAITING，不是 BLOCKED**：BLOCKED 专指等 synchronized 的锁。这里的线程是被 `LockSupport.park()` 挂起的，和 monitor 无关。
 - **排队和挂起的代码在 `AbstractQueuedSynchronizer` 里**，锁对象内部还有一个 `NonfairSync`。前者就是 AQS，后者是 ReentrantLock 交给 AQS 的“抢锁规则”。
 
 排查线上问题时注意：ReentrantLock 的持有者在 jstack 的调用栈里看不出来（没有 synchronized 那样的 `- locked` 行），要加 `-l` 参数，看 `Locked ownable synchronizers` 一栏。按地址 `0x0000000697c1b278` 对照，就知道谁拿着锁、谁在等。
 
-## 5.3 自己写一把锁：AQS 替你做了什么
+代码：`examples/LockStateDemo.java`
+
+## 5.3 自己写一把锁
 
 不靠 JVM，用 Java 代码写一把锁，需要三样东西：
 
@@ -171,9 +167,9 @@ if (c == 0) {
 return false;
 ```
 
-释放时 tryRelease 把 state 减一，**减到 0 才返回 true**，AQS 这时才去叫醒下一个线程。这和 synchronized 的重入计数 `_recursions`（3.2 节）是一回事。
+释放时 tryRelease 把 state 减一，**减到 0 才返回 true**，AQS 这时才去叫醒下一个线程。这和 synchronized 的重入计数（3.2 节）是一回事。
 
-## 5.4 AQS 在背后做了什么：三个线程抢一把锁
+## 5.4 三个线程抢一把锁
 
 把 AQS 想成银行的一个办事窗口：
 
@@ -181,7 +177,9 @@ return false;
 - **等待队列**是排队的座椅，坐下的人闭眼打盹（park）。
 - 每个坐下的人都会跟前面那个人说一句“你办完拍我一下”。前一个人办完，就拍醒后面那个（unpark）。
 
-用 5.2 节的场景过一遍：T1 拿着锁，T2、T3 先后来抢，然后 T1 释放。表里的队列从左到右是 head 到 tail，带 `*` 的节点被做了“办完叫醒后面的人”的记号（源码里是 `waitStatus = SIGNAL`）。
+用一个具体场景过一遍：T1 拿着锁，T2、T3 先后来抢，然后 T1 释放。
+
+看表的后三列：state、持有者和队列。队列从左到右是 head 到 tail。head 节点代表“正在窗口办事的人”，它的 thread 字段是空的，不对应任何排队的线程。带 `*` 的节点被做了“办完叫醒后面的人”的记号（源码里是 `waitStatus = SIGNAL`）。
 
 | 步骤 | 发生了什么 | state | 持有者 | 队列 |
 | --- | --- | --- | --- | --- |
@@ -193,19 +191,17 @@ return false;
 | ⑥ | T2 醒来，发现自己排在 head 后面，再 CAS 一次，成功。T2 的节点变成新的 head | 1 | T2 | head(T2)\* → T3 |
 | ⑦ | T2 释放时同样叫醒 T3，T3 拿到锁后成为新的 head | 1 | T3 | head(T3) |
 
-读这张表抓住三点：
+T1 没排过队就拿到了锁，所以 T2 第一个来排队时，要先替 T1 补一个虚拟的 head；T2 拿到锁后，自己的节点就成了新的 head。记号总是做在前一个节点上：每个人只盯着自己前面那个人，释放锁的人只看 head 有没有记号，有才 unpark。
 
-- **head 永远代表“正在窗口办事的人”**，它的 thread 字段是空的。T1 没排过队就直接拿到了锁，所以队列初始化时要给它补一个虚拟节点；T2 拿到锁后，自己的节点就成了新的 head。
-- **记号做在前一个节点上**：每个人只盯着自己前面那个人。释放锁的人只看 head 上有没有记号：有，说明后面有人睡着，要 unpark；没有，就省掉这次 unpark。
-- **被叫醒不等于拿到锁**：第⑥步 T2 醒来后还要再 CAS 一次。在第⑤步和第⑥步之间，如果有新线程刚好来抢，锁可能被它抢走（5.5 节的非公平锁），T2 就重新做记号、继续睡。这和 3.3 节“wait 醒来后要用 while 重新检查条件”是同一个道理。
+被叫醒不等于拿到锁。T2 醒来后还要再 CAS 一次；如果恰好有新线程来抢，锁可能被它拿走（5.5 节的非公平锁），T2 就重新做记号、继续睡。这和 3.3 节“wait 醒来后要用 while 重新检查条件”是同一个道理。
 
 把这张表压缩一下，就是 AQS 的 `acquire` 和 `release`：
 
 ```java
 // AQS（JDK 8）
 public final void acquire(int arg) {
-    if (!tryAcquire(arg) &&                              // ① 先试
-        acquireQueued(addWaiter(Node.EXCLUSIVE), arg))   // ② 排队 ③ 睡下 ④ 被叫醒再试
+    if (!tryAcquire(arg) &&                              // 先试
+        acquireQueued(addWaiter(Node.EXCLUSIVE), arg))   // 排队、睡下、被叫醒再试
         selfInterrupt();
 }
 
@@ -238,7 +234,7 @@ public final boolean release(int arg) {
 
 ## 5.5 公平锁与非公平锁
 
-回到 5.4 节表格的第⑤步和第⑥步之间：T1 已经释放，T2 刚被叫醒、还没来得及 CAS。这时新来的 T4 调用 lock，该不该让它直接拿锁？
+回到 5.4 节的那一刻：T1 已经释放，T2 刚被叫醒、还没来得及 CAS。这时新来的 T4 调用 lock，该不该让它直接拿锁？
 
 - **非公平锁**（ReentrantLock 默认）：让。T4 不看队列直接 CAS，成功就拿走锁，T2 白醒一次、继续睡。
 - **公平锁**（`new ReentrantLock(true)`）：不让。T4 抢之前先调 `hasQueuedPredecessors()`，看队列里有没有比自己早来的人，有就去排队。
@@ -254,7 +250,7 @@ if (c == 0) {
 
 非公平锁其实插了两次队：`lock()` 一进来先 CAS 一次，失败后进 `acquire`，tryAcquire 里再 CAS 一次，两次都不看队列。两次都失败才去排队，**一旦进了队列，就和公平锁一样按顺序来**。
 
-**非公平锁快多少？** `examples/FairVsUnfair.java` 让 4 个线程各加锁、解锁 10 万次，并统计“锁换了几次主人”（这次拿到锁的线程和上一次不是同一个）。JDK 17 实测 3 轮结果相近，取第 1 轮：
+**非公平锁快多少？** 让 4 个线程各加锁、解锁 10 万次，统计总耗时，以及“锁换了几次主人”（这次拿到锁的线程和上一次不是同一个）。两列都是越小越好。JDK 17 实测 3 轮结果相近，取第 1 轮：
 
 | 锁 | 耗时 | 锁换主人的次数（共加锁 40 万次） |
 | --- | --- | --- |
@@ -263,11 +259,13 @@ if (c == 0) {
 
 第二列解释了第一列。非公平锁下，刚释放锁的线程还在 CPU 上跑，下一轮循环马上又能把锁抢回来，锁很少换主人，也就很少有线程需要睡下、被叫醒。公平锁下几乎每次释放都要把锁交给队头，而队头线程是睡着的：每次都要 unpark，再等操作系统把它调度起来，这一来一回要微秒级（1.3 节）。
 
+代码：`examples/FairVsUnfair.java`
+
 代价是**饥饿**：非公平锁下，队列里的线程可能一直被插队，迟迟拿不到锁。所以默认用非公平锁，业务确实要求先来先得时才用公平锁。
 
 另外两点：synchronized 是非公平锁（3.2 节），而且没法改成公平的；无参的 `tryLock()` 即使在公平锁上也会插队。
 
-## 5.6 Condition：一把锁配多个等待室
+## 5.6 Condition
 
 先看用法。Condition 从锁上创建，用法和 wait/notify 一一对应：
 
@@ -308,8 +306,8 @@ notEmpty.signal();                                // 只叫醒消费者
 | 对比项 | synchronized | ReentrantLock |
 | --- | --- | --- |
 | 实现 | JVM 关键字，C++ 的 ObjectMonitor | JDK 的类，基于 AQS（Java 代码） |
-| 谁持有锁 | `_owner` | `exclusiveOwnerThread` |
-| 重入计数 | `_recursions` | `state` |
+| 谁持有锁 | monitor 的 Owner | `exclusiveOwnerThread` |
+| 重入计数 | monitor 里的重入计数 | `state` |
 | 等锁的线程在哪 | EntryList | 同步队列 |
 | 等条件的线程在哪 | WaitSet，只有一个 | Condition 的条件队列，可以有多个 |
 | 等锁线程的状态 | BLOCKED | WAITING（park） |
