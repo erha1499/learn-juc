@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Java 线程和 OS 线程一样吗 | 平台线程 1:1 对应内核线程；JDK 21 虚拟线程是 M:N | 一 |
 | 创建线程有几种方式 | Thread / Runnable / Callable+FutureTask / 线程池，本质都是 new Thread().start() | 一 |
-| start 和 run 的区别 | start 调 native start0 创建新线程再回调 run；直接 run 只是普通方法调用 | 一 |
+| start 和 run 的区别 | start 让 JVM 申请一个新线程，由新线程执行 run；直接 run 只是普通方法调用 | 一 |
 | 线程有哪些状态 | NEW、RUNNABLE、BLOCKED、WAITING、TIMED\_WAITING、TERMINATED | 一 |
 | BLOCKED 和 WAITING 的区别 | BLOCKED 只在等 synchronized 锁；WAITING 是主动 wait/join/park，要别人唤醒 | 一 |
 | Monitor 有哪几个区域 | Owner 持有锁；EntryList 放等锁的线程（BLOCKED）；WaitSet 放调了 wait 的线程（WAITING）；notify 只是把线程挪回 EntryList | 三 |
@@ -17,13 +17,13 @@
 | volatile 的作用和原理 | 保证可见性和禁止重排，靠内存屏障（x86 上是 lock 前缀）；不保证原子性 | 二 |
 | DCL 为什么要 volatile | new 对象的“初始化”和“赋值引用”可能重排，锁外的线程会拿到半初始化对象 | 二 |
 | synchronized 底层原理 | 代码块用 monitorenter/exit，方法用 ACC\_SYNCHRONIZED；最终抢对象关联的 ObjectMonitor | 三 |
-| synchronized 怎么实现可重入 | ObjectMonitor 记录 owner 和重入计数 \_recursions，减到 0 才释放 | 三 |
+| synchronized 怎么实现可重入 | monitor 记录持有者和重入计数，重入时加一，减到 0 才释放 | 三 |
 | 锁升级过程 | 无锁 → 偏向（写线程 ID）→ 轻量级（CAS Lock Record）→ 重量级（monitor + park），一般不降级 | 三 |
 | 偏向锁为什么被废弃 | 撤销要等安全点、开销大；现代应用多线程竞争多，收益小且代码复杂；JDK 15 起默认关闭 | 三 |
 | CAS 是什么，有什么问题 | CPU 的 cmpxchg 原子指令；问题是 ABA、自旋开销、只能管一个变量 | 四 |
 | ABA 怎么解决 | 加版本号：AtomicStampedReference | 四 |
 | AtomicLong 和 LongAdder | LongAdder 把热点分散到 base + Cell\[\]，高并发更快，但 sum 不是精确快照 | 四 |
-| AQS 是什么 | volatile state + CLH 双向队列 + CAS + park/unpark；子类只实现 tryAcquire/tryRelease | 五 |
+| AQS 是什么 | volatile state + 双向等待队列 + CAS + park/unpark；子类只实现 tryAcquire/tryRelease | 五 |
 | AQS 为什么用双向队列 | 取消节点和判断“前驱是否为 head”要往前找；prev 链始终完整 | 五 |
 | 公平锁和非公平锁实现区别 | 公平锁抢锁前先 hasQueuedPredecessors()；非公平可插队，少一次挂起唤醒，吞吐更高 | 五 |
 | synchronized 和 ReentrantLock 区别 | JVM vs API；后者支持公平、可中断、超时、多个 Condition，但要手动 unlock | 五 |
