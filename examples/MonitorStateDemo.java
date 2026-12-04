@@ -24,11 +24,11 @@ public class MonitorStateDemo {
         waiter.start();  Thread.sleep(100);
         owner.start();   Thread.sleep(100);
         blocked.start(); Thread.sleep(300);
-        System.out.println("阶段一  owner=" + owner.getState()
+        System.out.println("notify 前  owner=" + owner.getState()
                 + "  blocked=" + blocked.getState() + "  waiter=" + waiter.getState());
 
         Thread.sleep(3000);  // 此时 owner 已经 notify，但还没释放锁
-        System.out.println("阶段二  owner=" + owner.getState()
+        System.out.println("notify 后  owner=" + owner.getState()
                 + "  blocked=" + blocked.getState() + "  waiter=" + waiter.getState());
 
         owner.join(); blocked.join(); waiter.join();

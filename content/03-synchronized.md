@@ -1,14 +1,8 @@
-# 单元三 synchronized：对象头 + monitor + 锁升级
+# 单元三 synchronized
 
-本单元的核心：synchronized 锁的是**对象**。抢不到锁的线程在对象的 monitor 里排队，锁的状态记在对象头的 Mark Word 里。锁升级的全部意义只有一个：**能不进内核就不进内核**。
+synchronized 锁的是**对象**，锁的状态就记在对象自己身上。JVM 对它的所有优化只有一个目的：**能不进内核就不进内核**。
 
-**学完这个单元，你能：**
-
-- 说清没抢到锁的线程在哪里排队，调用 wait 的线程又在哪里等。
-- 正确使用 wait/notify：写在 synchronized 里，用 while 检查条件，多数情况用 notifyAll。
-- 说出锁升级的四个状态，以及每一级省掉了什么开销。
-
-单元二用 synchronized 修好了卖票程序（2.1 节）。本单元回答：这一个关键字在 JVM 里到底做了什么。顺序是：先看它编译成了什么（3.1），再看抢不到锁的线程在哪里排队（3.2），然后是在锁里等待和唤醒（3.3），接着看锁的状态怎么记在对象头里（3.4），最后把这些串成锁升级的全过程（3.5）。
+单元二用 synchronized 修好了卖票程序（2.1 节）。本单元回答：这一个关键字在 JVM 里到底做了什么。
 
 ## 3.1 字节码层面
 
@@ -16,9 +10,9 @@
 - **同步方法**：没有这两条指令，而是在方法上打一个 `ACC_SYNCHRONIZED` 标记。JVM 调用方法时看到它，就先去加锁。
 - 两者最终都是去获取对象关联的 monitor（3.2 节）。
 
-同步代码块通常有**两个** monitorexit，一个在正常出口，一个在异常出口。编译器为同步块生成了一张异常表：块里抛出任何异常，都先跳到一段解锁代码，执行完 monitorexit 再把异常抛出去。这就是 synchronized 抛异常也会自动释放锁的原因，相当于编译器替你写好了 finally。完整的反编译输出可以用 `javap -c -v` 查看 `examples/SyncBytecode.java`。
+同步代码块通常有**两个** monitorexit，一个在正常出口，一个在异常出口。编译器为同步块生成了一张异常表：块里抛出任何异常，都先跳到一段解锁代码，执行完 monitorexit 再把异常抛出去。这就是 synchronized 抛异常也会自动释放锁的原因，相当于编译器替你写好了 finally。
 
-## 3.2 Monitor：抢不到锁的线程在哪里等
+## 3.2 Monitor
 
 Monitor（管程，也叫监视器）是操作系统里的经典同步机制：一把互斥锁，加上排队和等待用的队列，保证同一时刻只有一个线程在里面执行。Java 把它和对象绑在了一起：`synchronized(obj)` 就是进入 obj 的 monitor，`obj.wait()` 和 `obj.notify()` 就是在这个 monitor 的等待区里等和叫人。
 
@@ -30,11 +24,11 @@ HotSpot 用一个 C++ 对象 `ObjectMonitor` 实现 monitor。有三点最容易
 
 用一间诊室来类比这三个区域：
 
-| 区域 | 源码字段 | 诊室类比 | 线程状态 |
-| --- | --- | --- | --- |
-| Owner | `_owner` | 正在诊室里看病的人，同一时刻最多一个 | 持有锁，通常是 RUNNABLE |
-| EntryList | `_EntryList`、`_cxq` | 门口排队、等着进诊室的人 | BLOCKED |
-| WaitSet | `_WaitSet` | 看到一半发现化验结果没出来，主动出门去休息室等叫号的人 | WAITING 或 TIMED\_WAITING |
+| 区域 | 诊室类比 | 线程状态 |
+| --- | --- | --- |
+| Owner | 正在诊室里看病的人，同一时刻最多一个 | 持有锁，通常是 RUNNABLE |
+| EntryList | 门口排队、等着进诊室的人 | BLOCKED |
+| WaitSet | 看到一半发现化验结果没出来，主动出门去休息室等叫号的人 | WAITING 或 TIMED\_WAITING |
 
 线程在三个区域间怎么流转，见下图。最关键的是最后一步：**叫号（notify）只是把人从休息室叫回门口排队，不是直接请进诊室**。
 
@@ -44,26 +38,28 @@ HotSpot 用一个 C++ 对象 `ObjectMonitor` 实现 monitor。有三点最容易
 
 线程在 monitor 里的流转：
 
-1. 抢锁：用 CAS 把 `_owner` 设为自己。如果 `_owner` 已经是自己，就把重入计数 `_recursions` 加一。这就是 synchronized **可重入**的实现：同一个线程可以再次拿到自己已经持有的锁，同步方法 A 调用同步方法 B 不会把自己堵住。
-2. 抢不到：先自旋几轮，还抢不到就进入 EntryList，然后挂起（BLOCKED）。
-3. 持锁线程调用 `wait()`：释放锁，进入 WaitSet。
-4. 其他线程调用 `notify()`：把 WaitSet 里的一个线程挪到 EntryList，它要**重新抢锁**。
-5. 释放锁：重入计数减到 0 后清空 `_owner`，并唤醒一个等锁的线程。被唤醒的线程要和刚好到来的新线程一起抢，所以 **synchronized 是非公平锁**。
+1. 抢锁：把 Owner 设成自己。这一步用的是一条叫 **CAS** 的原子指令：先看 Owner 是不是空的，是空的才写入，中间不会被别的线程打断，所以几个线程同时抢，只有一个能成功（单元四细讲）。
+2. 重入：如果 Owner 已经是自己，就把重入计数加一。这就是 synchronized **可重入**的实现：同一个线程可以再次拿到自己已经持有的锁，同步方法 A 调用同步方法 B 不会把自己堵住。
+3. 抢不到：先自旋几轮（原地循环重试，不睡下），还抢不到就进入 EntryList，然后挂起（BLOCKED）。
+4. 持锁线程调用 `wait()`：释放锁，进入 WaitSet。
+5. 其他线程调用 `notify()`：把 WaitSet 里的一个线程挪到 EntryList，它要**重新抢锁**。
+6. 释放锁：重入计数减到 0 后清空 Owner，并唤醒一个等锁的线程。被唤醒的线程要和刚好到来的新线程一起抢，所以 **synchronized 是非公平锁**。
 
-**跑一下看看**：`examples/MonitorStateDemo.java` 让三个线程分别待在三个区域里，再打印它们的状态。waiter 先拿到锁并调用 `wait()`；owner 拿到锁后 sleep 3 秒，然后 notify，再 sleep 3 秒；blocked 在 owner 持锁期间来抢锁。
+**三个线程分别待在三个区域时，Java 里看到的状态是什么？** 让 waiter 先拿到锁并调用 `wait()`，进 WaitSet；owner 再拿到锁，sleep 3 秒后 notify，再 sleep 3 秒；blocked 在 owner 持锁期间来抢锁。在 notify 前后各打印一次三个线程的状态。
 
 JDK 17 实测输出：
 
 ```text
-阶段一  owner=TIMED_WAITING  blocked=BLOCKED  waiter=WAITING
-阶段二  owner=TIMED_WAITING  blocked=BLOCKED  waiter=BLOCKED
+notify 前  owner=TIMED_WAITING  blocked=BLOCKED  waiter=WAITING
+notify 后  owner=TIMED_WAITING  blocked=BLOCKED  waiter=BLOCKED
 waiter 被唤醒并重新拿到了锁
 ```
 
-- 阶段一：owner 拿着锁在 sleep，状态是 TIMED\_WAITING，但它仍然是 Owner，因为 **sleep 不释放锁**。blocked 在 EntryList，waiter 在 WaitSet。
-- 阶段二：owner 已经 notify，但还没退出同步块。waiter 从 WaitSet 被挪到了 EntryList，状态从 WAITING 变成了 **BLOCKED**，还要等 owner 释放锁后再去抢。
+notify 前：owner 拿着锁在 sleep，状态是 TIMED\_WAITING，但它仍然是 Owner，因为 **sleep 不释放锁**。blocked 在 EntryList，waiter 在 WaitSet。
 
-程序运行时用 `jstack <进程号>` 看线程栈，能直接看到每个线程卡在 monitor 的哪个区域（阶段一，节选）：
+notify 后：owner 还没退出同步块。waiter 从 WaitSet 被挪到了 EntryList，状态从 WAITING 变成了 **BLOCKED**，还要等 owner 释放锁后再去抢。
+
+程序运行时用 `jstack <进程号>` 看线程栈，能直接看到每个线程卡在 monitor 的哪个区域（notify 前，节选）：
 
 ```text
 "waiter" ... in Object.wait()
@@ -84,19 +80,23 @@ waiter 被唤醒并重新拿到了锁
 | `- locked <地址>` | 持有这把锁 | Owner |
 | `- waiting to lock <地址>` | 抢锁失败，正在排队 | EntryList |
 | `- waiting on <地址>` | 调用了 wait，在等通知 | WaitSet |
-| `- waiting to re-lock in wait() <地址>` | 已被 notify，正在重新抢锁（阶段二的 waiter） | EntryList |
+| `- waiting to re-lock in wait() <地址>` | 已被 notify，正在重新抢锁（notify 后的 waiter） | EntryList |
 
 三个线程后面的地址都是 `0x0000000697c1c210`，说明它们围着同一个对象的 monitor。线上排查锁问题时，按这个地址把线程归类，就能看出谁拿着锁、谁在排队。注意：jstack 在 waiter 自己的栈帧下也会显示一行 `- locked`，那只表示它是在这个同步块里调用的 wait，锁其实已经释放了。
+
+代码：`examples/MonitorStateDemo.java`
 
 **重量级锁为什么“重”**：等锁的线程要被挂起、再被唤醒，这两步都要进内核（1.3 节），一次可能要微秒级，而临界区代码可能只要几纳秒。所以 JVM 想尽办法让大多数加锁根本用不到 monitor，这就是 3.5 节的锁升级。
 
 ### 深入一层（可跳过）：ObjectMonitor 的实现细节
 
+**源码里的字段**：Owner 是 `_owner`，重入计数是 `_recursions`，WaitSet 是 `_WaitSet`。EntryList 实际由 `_cxq` 和 `_EntryList` 两个队列组成。
+
 **为什么等锁的队列有两个（\_cxq 和 \_EntryList）？** 新来的线程要并发地入队，用 CAS 压进 `_cxq` 最便宜（它是单向链表，后进先出）。释放锁时只有 Owner 一个线程在操作，它把 `_cxq` 里的线程挪到 `_EntryList`，再从 `_EntryList` 挑一个唤醒。这样“很多线程同时入队”只需要 CAS，“出队”完全不用额外同步。学习时把两者统称为“等锁队列”就够了。
 
 **monitor 什么时候回收？** 不再使用的 monitor 会被 JVM 在后台回收，对象回到无锁状态。所以常说的“锁不降级”，准确意思是：正在被使用的重量级锁，不会退回轻量级锁。
 
-## 3.3 wait 与 notify：在 Monitor 里等通知
+## 3.3 wait 与 notify
 
 持有锁的线程发现条件还不满足（比如队列是空的），可以调用 `wait()` 让出锁、进 WaitSet 等着；别的线程把条件改好后，用 `notify()` 叫醒它。
 
@@ -118,7 +118,7 @@ waiter 被唤醒并重新拿到了锁
 
 - `notify()` 从该对象的 WaitSet 中唤醒一个线程，`notifyAll()` 唤醒全部，被唤醒的线程再竞争锁。
 - **notify 选哪个？** JVM 规范说是“任意一个”，代码不能依赖唤醒顺序。
-- 多个线程等不同条件时（如 ABC 轮流打印），用 notify 可能叫醒“错的人”导致全员等待，所以要用 notifyAll，或者换成多个 Condition 精准唤醒。
+- 多个线程等不同条件时（如 ABC 轮流打印），用 notify 可能叫醒“错的人”，导致全员等待，所以要用 notifyAll。
 - 被唤醒后条件不一定成立（其他线程可能先抢到锁改了数据，或者发生虚假唤醒），所以**wait 必须放在 while 循环里**：
 
 ```java
@@ -132,21 +132,22 @@ synchronized (lock) {
 
 “必须用 while”的原因：被叫醒只是回到 EntryList 重新排队（3.2 节的图）。真正拿到锁时，条件可能已经被先进去的线程改掉了，也可能根本没人改过（虚假唤醒），所以醒来后要重新检查条件。
 
-## 3.4 对象头：锁的状态记在 Mark Word 里
+## 3.4 对象头里的 Mark Word
 
-3.2 节说过，monitor 是需要时才分配的；平时锁的状态直接记在对象自己身上，具体是对象头里一块叫 **Mark Word** 的 8 字节区域。它只有 64 位，却要存 hashCode、GC 用的信息和锁状态，所以是**复用**的：JVM 先看最低 2 位的锁标志位，再决定怎么解读其余的位。还有一个细节：hashCode 不是对象一创建就有的，第一次调用 `hashCode()` 时才算出来写进去。
+3.2 节说过，monitor 是需要时才分配的。平时锁的状态直接记在对象自己身上，具体是对象头里一块叫 **Mark Word** 的 8 字节区域。
 
-下表是每种锁状态下这 64 位分别存什么：
+它只有 64 位，却要存 hashCode、GC 用的信息和锁状态，所以是**复用**的：JVM 先看末尾两位（锁标志位），再决定怎么解读其余的位。
 
-| 锁状态 | 其余位存什么（从高位到低位） | 偏向位 | 锁标志位 |
-| --- | --- | --- | --- |
-| 无锁 | 未使用 25 位 + hashCode 31 位 + 未使用 1 位 + GC 年龄 4 位 | 0 | 01 |
-| 偏向锁 | 持有锁的线程指针 54 位（常说的“线程 ID”）+ epoch 2 位 + 未使用 1 位 + GC 年龄 4 位 | 1 | 01 |
-| 轻量级锁 | 指向持锁线程栈上 Lock Record 的指针 | — | 00 |
-| 重量级锁 | 指向 ObjectMonitor 的指针 | — | 10 |
-| GC 标记 | 给 GC 使用 | — | 11 |
+| 锁状态 | Mark Word 里存什么 | 末两位 |
+| --- | --- | --- |
+| 无锁 | hashCode（调用过才有）、GC 年龄 | 01 |
+| 偏向锁 | 持有锁的线程 ID、GC 年龄 | 01 |
+| 轻量级锁 | 一个指针，指向持锁线程栈上的 Lock Record（3.5 节） | 00 |
+| 重量级锁 | 一个指针，指向 ObjectMonitor | 10 |
 
-**亲手打印出来**：用 `sun.misc.Unsafe` 读出对象开头的 8 个字节，就是 Mark Word。`examples/MarkWordDemo.java` 在不同时刻读它，并按最低 3 位判断锁状态。JDK 17 实测输出（节选）：
+无锁和偏向锁的末两位都是 01，靠倒数第三位区分：0 是无锁，1 是偏向锁。所以下面的程序看的是末三位。
+
+**hashCode 真的存在 Mark Word 里吗？加锁时 Mark Word 怎么变？** 用 `sun.misc.Unsafe`（JDK 内部一个能直接读写内存的类）读出对象开头的 8 个字节，就是 Mark Word。在下面 7 个时刻各读一次。JDK 17 默认关闭了偏向锁，所以不会出现偏向状态。实测输出（节选）：
 
 ```text
 1. 刚 new 出来      0x0000000000000001  末三位 001 → 无锁
@@ -166,9 +167,19 @@ synchronized (lock) {
 - **第 5 行**：另一个线程来抢，末两位变成 10，锁膨胀成重量级，地址指向 ObjectMonitor。抢锁线程是 BLOCKED，待在 EntryList。
 - **第 6、7 行**：**没有任何竞争**，只是同一个线程在锁里调了一次 wait，锁也膨胀成了重量级。因为只有 ObjectMonitor 才有 WaitSet，轻量级锁没有地方放等待的线程。
 
-运行说明：JDK 17 默认关闭偏向锁，所以第 1 行直接是无锁。
+代码：`examples/MarkWordDemo.java`
 
-**对象调用过 `hashCode()` 后还能进入偏向锁吗？** 不能。偏向锁要把线程 ID 写进 Mark Word，和 hashCode 抢同一块位置。已计算 hash 的对象直接走轻量级；偏向状态下调用 hashCode 会导致偏向撤销。轻量级和重量级没这个问题，因为原 Mark Word 被保存在 Lock Record 或 monitor 里了。
+### 深入一层（可跳过）：64 位具体怎么分
+
+| 锁状态 | 其余位存什么（从高位到低位） | 偏向位 | 锁标志位 |
+| --- | --- | --- | --- |
+| 无锁 | 未使用 25 位 + hashCode 31 位 + 未使用 1 位 + GC 年龄 4 位 | 0 | 01 |
+| 偏向锁 | 持有锁的线程指针 54 位（常说的“线程 ID”）+ epoch 2 位 + 未使用 1 位 + GC 年龄 4 位 | 1 | 01 |
+| 轻量级锁 | 指向持锁线程栈上 Lock Record 的指针 | — | 00 |
+| 重量级锁 | 指向 ObjectMonitor 的指针 | — | 10 |
+| GC 标记 | 给 GC 使用 | — | 11 |
+
+上面输出第 2 行的“第 8\~38 位”，就是无锁状态下 hashCode 的那 31 位。
 
 ## 3.5 锁升级全过程
 
@@ -182,17 +193,19 @@ JDK 1.6 之前 synchronized 一上来就是重量级锁。1.6 引入了分级：
 
 - 第一次加锁时，用一次 CAS 把线程 ID 写进 Mark Word。
 - 之后同一个线程再进入，只比较一下线程 ID，**连 CAS 都不用**。退出时也不主动撤销偏向。
-- 另一个线程来加锁时，要**撤销偏向**：等全局安全点（safepoint：JVM 让所有 Java 线程都停在已知位置的时刻，也就是 STW，GC 也靠它），检查原线程是否还在同步块里，再升级为轻量级。这一步很贵。
-- **JDK 15 起偏向锁默认关闭并被废弃**。原因：撤销要 STW，收益只在旧式同步集合（Vector、Hashtable）上明显；现代应用大多是线程池、多线程竞争，得不偿失；且代码复杂、维护成本高。
+- 另一个线程来加锁时，要先**撤销偏向**，再升级为轻量级锁。撤销要等所有 Java 线程都停下来（这叫 STW，Stop The World，GC 时也会这样停），所以很贵。
+- 调用过 `hashCode()` 的对象进不了偏向锁：线程 ID 和 hashCode 要占 Mark Word 里同一块位置。这样的对象加锁时直接走轻量级。
+
+**JDK 15 起偏向锁默认关闭并被废弃**。撤销要 STW，而现代应用大多是线程池里多个线程竞争，偏向锁很少派得上用场，得不偿失。
 
 **② 轻量级锁：针对“多个线程交替加锁，但几乎不同时抢”**
 
-1. 线程在自己的栈帧里建一个 **Lock Record**，把对象当前的 Mark Word 复制进去（叫 Displaced Mark Word）。
+1. 线程在自己的栈帧里建一个 **Lock Record**，把对象当前的 Mark Word 复制进去保管。
 2. 用 CAS 把对象的 Mark Word 改成指向这个 Lock Record 的指针。成功就拿到锁。
 3. CAS 失败：如果 Mark Word 指向的就是自己的栈，说明是重入，再放一个空的 Lock Record 计数；否则说明有竞争，**膨胀为重量级锁**。
-4. 解锁时用 CAS 把 Displaced Mark Word 换回去。
+4. 解锁时用 CAS 把保管的 Mark Word 换回去。
 
-关于“自旋”：常见的说法是“轻量级锁 CAS 失败后自旋，自旋失败才升级”。在 HotSpot 里，实际是先膨胀出 ObjectMonitor，在重量级锁的入口做**自适应自旋**，还拿不到才 park。
+关于自旋：常见的说法是“轻量级锁 CAS 失败后自旋，自旋失败才升级”。在 HotSpot 里，实际是先膨胀出 ObjectMonitor，在重量级锁的入口自旋几轮（3.6 节的自适应自旋），还拿不到才挂起。
 
 **③ 重量级锁：针对“真正的激烈竞争”**
 
