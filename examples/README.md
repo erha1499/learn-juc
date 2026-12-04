@@ -19,6 +19,7 @@ java MarkWordDemo
 | `SyncBytecode.java` | 2.2、3.1 | 用 `javap -c -v SyncBytecode` 查看 `count++` 的三条指令、`monitorenter`、两个 `monitorexit` 和异常表 |
 | `MonitorStateDemo.java` | 3.2 | 三个线程分别待在 Owner、EntryList、WaitSet；运行期间用 `jstack <进程号>` 看线程栈 |
 | `MarkWordDemo.java` | 3.4 | 读出对象头的 64 位，看无锁、轻量级锁、重量级锁的比特变化 |
+| `AtomicCounter.java` | 4.1 | 4 个线程各加 10 万次：普通 int 会少，AtomicInteger 每次都对，并统计 CAS 失败重试了几次 |
 
 ## 锁与同步器（单元五、六）
 
