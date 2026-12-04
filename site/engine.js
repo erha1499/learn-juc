@@ -144,14 +144,12 @@ const stopAll = () => STOPPERS.forEach(f => f());
 
 /* ===================== 逐步演示 ===================== */
 function stepLab(root, cfg) {
-  const seg = cfg.variants ? segHtml(cfg.variantLabel, cfg.variants.map(v => ['v', v.key, v.label])) : '<span></span>';
+  const vars = cfg.variants ? '<div class="vars">' + segHtml(cfg.variantLabel, cfg.variants.map(v => ['v', v.key, v.label])) + '</div>' : '';
   root.innerHTML = labTop(cfg) +
-    '<div class="lab-head"><div class="ctrl">' + seg + '<div class="btns">' +
-      iconBtn('b-reset', 'reset', '从头开始') +
-      iconBtn('b-prev', 'prev', '上一步（←）') +
-      '<button type="button" class="btn icon ghost b-play"></button>' +
-      '<button type="button" class="btn primary b-next" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div></div>' +
-    '<div class="prog"><ol class="dots"></ol></div>' +
+    '<div class="lab-head">' + vars + '<div class="ctrl stepper">' +
+      '<button type="button" class="btn b-prev" title="上一步（←）">' + icon('prev') + '<span>上一步</span></button>' +
+      '<div class="prog"><button type="button" class="btn icon ghost b-play"></button><ol class="dots"></ol></div>' +
+      '<button type="button" class="btn b-next" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
     '<div class="bench' + (cfg.stack ? ' stack' : '') + '">' + (cfg.code ? '<div class="code-col"></div>' : '') + '<div class="stage"></div></div>';
   const q = s => $(s, root);
@@ -161,7 +159,7 @@ function stepLab(root, cfg) {
   let steps = cfg.steps(S.v);
   function render() {
     const st = steps[S.i];
-    if (codeCol) { codeCol.innerHTML = cfg.code(S.v).map(p => codePanel(p, st.hl)).join(''); scrollHl(codeCol); }
+    if (codeCol) { const ps = cfg.code(S.v); codeCol.classList.toggle('multi', ps.length > 1); codeCol.innerHTML = ps.map(p => codePanel(p, st.hl)).join(''); scrollHl(codeCol); }
     flip(stage, () => { stage.innerHTML = cfg.stage(st.s, st, S.v); });
     if (S.shown !== S.v + ':' + S.i) { S.shown = S.v + ':' + S.i; say(narr); }
     T.textContent = st.t;
@@ -187,7 +185,6 @@ function stepLab(root, cfg) {
   bPrev.onclick = () => { stop(); go(S.i - 1); };
   bNext.onclick = () => { stop(); go(S.i + 1); };
   bPlay.onclick = play;
-  q('.b-reset').onclick = () => { stop(); go(0); };
   dots.onclick = e => { const b = e.target.closest('button'); if (b) { stop(); go(+b.dataset.i); } };
   $$('.seg button', root).forEach(b => { b.onclick = () => { stop(); S.v = b.dataset.v; steps = cfg.steps(S.v); S.i = Math.min(S.i, steps.length - 1); render(); }; });
   root._key = e => {
