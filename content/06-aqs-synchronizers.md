@@ -1,16 +1,10 @@
-# 单元六 Semaphore、CountDownLatch 与读写锁：换一种 state 的算法
+# 单元六 Semaphore、CountDownLatch 与读写锁
 
-本单元的核心：ReentrantLock 把 state 当成“锁被重入了几次”，同一时刻只放一个线程进去。给 state 换个含义，tryAcquire、tryRelease 换个算法，同一套 AQS 排队机制就能做出别的同步器：state 当剩余许可证数，是 Semaphore；当倒数的计数，是 CountDownLatch；拆成两半分别记读和写，是读写锁。
+ReentrantLock 把 state 当成“重入了几次”。给 state 换个含义、换个算法，同一套 AQS 排队机制就能做出别的同步器。
 
-**学完这个单元，你能：**
+单元五的锁同一时刻只放一个线程进去，这叫**独占**。但很多场景要的不是“只许一个”：数据库最多 10 个连接同时用，主线程要等 3 个子任务都完成，缓存允许很多线程同时读。这些仍然用 AQS 排队，只是允许多个线程同时“拿到”，这叫**共享**。
 
-- 用 Semaphore 限制并发数，用 CountDownLatch 等多个任务完成，用 CyclicBarrier 让多个线程互相等。
-- 说出每个同步器的 state 代表什么，以及共享模式和独占模式差在哪。
-- 在读多写少时用读写锁，并说清读锁为什么不能升级成写锁。
-
-单元五的锁同一时刻只放一个线程进去，这叫**独占**。但很多场景要的不是“只许一个”：数据库最多 10 个连接同时用，主线程要等 3 个子任务都完成，缓存允许很多线程同时读。这些仍然用 AQS 排队，只是允许多个线程同时“拿到”，这叫**共享**。顺序是：先用 Semaphore 看共享模式怎么工作（6.1），再看 CountDownLatch（6.2）和不基于 AQS 的 CyclicBarrier（6.3），然后是把独占和共享合在一起的读写锁（6.4、6.5），最后用一张表把各种 state 的算法放在一起（6.6）。
-
-## 6.1 Semaphore：最多 N 个线程同时进入
+## 6.1 Semaphore
 
 Semaphore（信号量）管着一叠许可证：`acquire()` 拿一张，拿不到就排队等；`release()` 还一张。
 
@@ -24,7 +18,7 @@ try {
 }
 ```
 
-`examples/SemaphoreDemo.java` 让 6 个线程依次到达，每个线程拿到许可证后访问资源 1 秒。JDK 17 实测输出（时间取整到 100 毫秒）：
+**3 张许可证、6 个线程，谁先进、谁在等？** 6 个线程依次到达，每个线程拿到许可证后访问资源 1 秒。JDK 17 实测输出（时间取整到 100 毫秒）：
 
 ```text
     0 ms  t1 进入，剩余许可 2
@@ -43,6 +37,8 @@ try {
 
 前 3 个线程同时进入，t4 到 t6 在队列里等；每离开一个，就放进来一个。任何时刻最多 3 个线程在里面。
 
+代码：`examples/SemaphoreDemo.java`
+
 **原理：state = 剩余许可证数**。
 
 - `acquire()`：读出 state，算出减一后的值。不小于 0 就 CAS 写回，算拿到；CAS 失败说明有人同时在改，重读再试。减一后小于 0 就不改 state，去排队、park。
@@ -50,10 +46,10 @@ try {
 
 和 ReentrantLock 的区别在于：**只要 state 还够减，好几个线程都能同时拿到**。这就是 AQS 的**共享模式**。AQS 为两种模式各准备了一组方法：
 
-| 模式 | 子类重写 | AQS 提供的入口 | 同一时刻能拿到的线程 | 代表 |
-| --- | --- | --- | --- | --- |
-| 独占 | `tryAcquire`、`tryRelease` | `acquire`、`release` | 一个 | ReentrantLock、写锁 |
-| 共享 | `tryAcquireShared`、`tryReleaseShared` | `acquireShared`、`releaseShared` | 多个 | Semaphore、CountDownLatch、读锁 |
+| 模式 | 子类重写 | 同一时刻能拿到的线程 | 代表 |
+| --- | --- | --- | --- |
+| 独占 | `tryAcquire`、`tryRelease` | 一个 | ReentrantLock、写锁 |
+| 共享 | `tryAcquireShared`、`tryReleaseShared` | 多个 | Semaphore、CountDownLatch、读锁 |
 
 排队、park、unpark 的流程和单元五完全一样，区别只有两处：
 
@@ -67,7 +63,7 @@ try {
 - 也有公平和非公平两种，区别同样是那一行 `hasQueuedPredecessors()`（5.5 节）。
 - 限流时常用 `tryAcquire()`：拿不到许可证就立刻返回 false，接口直接返回“系统繁忙”，不排队。
 
-## 6.2 CountDownLatch：一个线程等多个
+## 6.2 CountDownLatch
 
 CountDownLatch（倒计时门闩）构造时给一个数 N。每完成一件事调一次 `countDown()`，计数减一；`await()` 的线程一直等到计数减到 0。典型场景是主线程等 N 个子任务都完成：
 
@@ -101,7 +97,7 @@ System.out.println("三个任务都完成了");
 
 CountDownLatch 是**一次性**的：计数减到 0 之后不能重置，之后再 await 会直接返回。
 
-## 6.3 CyclicBarrier：多个线程互相等
+## 6.3 CyclicBarrier
 
 CountDownLatch 是“一个等多个”，等的人和干活的人是两拨。CyclicBarrier（循环屏障）是“多个线程互相等”：N 个线程各自干活，先到的在屏障前等，最后一个到了大家再一起继续。屏障还会自动重置，可以一轮一轮地用。
 
@@ -112,7 +108,7 @@ doWork();
 barrier.await();     // 没到齐就等；到齐后屏障自动重置，下一轮接着用
 ```
 
-`examples/CyclicBarrierDemo.java` 让 3 个线程分两轮干活，构造时传入的第二个参数（barrierAction）在每轮到齐时执行一次。JDK 17 实测输出：
+**3 个线程分两轮干活，屏障怎么一轮一轮地放行？** 构造时传入的第二个参数（barrierAction）在每轮到齐时执行一次。JDK 17 实测输出：
 
 ```text
 t1 完成第 1 轮，等其他人
@@ -124,6 +120,10 @@ t2 完成第 2 轮，等其他人
 t3 完成第 2 轮，等其他人
 —— 3 个都到了，最后到的 t3 执行汇总 ——
 ```
+
+每一轮都要等 3 个线程到齐才继续。到齐时由最后到的线程执行汇总，然后屏障自动进入下一轮。
+
+代码：`examples/CyclicBarrierDemo.java`
 
 **原理：它没有直接继承 AQS，而是用单元五的 ReentrantLock + Condition 搭出来的**。内部有一个计数 count，初始为 N：
 
@@ -138,7 +138,7 @@ t3 完成第 2 轮，等其他人
 | 底层 | AQS 共享模式 | ReentrantLock + Condition |
 | 到齐时的回调 | 无 | 可以指定 barrierAction |
 
-## 6.4 ReentrantReadWriteLock：读读不互斥
+## 6.4 ReentrantReadWriteLock
 
 很多数据读多写少，比如本地缓存。用 ReentrantLock 保护的话，两个只读的线程也要排队，这是浪费：读不改数据，同时读不会出问题。读写锁把一把锁拆成读锁和写锁：
 
@@ -161,7 +161,7 @@ void put(String key, Object value) {
 
 规则只有三条：**读读共享，读写互斥，写写互斥**。
 
-`examples/ReadWriteDemo.java` 让 5 个线程同时读，每次读要 500 毫秒。JDK 17 实测：
+**5 个线程同时读，互斥锁和读锁各要多久？** 每次读要 500 毫秒。JDK 17 实测（越短越好）：
 
 ```text
 ReentrantLock：      5 个读线程共耗时 2520 ms
@@ -169,6 +169,8 @@ ReentrantLock：      5 个读线程共耗时 2520 ms
 ```
 
 互斥锁下 5 个读线程一个接一个地读；换成读锁，它们同时读完。
+
+代码：`examples/ReadWriteDemo.java`
 
 **原理：一个 state 拆成两半用**。读写锁内部只有一个 AQS，32 位的 state 分成两半：
 
@@ -199,9 +201,9 @@ try {
 
 还有一个问题：一直有线程在读时，写线程可能迟迟拿不到锁，这叫写饥饿。
 
-## 6.5 StampedLock：带乐观读的读写锁
+## 6.5 StampedLock
 
-StampedLock 把 4.1 节的乐观锁思路用在了读上：读的时候先不加锁，只拿一个版本号（stamp），读完再检查这期间有没有人写过；有人写过，才退回去加读锁重读。读多写少时比读写锁更快。代价是它不可重入、不支持 Condition，所以一般只用在性能敏感的内部工具类里，不能直接替换 ReentrantReadWriteLock。
+StampedLock 把 4.6 节的乐观锁思路用在了读上：读的时候先不加锁，只拿一个版本号（stamp），读完再检查这期间有没有人写过；有人写过，才退回去加读锁重读。读多写少时比读写锁更快。代价是它不可重入、不支持 Condition，所以一般只用在性能敏感的内部工具类里，不能直接替换 ReentrantReadWriteLock。
 
 ### 深入一层（可跳过）：乐观读的写法
 
@@ -214,7 +216,7 @@ if (!sl.validate(stamp)) {             // 期间有人写过
 }
 ```
 
-## 6.6 小结：同一套 AQS，不同的 state 算法
+## 6.6 小结
 
 | 同步器 | state 的含义 | 模式 | 什么时候算拿到 | 释放时做什么 |
 | --- | --- | --- | --- | --- |
