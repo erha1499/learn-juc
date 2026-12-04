@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="theme-color" content="#faf9f5">
+<link rel="icon" href="{{favicon}}">
+<script>
+document.documentElement.classList.add("js");
+try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<style>{{css}}</style>
+</head>
+<body>
+{{icons}}
+<header class="topbar">
+  <button class="icon menu" type="button" aria-label="目录" title="目录"><svg class="i"><use href="#i-menu"/></svg></button>
+  <span class="bar-title"></span>
+  <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button>
+</header>
+<div class="wrap">
+  <nav class="side" aria-label="目录">
+    <div class="brand"><a href="#{{home}}">{{mark}}{{brand}}</a><button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button></div>
+{{search}}
+    <div class="toc">{{nav}}</div>
+    <div class="foot">{{foot}}</div>
+  </nav>
+  <div class="scrim"></div>
+  <main>{{main}}</main>
+</div>
+<script>{{js}}</script>
+</body>
+</html>

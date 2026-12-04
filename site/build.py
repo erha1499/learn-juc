@@ -1,10 +1,19 @@
-"""把 content/ 下的手册（导读 + 全部单元 + 附录）转成交互网页，并在正文里插入演示的挂载点。
+"""把 content/ 下的手册（导读 + 全部单元 + 附录）转成交互网页，并生成可视化实验室。
 
 用法（在仓库根目录）：
     python3 site/build.py
 生成：
-    docs/index.html      交互学习手册
-    docs/lab/index.html  可视化实验室（由 site/lab.html 包装而成）
+    docs/index.html      交互学习手册：正文 + 嵌入的演示 + 面试题 + 自测
+    docs/lab/index.html  可视化实验室：同一套演示，一个演示一页
+
+页面源码都在 site/：
+    page.html            两个页面共用的骨架，{{名字}} 是插入点
+    style.css demo.css   页面和演示的样式
+    engine.js            演示引擎（两个页面共用）
+    demos.js             全部演示和注册表 DEMOS
+    shell.js             两个页面共用的深浅色、抽屉、视图切换
+    app.js lab.js        手册和实验室各自的脚本
+    icons.svg            图标
 """
 import html
 import json
@@ -18,14 +27,19 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from handbook import load  # noqa: E402
 
 DOC = load()
-SHELL = (SITE / 'course.shell.html').read_text(encoding='utf-8')
+REPO = 'https://github.com/erha1499/learn-juc'
+
+
+def read(name):
+    return (SITE / name).read_text(encoding='utf-8')
+
 
 # ---------- 网页版的少量文字调整（只改“指向图”的说法） ----------
 REPL = [
     ('（下方还会画一张状态转换图）', '（下面有一个可以点着走的状态机）'),
     ('线程在三个区域间怎么流转，见下图。', '线程在三个区域间怎么流转，可以在下面的演示里一步步看。'),
     ('一般不降级（下方会画一张升级图）', '一般不降级（下面可以一步步走一遍）'),
-    ('网页版在关键位置嵌了可以一步一步执行的演示', '正文关键处嵌了标着「动手」的演示，可以一步一步执行'),
+    ('网页版在关键位置嵌了可以一步一步执行的演示', '正文关键处嵌了可以一步一步执行的演示'),
     ('想一步一步看这个过程，可以打开可视化实验室的 [AQS 排队](https://erha1499.github.io/learn-juc/lab/index.html#aqs) 演示，它还能切换公平锁和非公平锁做对比。',
      '下面的演示把这个过程放慢了，还能切换公平锁和非公平锁做对比。'),
     ('`execute(task)` 的判断顺序（下方会画流程图）：', '`execute(task)` 的判断顺序（下面的模拟器可以亲手提交任务试试）：'),
@@ -42,6 +56,12 @@ def section(start_prefix, end_prefix):
     e = next(i for i, l in enumerate(LINES) if l.startswith(end_prefix))
     return LINES[s:e]
 
+
+def icon(name, cls=''):
+    return '<svg class="i%s" aria-hidden="true"><use href="#i-%s"/></svg>' % (' ' + cls if cls else '', name)
+
+
+CHEV = icon('down', 'chev')
 
 # ---------- 行内转换 ----------
 ESC_RE = re.compile(r'\\([\\`*_{}\[\]()#+\-.!~|<>])')
@@ -156,11 +176,7 @@ def render_table(b):
 
 def render_code(b):
     lang = b['lang'] or 'text'
-    return '<pre class="codeblock" data-lang="%s"><code>%s</code></pre>' % (lang, html.escape(b['text'], quote=False))
-
-
-def mount(lab):
-    return '<div class="lab-mount" data-lab="%s"></div>' % lab
+    return '<div class="cb"><pre data-lang="%s"><code>%s</code></pre></div>' % (lang, html.escape(b['text'], quote=False))
 
 
 def render_block(b):
@@ -176,17 +192,14 @@ def render_block(b):
     if t == 'quote':
         return '<blockquote><p>%s</p></blockquote>' % inline(b['text'])
     if t == 'mount':
-        return mount(b['lab'])
-    if t == 'raw':
-        return b['html']
+        return '<div class="lab-mount" data-lab="%s"></div>' % b['lab']
     if t == 'embed':
         raise SystemExit('未处理的嵌入图：' + b['text'])
     raise SystemExit('未知块：' + t)
 
 
 # ---------- “深入一层”折叠块 ----------
-# Markdown 里写成 `#### 深入一层（可跳过）：标题`，网页里渲染成默认收起的 <details>，
-# 范围到下一个标题为止。
+# Markdown 里写成 `#### 深入一层（可跳过）：标题`，网页里渲染成默认收起的 <details>，范围到下一个标题为止。
 DEEP_CLOSE = '</div></details>'
 
 
@@ -194,8 +207,8 @@ def deep_open_html(text):
     m = re.match(r'^深入一层(?:（可跳过）)?[：:]\s*(.+)$', text)
     if not m:
         raise SystemExit('四级标题只用于“深入一层（可跳过）：标题”：' + text)
-    return ('<details class="deep"><summary><span class="deep-tag" title="第一遍可以跳过">深入一层</span><span class="deep-t">%s</span>'
-            '</summary><div class="deep-b">' % inline(m.group(1)))
+    return ('<details class="deep"><summary><span class="badge" title="第一遍可以跳过">深入一层</span><span class="deep-t">%s</span>%s'
+            '</summary><div class="deep-b">' % (inline(m.group(1)), CHEV))
 
 
 # ---------- 插入演示 ----------
@@ -256,7 +269,7 @@ def apply_rules(blocks):
     return used
 
 
-# ---------- 自测答案 ----------
+# ---------- 单元 ----------
 ANSWERS = json.loads((ROOT / 'content' / 'answers.json').read_text(encoding='utf-8'))
 
 MOTTO = {
@@ -274,6 +287,12 @@ MOTTO = {
     '附录': '先用一句话答出框架，追问时再回到单元里展开。',
 }
 CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一']
+MISSING = []
+
+
+def unit_no(cn):
+    """单元在页面上用阿拉伯数字编号，和小节号 3.4 一致；附录写“附”。"""
+    return '附' if cn == '附录' else str(CN.index(cn) + 1)
 
 
 def unit_link(cell):
@@ -290,6 +309,27 @@ def link_unit_column(b):
     return b
 
 
+def split_no(text):
+    """“1.1 进程与线程” → ('1.1', '进程与线程')"""
+    m = re.match(r'^(\d+\.\d+) (.+)$', text)
+    return (m.group(1), m.group(2)) if m else ('', text)
+
+
+def h2(text):
+    no, rest = split_no(text)
+    return '<h2>%s%s</h2>' % ('<span class="no">%s</span>' % no if no else '', inline(rest))
+
+
+def quiz_item(qid, text):
+    ans = ANSWERS.get(text)
+    if ans is None:
+        MISSING.append(text)
+        ans = ''
+    return ('<li class="qz" data-qid="%s"><details class="qz-d"><summary><span class="qz-no">%s</span><span>%s</span>%s</summary>'
+            '<div class="qz-a"><div>%s</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb">'
+            '<span class="ck"></span>我会了</label></div></details></li>' % (qid, icon('check'), inline(text), CHEV, ans))
+
+
 def render_unit(lines, num):
     head = lines[0][3:]
     m = re.match(r'^(?:单元(\S+)|(附录)) (.+?)(?:：(.+))?$', head)
@@ -300,16 +340,23 @@ def render_unit(lines, num):
     if cn == '附录':
         blocks = [link_unit_column(b) for b in blocks]
     used = apply_rules(blocks)
-    out = []
-    toc = []
-    out.append('<header class="u-head"><div class="u-no">%s</div><h1>%s</h1>%s<p class="motto">%s</p></header>'
-               % ('附录' if cn == '附录' else '单元' + cn, html.escape(title),
-                  '<p class="u-sub">%s</p>' % html.escape(sub) if sub else '', MOTTO[cn]))
+    uid = 'u%d' % num
+    out = ['<header class="u-head"><div class="u-no%s">%s</div><h1>%s</h1>%s</header>' % (
+        ' cjk' if cn == '附录' else '', unit_no(cn), html.escape(title),
+        '<p class="u-sub">%s</p>' % html.escape(sub) if sub else '')]
+    toc, demos = [], []
     i = 0
-    sec_open = False
-    deep_open = False
+    sec = None            # 当前小节 (id, 标题)
+    deep_open = qa_open = False
     mode = None
     quiz_n = 0
+
+    def close_qa():
+        nonlocal qa_open
+        if qa_open:
+            out.append('</div>')
+            qa_open = False
+
     while i < len(blocks):
         b = blocks[i]
         if b['t'] == 'h' and b['lv'] == 4:
@@ -323,39 +370,38 @@ def render_unit(lines, num):
             if deep_open:
                 out.append(DEEP_CLOSE)
                 deep_open = False
-            if sec_open:
+            close_qa()
+            if sec:
                 out.append('</section>')
             text = b['text']
             mm = re.match(r'^(\d+)\.(\d+) ', text)
             if mm:
-                sid = 'u%d-%s' % (num, mm.group(2))
-                mode = None
+                sid, mode = '%s-%s' % (uid, mm.group(2)), None
             elif text == '面试这样说':
-                sid = 'u%d-interview' % num
-                mode = 'interview'
+                sid, mode = uid + '-interview', 'interview'
             elif text == '自测':
-                sid = 'u%d-quiz' % num
-                mode = 'quiz'
+                sid, mode = uid + '-quiz', 'quiz'
             elif cn == '附录':
-                sid = 'u%d-s%d' % (num, len(toc) + 1)
-                mode = None
+                sid, mode = '%s-s%d' % (uid, len(toc) + 1), None
             else:
                 raise SystemExit('未知小节：' + text)
-            cls = ' class="%s"' % mode if mode else ''
-            out.append('<section id="%s"%s><h2>%s</h2>' % (sid, cls, inline(text)))
+            out.append('<section id="%s"%s>%s' % (sid, ' class="%s"' % mode if mode else '', h2(text)))
             if mode == 'interview':
                 out.append('<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>')
-            toc.append((sid, plain(text)))
-            sec_open = True
+            sec = (sid, plain(text))
+            toc.append(sec)
             i += 1
             continue
-        if not sec_open:
+        if b['t'] == 'mount':
+            demos.append((b['lab'], sec))
+        if not sec:
             if b['t'] == 'p' and b['text'].startswith('本单元的核心'):
                 out.append('<p class="core">%s</p>' % inline(b['text']))
             elif b['t'] == 'p' and b['text'] == '**学完这个单元，你能：**':
                 goals = blocks[i + 1]
                 assert goals['t'] == 'list'
-                out.append('<div class="goals"><div class="g-h">学完这个单元，你能</div><ul>%s</ul></div>' % ''.join('<li>%s</li>' % inline(it['text']) for it in goals['items']))
+                out.append('<div class="goals"><h4>学完这个单元，你能</h4><ul>%s</ul></div>' % ''.join(
+                    '<li>%s</li>' % inline(it['text']) for it in goals['items']))
                 i += 2
                 continue
             else:
@@ -363,46 +409,51 @@ def render_unit(lines, num):
             i += 1
             continue
         if mode == 'interview' and b['t'] == 'p' and b['text'].startswith('**问：'):
-            q = b['text'].strip('*')
+            q = b['text'].strip('*')[2:]      # 去掉“问：”，折叠行本身就是问题
             a = blocks[i + 1]
             assert a['t'] == 'quote'
-            out.append('<details class="qa"><summary>%s</summary><div class="ans">%s</div></details>' % (html.escape(q), inline(a['text'])))
+            if not qa_open:
+                out.append('<div class="qa-list">')
+                qa_open = True
+            out.append('<details class="qa"><summary><span>%s</span>%s</summary><div class="ans">%s</div></details>' % (
+                html.escape(q), CHEV, inline(a['text'])))
             i += 2
             continue
+        close_qa()
         if mode == 'quiz' and b['t'] == 'list' and b['check']:
             items = []
             for it in b['items']:
                 quiz_n += 1
-                qid = 'u%d-q%d' % (num, quiz_n)
-                ans = ANSWERS.get(it['text'])
-                if ans is None:
-                    MISSING.append(it['text'])
-                    ans = ''
-                items.append('<li class="qz" data-qid="%s"><div class="qz-q">%s</div><div class="qz-act"><button type="button" class="btn sm qz-show" aria-expanded="false">看答案</button><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"> 我会了</label></div><div class="qz-a" hidden>%s</div></li>'
-                             % (qid, inline(it['text']), ans))
-            out.append('<p class="qz-progress"></p><ol class="quizlist">%s</ol>' % ''.join(items))
+                items.append(quiz_item('%s-q%d' % (uid, quiz_n), it['text']))
+            out.append('<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div>'
+                       '<ol class="quizlist">%s</ol>' % ''.join(items))
             i += 1
             continue
         out.append(render_block(b))
         i += 1
     if deep_open:
         out.append(DEEP_CLOSE)
-    if sec_open:
+    close_qa()
+    if sec:
         out.append('</section>')
-    return '\n'.join(out), toc, used, title, cn
+    return {'id': uid, 'cn': cn, 'no': unit_no(cn), 'title': title, 'body': '\n'.join(out), 'toc': toc,
+            'used': used, 'demos': demos, 'label': ('附录' if cn == '附录' else '单元' + cn) + ' ' + title}
 
 
 def render_home(lines):
-    """导读。“单元顺序”表和首页的单元卡片重复，网页版不渲染这张表，只取出“依赖前置”一列放到卡片上。"""
+    """导读。“单元顺序”表和首页的单元索引重复，网页版不渲染这张表，只取出“依赖前置”一列放到索引上。"""
     blocks = parse(lines[1:])
-    out = []
-    pre = {}
+    first = re.sub(r'^## (导读：)?', '', lines[0])
+    out, toc, pre = [], [('home-1', first)], {}
+    out.append('<section id="home-1"><h2>%s</h2>' % inline(first))
     skip = False
     for b in blocks:
         if b['t'] == 'h':
             skip = b['text'] == '单元顺序'
             if not skip:
-                out.append('<h2 id="home-%d">%s</h2>' % (len(out), inline(b['text'])))
+                sid = 'home-%d' % (len(toc) + 1)
+                toc.append((sid, plain(b['text'])))
+                out.append('</section><section id="%s">%s' % (sid, h2(b['text'])))
         elif skip:
             if b['t'] == 'table':
                 for r in b['rows'][1:]:
@@ -410,13 +461,14 @@ def render_home(lines):
                     pre[cn] = '' if r[-1] == '无' else r[-1]
         else:
             out.append(render_block(b))
+    out.append('</section>')
     assert set(pre) == set(CN), '导读的“单元顺序”表和单元对不上：%s' % sorted(pre)
-    return '\n'.join(out), pre
+    return '\n'.join(out), toc, pre
 
 
 # ---------- 正文里的“N.M 节”“见 N.M”变成站内链接 ----------
 SEC_REF = re.compile(r'(?<![\d.])((?:见|看) )?(\d{1,2})\.(\d{1,2})( 节)?(?![\d.])')
-SKIP_RE = re.compile(r'(<pre\b.*?</pre>|<code>.*?</code>|<a\b.*?</a>|<[^>]+>)', re.S)
+SKIP_RE = re.compile(r'(<pre\b.*?</pre>|<code>.*?</code>|<a\b.*?</a>|<h2\b.*?</h2>|<[^>]+>)', re.S)
 
 
 def link_refs(body, ids):
@@ -431,45 +483,146 @@ def link_refs(body, ids):
     return ''.join(part if SKIP_RE.fullmatch(part) else SEC_REF.sub(one, part) for part in SKIP_RE.split(body))
 
 
-MISSING = []
-home, PRE = render_home(section('## 导读', '## 单元一'))
+# ---------- 公共部件 ----------
+MARK = ('<span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7c0 7 10 11 10 18"/>'
+        '<path d="M21 7c0 7-10 11-10 18"/></svg></span>')
+FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' "
+           "fill='%23c6613f'/%3E%3Cpath d='M11 7c0 7 10 11 10 18M21 7c0 7-10 11-10 18' fill='none' stroke='%23faf9f5' "
+           "stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")
+SEARCH = ('    <div class="search">%s<input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"></div>\n'
+          '    <div class="results" hidden></div>') % icon('search')
+
+
+def foot(links):
+    return ''.join('<a href="%s"%s>%s%s</a>' % (href, ' target="_blank" rel="noopener"' if href.startswith('http') else '', icon(ic), text)
+                   for href, ic, text in links)
+
+
+def secs_nav(view, items):
+    return '<ol class="secs" data-view="%s">%s</ol>' % (view, ''.join(
+        '<li><a href="#%s"><span class="n">%s</span>%s</a></li>' % (sid, *map(html.escape, split_no(t))) for sid, t in items))
+
+
+def pager(prev, nxt):
+    """prev / nxt 是 (地址, 编号, 名字) 或 None"""
+    def a(x, cls):
+        if not x:
+            return ''
+        href, no, name = x
+        n = '<span class="n">%s</span>' % no if no else ''
+        if cls == 'prev':
+            return '<a class="prev" href="%s">%s%s<span>%s</span></a>' % (href, icon('prev'), n, html.escape(name))
+        return '<a class="next" href="%s">%s<span>%s</span>%s</a>' % (href, n, html.escape(name), icon('next'))
+    return '<nav class="pager" aria-label="翻页">%s%s</nav>' % (a(prev, 'prev'), a(nxt, 'next'))
+
+
+def page(**kw):
+    out = read('page.html')
+    for k, v in kw.items():
+        out = out.replace('{{%s}}' % k, v)
+    assert '{{' not in out, re.findall(r'\{\{\w+\}\}', out)
+    return out
+
+
+def script(*names):
+    return '(() => {\n' + '\n'.join(read(n) for n in names) + '\n})();'
+
+
+CSS = read('style.css') + read('demo.css')
+ICONS = read('icons.svg')
+
+# ---------- 手册 ----------
+home, home_toc, PRE = render_home(section('## 导读', '## 单元一'))
 starts = [i for i, l in enumerate(LINES) if re.match(r'^## (单元\S+|附录) ', l)]
 units = []
-all_used = set()
 for k, s in enumerate(starts):
     e = starts[k + 1] if k + 1 < len(starts) else len(LINES)
-    body, toc, used, title, cn = render_unit(LINES[s:e], k + 1)
-    all_used |= used
-    units.append({'cn': cn, 'body': body, 'toc': toc, 'title': title})
+    units.append(render_unit(LINES[s:e], k + 1))
 ids = {sid for u in units for sid, _ in u['toc']}
 for u in units:
     u['body'] = link_refs(u['body'], ids)
 
 if MISSING:
     raise SystemExit('缺少自测答案（content/answers.json）：\n' + '\n'.join(MISSING))
+used = set().union(*(u['used'] for u in units))
 need = {r[3] for r in RULES}
-if all_used != need:
-    raise SystemExit('有演示没插进去：%s' % (need - all_used))
+if used != need:
+    raise SystemExit('有演示没插进去：%s' % (need - used))
 
-views = ['<article class="view" id="view-home" data-view="home" hidden>%s</article>' % ('<!--HOME-HERO-->' + '<div class="prose">' + home + '</div>')]
-for k, u in enumerate(units, 1):
-    views.append('<article class="view" id="view-u%d" data-view="u%d" hidden><div class="prose">%s</div><!--PAGER-u%d--></article>' % (k, k, u['body'], k))
-toc_json = json.dumps([{'id': 'u%d' % k, 'cn': u['cn'], 'title': u['title'], 'motto': MOTTO[u['cn']], 'pre': PRE.get(u['cn'], ''), 'sections': [{'id': s, 'title': t} for s, t in u['toc']]} for k, u in enumerate(units, 1)], ensure_ascii=False)
-
-def full_page(fragment):
-    """页面源码里 <title>、<link>、<style> 在前，正文在后；拆开后包成完整的 HTML 文档。"""
-    cut = fragment.index('</style>') + len('</style>')
-    return ('<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n'
-            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-            '<style>[hidden]{display:none!important} img{max-width:100%}</style>\n'
-            + fragment[:cut] + '\n</head>\n<body>\n' + fragment[cut:] + '\n</body>\n</html>\n')
+LEAD = '在文字讲不清“同一时刻”的地方，嵌入了可以一步步执行的演示：高亮的代码行是这一步正在执行的代码，旁边是这一刻对象头、缓存和等待队列里发生的变化。'
 
 
-page = SHELL.replace('<!--VIEWS-->', '\n'.join(views)).replace('/*TOC_JSON*/null', toc_json)
+def pre_no(cn):
+    p = PRE.get(cn, '')
+    return '、'.join(str(CN.index(x) + 1) for x in p.split('、')) if p else ''
+
+
+index_rows = ''.join(
+    '<li><a href="#%s"><span class="n">%s</span><span class="t"><b>%s</b><span>%s</span></span><span class="meta">%s<span class="um" data-u="%s"></span></span></a></li>' % (
+        u['id'], u['no'], html.escape(u['title']), MOTTO[u['cn']],
+        '<span>前置 %s</span>' % pre_no(u['cn']) if pre_no(u['cn']) else '', u['id'])
+    for u in units)
+views = ['<article class="view home" id="home" data-label="导读"><header class="home-head"><h1>JUC 交互学习手册</h1><p class="lead">%s</p></header>'
+         '<ol class="units">%s</ol>%s</article>' % (LEAD, index_rows, home)]
+for k, u in enumerate(units):
+    prev = ('#home', '', '导读') if k == 0 else ('#' + units[k - 1]['id'], units[k - 1]['no'], units[k - 1]['title'])
+    nxt = ('#' + units[k + 1]['id'], units[k + 1]['no'], units[k + 1]['title']) if k + 1 < len(units) else None
+    views.append('<article class="view unit" id="%s" data-label="%s">%s%s</article>' % (
+        u['id'], html.escape(u['label']), u['body'], pager(prev, nxt)))
+
+nav = ['<a class="u" href="#home" data-view="home"><span class="n"></span>导读</a>', secs_nav('home', home_toc)]
+for u in units:
+    nav.append('<a class="u" href="#%s" data-view="%s"><span class="n">%s</span>%s</a>' % (u['id'], u['id'], u['no'], html.escape(u['title'])))
+    nav.append(secs_nav(u['id'], u['toc']))
+
 out = ROOT / 'docs' / 'index.html'
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(full_page(page), encoding='utf-8')
-lab = ROOT / 'docs' / 'lab' / 'index.html'
-lab.parent.mkdir(parents=True, exist_ok=True)
-lab.write_text(full_page((SITE / 'lab.html').read_text(encoding='utf-8')), encoding='utf-8')
-print('写出 docs/index.html（演示 %d 个，小节 %d 个）和 docs/lab/index.html' % (len(all_used), sum(len(u['toc']) for u in units)))
+out.write_text(page(
+    title='JUC 交互学习手册', description='用看得见的方式学 Java 并发：正文、可以一步步执行的演示、面试题和自测。',
+    favicon=FAVICON, css=CSS, icons=ICONS, home='home', mark=MARK, brand='JUC 交互学习手册', search=SEARCH,
+    nav='\n'.join(nav), main='\n'.join(views),
+    foot=foot([('lab/index.html', 'lab', '实验室'), (REPO + '/tree/main/content', 'text', '文字版'), (REPO, 'git', 'GitHub')]),
+    js=script('engine.js', 'demos.js', 'shell.js', 'app.js')), encoding='utf-8')
+
+# ---------- 实验室：同一套演示，按在手册里出现的顺序，一个演示一页 ----------
+META = {}
+for m in re.finditer(r"^  (\w+): \{title: '([^']*)', intro: '([^']*)'", read('demos.js'), re.M):
+    META[m.group(1)] = (m.group(2), m.group(3))
+assert set(META) == need, '注册表和插入规则对不上：%s' % (set(META) ^ need)
+
+order = [(u, lab, sec) for u in units for lab, sec in u['demos']]
+lab_views, lab_nav, groups = [], ['<a class="u" href="#home" data-view="home">全部演示</a>'], []
+for k, (u, lab, sec) in enumerate(order):
+    title, intro = META[lab]
+    if not groups or groups[-1][0] is not u:
+        groups.append((u, []))
+        lab_nav.append('<div class="group">%s %s</div>' % (u['no'], html.escape(u['title'])))
+    groups[-1][1].append((lab, title, sec))
+    lab_nav.append('<a class="u" href="#%s" data-view="%s">%s</a>' % (lab, lab, html.escape(title)))
+    prev = ('#' + order[k - 1][1], '', META[order[k - 1][1]][0]) if k else ('#home', '', '全部演示')
+    nxt = ('#' + order[k + 1][1], '', META[order[k + 1][1]][0]) if k + 1 < len(order) else None
+    where = '<p class="u-sub"><a href="../index.html#%s">%s%s</a></p>' % (sec[0], html.escape(sec[1]), icon('out'))
+    lab_views.append('<article class="view" id="%s" data-label="%s"><header class="u-head"><h1>%s</h1>%s</header><p class="core">%s</p>'
+                     '<div class="lab-mount" data-lab="%s"></div>%s</article>' % (
+                         lab, html.escape(title), title, where, intro, lab, pager(prev, nxt)))
+lab_index = ''.join('<h2><span class="no">%s</span>%s</h2><ul class="demo-list">%s</ul>' % (
+    u['no'], html.escape(u['title']), ''.join(
+        '<li><a href="#%s"><span class="t">%s</span><span class="s">%s</span></a></li>' % (lab, html.escape(t), split_no(sec[1])[0])
+        for lab, t, sec in items)) for u, items in groups)
+lab_home = ('<article class="view home" id="home" data-label="全部演示"><header class="home-head"><h1>可视化实验室</h1>'
+            '<p class="lead">手册里的 %d 个演示，一个占一页。高亮的代码行是这一步正在执行的代码，旁边是这一刻内存、对象头和等待队列里的变化。</p></header>'
+            '<div class="lab-units">%s</div><div class="notes"><p>对象头的十六进制值、jstack 输出都来自手册里的演示程序在 JDK 17（64 位 HotSpot）上的实测结果；'
+            'AQS 与 ReentrantLock 的源码按 JDK 8 删减。</p><p>CPU 缓存演示画的是通用模型：x86 的硬件内存模型更强，读端屏障几乎没有开销，'
+            '但 JIT 层面的限制在所有平台上都一样。</p></div></article>' % (len(order), lab_index))
+
+out = ROOT / 'docs' / 'lab' / 'index.html'
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(page(
+    title='JUC 可视化实验室', description='Java 并发的 %d 个可以一步步执行的演示。' % len(order),
+    favicon=FAVICON, css=CSS, icons=ICONS, home='home', mark=MARK, brand='JUC 实验室', search='',
+    nav='\n'.join(lab_nav), main=lab_home + '\n' + '\n'.join(lab_views),
+    foot=foot([('../index.html', 'book', '手册'), (REPO + '/tree/main/content', 'text', '文字版'), (REPO, 'git', 'GitHub')]),
+    js=script('engine.js', 'demos.js', 'shell.js', 'lab.js')), encoding='utf-8')
+
+print('写出 docs/index.html（演示 %d 个，小节 %d 个）和 docs/lab/index.html（%d 个演示）' % (
+    len(used), sum(len(u['toc']) for u in units), len(order)))

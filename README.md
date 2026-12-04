@@ -13,10 +13,10 @@
 | 入口 | 内容 | 状态 |
 | --- | --- | --- |
 | [交互学习手册](https://erha1499.github.io/learn-juc/)（`docs/index.html`） | 完整正文 + 嵌入式演示 + 可展开的面试回答 + 带答案的自测题 | 11 个单元和速查表附录，含 23 个演示 |
-| [可视化实验室](https://erha1499.github.io/learn-juc/lab/index.html)（`docs/lab/index.html`） | 5 个独立实验：count++ 竞态、CPU 缓存可见性、synchronized 与 Monitor、AQS 排队、线程池模拟器 | 可用 |
+| [可视化实验室](https://erha1499.github.io/learn-juc/lab/index.html)（`docs/lab/index.html`） | 手册里的 23 个演示，按单元分组，一个演示一页，每页链回它在手册里的小节 | 可用 |
 | [完整文字版](content/)（`content/`） | 11 个单元的全部正文，每个单元一个文件，GitHub 上可直接阅读 | 完成 |
 
-网站由 GitHub Pages 从 `main` 分支的 `/docs` 目录发布，推送后一两分钟自动更新。它是纯静态网页，克隆仓库后直接用浏览器打开 `docs/index.html` 也能离线看（字体从 Google Fonts 加载，离线时会退回系统字体）。
+网站由 GitHub Pages 从 `main` 分支的 `/docs` 目录发布，推送后一两分钟自动更新。它是纯静态网页，克隆仓库后直接用浏览器打开 `docs/index.html` 也能离线看：样式、脚本和图标都内联在页面里，不加载任何外部资源。
 
 ## 学习路线
 
@@ -44,10 +44,17 @@ content/     正文和数据，文字内容只改这里
   NN-*.md        各单元和附录，一个单元一个文件，按编号排序
   answers.json   自测题答案（键是题目原文）
   img/           文字版用到的配图
-site/        网页源码
-  build.py           构建脚本：把 content/ 的正文转成交互网页，并插入演示
-  course.shell.html  交互手册的页面框架、样式和全部演示代码
-  lab.html           可视化实验室
+site/        网页源码，构建时拼成两个单文件页面
+  build.py       构建脚本：把 content/ 的正文转成交互网页，插入演示，并生成实验室
+  page.html      手册和实验室共用的页面骨架
+  style.css      页面样式（配色、排版、侧栏、自测、深浅色）
+  demo.css       演示的样式
+  engine.js      演示引擎：分步播放、代码高亮、分段控件、键盘操作
+  demos.js       全部演示和注册表 DEMOS
+  shell.js       两个页面共用的脚本：深浅色、目录抽屉、视图切换
+  app.js         手册的脚本：阅读进度、搜索、代码复制、自测
+  lab.js         实验室的脚本
+  icons.svg      图标
 scripts/     handbook.py 把各单元拼回整本（构建和飞书同步共用），sync_feishu.py 同步飞书
 docs/        构建产物，用浏览器直接打开，或用 GitHub Pages 发布（不要手改）
 examples/    文中所有可运行的示例代码，见 examples/README.md
@@ -65,8 +72,10 @@ python3 site/build.py
 
 交互版的正文直接取自 `content/`，单元按文件顺序自动收录，正文里的“N.M 节”会变成站内链接。要加一个演示：
 
-1. 在 `site/course.shell.html` 里实现演示，并注册到 `LABS`。
+1. 在 `site/demos.js` 里实现演示，并在末尾的 `DEMOS` 里注册标题和简介。分步演示只需给出 `steps` 和 `stage`，交给 `stepLab` 播放；自己管交互的写成 `run(root, cfg)`。
 2. 在 `site/build.py` 的 `RULES` 里登记它插在正文的哪一段之后（按段落开头、代码或列表的文字匹配）。
+
+实验室不用单独登记：每个插进正文的演示都会自动在实验室里占一页。注册表和 `RULES` 对不上时构建会报错。
 
 新增单元时，还要在 `MOTTO`、`CN` 里加上这个单元，并在 `content/answers.json` 里补上自测题的答案（键是题目原文），缺了构建会报错。
 
