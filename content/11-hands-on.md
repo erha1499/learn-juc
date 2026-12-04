@@ -1,27 +1,12 @@
 # 单元十一 手写实操题
 
-本单元的核心：线程协作题只有一个模板——**共享状态 + “没轮到就等、干完改状态并叫醒别人”**。不同工具只是“等”和“叫醒”的实现不同。以下代码均已在 JDK 17 上编译运行通过。
+线程协作题只有一个模板：**共享状态 +“没轮到就等，干完改状态并叫醒别人”**。不同工具只是“等”和“叫醒”的写法不同。
 
-**学完这个单元，你能：**
-
-- 用“没轮到就等，干完改状态并叫醒别人”这个模板写出常见的线程协作题。
-- 用 synchronized、ReentrantLock + Condition、Semaphore 各实现一遍循环打印。
-- 避开 if 代替 while、错用 notify、忘记在 finally 里解锁这三个常见错误。
-
-练习方法：先只看题目和下面的对比表，自己在 IDE 里写，跑通了再对照答案。写不出来时，回到本单元开头的模板“没轮到就等、干完改状态并叫醒别人”。
-
-| 工具 | 怎么等 | 怎么叫醒 | 特点 |
-| --- | --- | --- | --- |
-| synchronized | `while (!轮到我) lock.wait()` | `notifyAll()` | 最基础，必须 notifyAll |
-| ReentrantLock + Condition | `while (!轮到我) cond.await()` | `下一个的cond.signal()` | 精准唤醒 |
-| Semaphore | `mine.acquire()` | `next.release()` | 代码最短，不需要状态变量 |
-| LockSupport | `while (!轮到我) park()` | `unpark(下一个线程)` | 不用锁，状态变量要 volatile |
-
-手撕时最容易错的三个点：用 `if` 而不是 `while`（虚假唤醒）；三个及以上线程时用 `notify`（可能叫醒错的人，全员卡住）；Lock 没有放在 `finally` 里释放。
+前十个单元学的工具，在这里合起来用。练习方法：先只看题目，自己在 IDE 里写，跑通了再对照答案；写不出来时，回到上面的模板。下面的代码都在 JDK 17 上编译运行过。
 
 ## 11.1 三个线程循环打印 ABC（四种写法）
 
-**写法一：synchronized + wait/notifyAll**（最基础，必须会）
+**synchronized + wait/notifyAll**（最基础，必须会）
 
 ```java
 public class PrintABCSync {
@@ -51,7 +36,7 @@ public class PrintABCSync {
 // 输出：ABCABCABCABCABCABCABCABCABCABC
 ```
 
-**写法二：ReentrantLock + 三个 Condition**（精准唤醒）
+**ReentrantLock + 三个 Condition**（精准唤醒）
 
 ```java
 import java.util.concurrent.locks.*;
@@ -89,7 +74,7 @@ public class PrintABCCondition {
 }
 ```
 
-**写法三：Semaphore**（最简洁：许可证像接力棒一样传递）
+**Semaphore**（最简洁：许可证像接力棒一样传递）
 
 每个线程一个信号量，只有 A 的初始许可是 1，B、C 是 0。线程先拿自己的许可，打印完把许可交给下一个线程，不需要状态变量。每个线程循环执行的核心三行：
 
@@ -101,9 +86,9 @@ next.release();          // 把许可交给下一个（A 交给 sB，B 交给 sC
 
 完整代码见 `examples/PrintABCSemaphore.java`。
 
-**写法四：LockSupport park/unpark**（不用锁）
+**LockSupport park/unpark**（不用锁）
 
-思路和写法一相同，只是“等”换成 `park()`，“叫醒”换成 `unpark(下一个线程)`。因为没有锁保证可见性，状态变量必须是 volatile：
+思路和 synchronized 写法相同，只是“等”换成 `park()`，“叫醒”换成 `unpark(下一个线程)`。因为没有锁保证可见性，状态变量必须是 volatile：
 
 ```java
 while (state != myTurn) {
@@ -116,7 +101,22 @@ LockSupport.unpark(next.get());      // 叫醒下一个线程；先 unpark 后 p
 
 完整代码见 `examples/PrintABCPark.java`。
 
-**变形**：N 个线程轮流打印，把 3 换成 N，用写法二的数组形式；“A 打 1 次、B 打 2 次、C 打 3 次”，把 `System.out.print(ch)` 换成循环打印即可。
+**变形**：N 个线程轮流打印，把 3 换成 N，用 Condition 写法的数组形式；“A 打 1 次、B 打 2 次、C 打 3 次”，把 `System.out.print(ch)` 换成循环打印即可。
+
+四种写法放在一起看，只有“怎么等”和“怎么叫醒”不同：
+
+| 工具 | 怎么等 | 怎么叫醒 | 特点 |
+| --- | --- | --- | --- |
+| synchronized | `while (!轮到我) lock.wait()` | `notifyAll()` | 最基础，必须 notifyAll |
+| ReentrantLock + Condition | `while (!轮到我) cond.await()` | `下一个的cond.signal()` | 精准唤醒 |
+| Semaphore | `mine.acquire()` | `next.release()` | 代码最短，不需要状态变量 |
+| LockSupport | `while (!轮到我) park()` | `unpark(下一个线程)` | 不用锁，状态变量要 volatile |
+
+手撕时最容易错的三个点：
+
+- 用 `if` 而不是 `while` 判断条件，被虚假唤醒后直接往下执行。
+- 三个及以上线程时用 `notify`，可能叫醒错的人，全员卡住。
+- Lock 没有放在 `finally` 里释放。
 
 ## 11.2 两个线程交替打印奇偶数（1\~100）
 
@@ -151,7 +151,7 @@ public class OddEven {
 
 ## 11.3 生产者-消费者
 
-**写法一：synchronized + wait/notifyAll**
+**synchronized + wait/notifyAll**
 
 ```java
 class BoundedBuffer<T> {
@@ -178,7 +178,7 @@ class BoundedBuffer<T> {
 }
 ```
 
-**写法二：ReentrantLock + notFull/notEmpty 两个 Condition**（就是 `ArrayBlockingQueue` 的简化版）
+**ReentrantLock + notFull/notEmpty 两个 Condition**（就是 `ArrayBlockingQueue` 的简化版）
 
 ```java
 class BoundedBuffer<T> {
@@ -216,12 +216,12 @@ class BoundedBuffer<T> {
 }
 ```
 
-**写法三：直接用 BlockingQueue**（工程里的正确做法）：生产者 `queue.put(x)`，消费者 `queue.take()`，阻塞和唤醒全部由队列完成。面试时可以先写这个，再说“底层就是写法二”。
+**直接用 BlockingQueue**（工程里的正确做法）：生产者 `queue.put(x)`，消费者 `queue.take()`，阻塞和唤醒全部由队列完成。面试时可以先写这个，再说“底层就是上面两个 Condition 的写法”。
 
 ## 11.4 三个线程都执行完，第四个再执行
 
 ```java
-// 方式一：CountDownLatch
+// 用 CountDownLatch
 CountDownLatch latch = new CountDownLatch(3);
 for (int i = 1; i <= 3; i++) {
     final int id = i;
@@ -233,7 +233,7 @@ for (int i = 1; i <= 3; i++) {
 latch.await();
 System.out.println("all done");
 
-// 方式二：CompletableFuture.allOf
+// 用 CompletableFuture.allOf
 CompletableFuture<?>[] fs = new CompletableFuture<?>[3];
 for (int i = 0; i < 3; i++) {
     final int id = i + 1;
@@ -241,7 +241,7 @@ for (int i = 0; i < 3; i++) {
 }
 CompletableFuture.allOf(fs).join();
 
-// 方式三：对三个线程分别 join()；方式四：CyclicBarrier(3, 第四个任务) 的 barrierAction
+// 另外两种：对三个线程分别 join()；或者用 CyclicBarrier(3, 第四个任务)，到齐时执行 barrierAction
 ```
 
 **变形：新建 T1、T2、T3 三个线程，如何保证它们按顺序执行**
