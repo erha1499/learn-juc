@@ -226,6 +226,10 @@ JDK 1.6 之前 synchronized 一上来就是重量级锁。1.6 引入了分级：
 
 > synchronized 是对象锁，底层靠 JVM 的 Monitor 实现。同步代码块编译后是 monitorenter 和 monitorexit 指令，同步方法是方法上的 ACC\_SYNCHRONIZED 标志。Monitor 里有三个关键结构：Owner 记录持有锁的线程，EntryList 放抢锁失败、处于 BLOCKED 的线程，WaitSet 放调用了 wait 的线程。线程抢锁就是把 Owner 设成自己，如果 Owner 已经是自己就把重入计数加一，所以它是可重入的；释放时唤醒 EntryList 里的线程重新竞争，新来的线程也能抢，所以它是非公平的。
 
+**问：抢不到 synchronized 锁的线程会怎样？**
+
+> 看锁当时在哪一级。轻量级锁状态下 CAS 失败，说明出现了竞争，锁膨胀成重量级锁。到了重量级锁，线程先自适应自旋几轮，期间锁被释放就直接拿到；还拿不到，就进入 Monitor 的 EntryList 排队并挂起，状态是 BLOCKED。持有者释放锁时唤醒排队的线程，被唤醒的线程要和新来的线程一起重新抢，所以 synchronized 是非公平的。另外，等 synchronized 锁的过程不能被中断，也不能设超时。
+
 **问：了解锁升级吗？**
 
 > JDK 1.6 之后 synchronized 有四种状态：无锁、偏向锁、轻量级锁、重量级锁，记录在对象头的 Mark Word 里，随竞争程度升级。偏向锁针对只有一个线程反复加锁，第一次用 CAS 写入线程 ID，之后只比较 ID；轻量级锁针对多个线程交替加锁，用 CAS 把 Mark Word 换成指向栈中 Lock Record 的指针；一旦 CAS 失败、出现真正的竞争，就膨胀成重量级锁，线程自旋后挂起，要进入内核态。补充一点，偏向锁因为撤销要 STW、收益小，JDK 15 起默认关闭了。
