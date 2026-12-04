@@ -1,12 +1,8 @@
 # 单元十 并发容器与死锁
 
-本单元的核心：并发容器是前面所有工具的综合应用——ConcurrentHashMap 用 CAS + synchronized + volatile，阻塞队列用 ReentrantLock + Condition。死锁则是用锁不当的典型后果。
+并发容器是前面所有工具的综合应用：ConcurrentHashMap 用 CAS、synchronized 和 volatile，阻塞队列用 ReentrantLock 和 Condition。
 
-**学完这个单元，你能：**
-
-- 说清 ConcurrentHashMap 怎么保证线程安全。
-- 根据场景选出合适的并发容器。
-- 说出死锁的四个条件，会预防，会用 jstack 排查。
+工程里很少自己给 HashMap 加锁，而是直接用 JDK 写好的并发容器。本单元看它们怎么用前面学过的工具，最后看用锁最常见的事故：死锁。
 
 ## 10.1 ConcurrentHashMap 怎么保证线程安全
 
@@ -47,7 +43,16 @@
 
 CopyOnWriteArrayList 的代价：每次写都复制整个数组，内存和 GC 压力大；读到的可能是旧数组（**弱一致性**），迭代器是快照，不会抛 `ConcurrentModificationException`。
 
-**阻塞队列的四组方法**：`add/remove`（失败抛异常）、`offer/poll`（失败返回 false/null）、`put/take`（一直阻塞）、`offer/poll` 带超时参数（等一会儿）。线程池的 execute 用的是 `offer`，所以队列满了不会阻塞提交者。
+**阻塞队列的四组方法**，区别在队列满了（放）或空了（取）时怎么办：
+
+| 放 / 取 | 满了或空了时 |
+| --- | --- |
+| `add` / `remove` | 抛异常 |
+| `offer` / `poll` | 返回 false / null |
+| `put` / `take` | 一直阻塞 |
+| `offer` / `poll` 带超时参数 | 等一会儿，还不行就返回 false / null |
+
+线程池的 execute 用的是 `offer`，所以队列满了不会阻塞提交者。
 
 ## 10.3 死锁
 
