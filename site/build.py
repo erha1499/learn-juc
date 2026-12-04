@@ -296,9 +296,10 @@ def unit_no(cn):
 
 
 def unit_link(cell):
-    """附录速查表的“单元”一列：一、二……链接到对应单元。"""
-    if cell in CN:
-        return '<a href="#u%d">%s</a>' % (CN.index(cell) + 1, cell)
+    """附录速查表的“单元”一列：一、二……链接到对应单元，跨单元的题写成“三、四、五”。"""
+    parts = cell.split('、')
+    if all(c in CN for c in parts):
+        return '、'.join('<a href="#u%d">%s</a>' % (CN.index(c) + 1, c) for c in parts)
     return inline(cell)
 
 
