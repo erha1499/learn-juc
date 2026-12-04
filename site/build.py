@@ -36,13 +36,8 @@ def read(name):
 
 # ---------- 网页版的少量文字调整（只改“指向图”的说法） ----------
 REPL = [
-    ('（下方还会画一张状态转换图）', '（下面有一个可以点着走的状态机）'),
-    ('线程在三个区域间怎么流转，见下图。', '线程在三个区域间怎么流转，可以在下面的演示里一步步看。'),
-    ('一般不降级（下方会画一张升级图）', '一般不降级（下面可以一步步走一遍）'),
     ('网页版在关键位置嵌了可以一步一步执行的演示', '正文关键处嵌了可以一步一步执行的演示'),
-    ('想一步一步看这个过程，可以打开可视化实验室的 [AQS 排队](https://erha1499.github.io/learn-juc/lab/index.html#aqs) 演示，它还能切换公平锁和非公平锁做对比。',
-     '下面的演示把这个过程放慢了，还能切换公平锁和非公平锁做对比。'),
-    ('`execute(task)` 的判断顺序（下方会画流程图）：', '`execute(task)` 的判断顺序（下面的模拟器可以亲手提交任务试试）：'),
+    ('\n\n想一步一步看这个过程，可以打开可视化实验室的 [AQS 排队](https://erha1499.github.io/learn-juc/lab/index.html#aqs) 演示，它还能切换公平锁和非公平锁做对比。', ''),
 ]
 for a, b in REPL:
     assert a in DOC, a
@@ -228,7 +223,7 @@ RULES = [  # (动作, 匹配方式, 匹配文本, 演示名)
     ('replace_embed', 'embed', 'synchronized 锁升级', 'upgrade'),
     ('after', 'code', 'public final int getAndAddInt(Object o', 'cas'),
     ('after', 'code', 'AtomicStampedReference<Integer> ref', 'aba'),
-    ('after', 'p', '下面的演示把这个过程放慢了', 'aqs'),
+    ('after', 'list', '**先试**', 'aqs'),
     ('after', 'p', '这和 monitor 里线程从 WaitSet 回到 EntryList', 'cond'),
     ('after', 'p', '像推倒一排多米诺骨牌', 'latch'),
     ('replace_embed', 'embed', 'ThreadPoolExecutor.execute 的判断流程', 'pool'),
@@ -272,20 +267,6 @@ def apply_rules(blocks):
 # ---------- 单元 ----------
 ANSWERS = json.loads((ROOT / 'content' / 'answers.json').read_text(encoding='utf-8'))
 
-MOTTO = {
-    '一': 'Java 线程就是内核线程，创建、切换、阻塞都有成本。',
-    '二': '写进了自己的缓存，不等于别人看得见。',
-    '三': '锁记在对象头里，能不进内核就不进内核。',
-    '四': '先比较再交换，失败了就重来。',
-    '五': 'AQS 只管排队，抢锁的规则交给子类。',
-    '六': '换一种 state 的算法，就是一个新的同步器。',
-    '七': '先核心，再排队，排满了加线程，线程满了就拒绝。',
-    '八': '别干等结果，先登记结果出来后要做什么。',
-    '九': '数据挂在线程身上，ThreadLocal 只是钥匙。',
-    '十': '锁越细并发越高，加锁顺序一乱就会死锁。',
-    '十一': '没轮到就等，干完改状态并叫醒别人。',
-    '附录': '先用一句话答出框架，追问时再回到单元里展开。',
-}
 CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一']
 MISSING = []
 
@@ -387,8 +368,6 @@ def render_unit(lines, num):
             else:
                 raise SystemExit('未知小节：' + text)
             out.append('<section id="%s"%s>%s' % (sid, ' class="%s"' % mode if mode else '', h2(text)))
-            if mode == 'interview':
-                out.append('<p class="hint">先合上答案，自己用 30 秒说一遍，再展开对照。</p>')
             sec = (sid, plain(text))
             toc.append(sec)
             i += 1
@@ -420,7 +399,7 @@ def render_unit(lines, num):
             for it in b['items']:
                 quiz_n += 1
                 items.append(quiz_item('%s-q%d' % (uid, quiz_n), it['text']))
-            out.append('<div class="qz-meter"><div class="qz-track"><i></i></div><span class="qz-count"></span></div>'
+            out.append('<div class="qz-meter"><div class="qz-track"><i></i></div></div>'
                        '<ol class="quizlist">%s</ol>' % ''.join(items))
             i += 1
             continue
@@ -436,10 +415,10 @@ def render_unit(lines, num):
 
 
 def render_home(lines):
-    """导读。“单元顺序”表和首页的单元索引重复，网页版不渲染这张表，只取出“依赖前置”一列放到索引上。"""
+    """导读。“单元顺序”表和首页的单元索引重复，网页版不渲染这张表。"""
     blocks = parse(lines[1:])
     first = re.sub(r'^## (导读：)?', '', lines[0])
-    out, toc, pre = [], [('home-1', first)], {}
+    out, toc = [], [('home-1', first)]
     out.append('<section id="home-1"><h2>%s</h2>' % inline(first))
     skip = False
     for b in blocks:
@@ -449,16 +428,10 @@ def render_home(lines):
                 sid = 'home-%d' % (len(toc) + 1)
                 toc.append((sid, plain(b['text'])))
                 out.append('</section><section id="%s">%s' % (sid, h2(b['text'])))
-        elif skip:
-            if b['t'] == 'table':
-                for r in b['rows'][1:]:
-                    cn = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', r[0]).split()[0]
-                    pre[cn] = '' if r[-1] == '无' else r[-1]
-        else:
+        elif not skip:
             out.append(render_block(b))
     out.append('</section>')
-    assert set(pre) == set(CN), '导读的“单元顺序”表和单元对不上：%s' % sorted(pre)
-    return '\n'.join(out), toc, pre
+    return '\n'.join(out), toc
 
 
 # ---------- 正文里的“N.M 节”“见 N.M”变成站内链接 ----------
@@ -527,7 +500,7 @@ CSS = read('style.css') + read('demo.css')
 ICONS = read('icons.svg')
 
 # ---------- 手册 ----------
-home, home_toc, PRE = render_home(section('## 导读', '## 单元一'))
+home, home_toc = render_home(section('## 导读', '## 单元一'))
 starts = [i for i, l in enumerate(LINES) if re.match(r'^## (单元\S+|附录) ', l)]
 units = []
 for k, s in enumerate(starts):
@@ -544,21 +517,12 @@ need = {r[3] for r in RULES}
 if used != need:
     raise SystemExit('有演示没插进去：%s' % (need - used))
 
-LEAD = '在文字讲不清“同一时刻”的地方，嵌入了可以一步步执行的演示：高亮的代码行是这一步正在执行的代码，旁边是这一刻对象头、缓存和等待队列里发生的变化。'
-
-
-def pre_no(cn):
-    p = PRE.get(cn, '')
-    return '、'.join(str(CN.index(x) + 1) for x in p.split('、')) if p else ''
-
-
 index_rows = ''.join(
-    '<li><a href="#%s"><span class="n">%s</span><span class="t"><b>%s</b><span>%s</span></span><span class="meta">%s<span class="um" data-u="%s"></span></span></a></li>' % (
-        u['id'], u['no'], html.escape(u['title']), MOTTO[u['cn']],
-        '<span>前置 %s</span>' % pre_no(u['cn']) if pre_no(u['cn']) else '', u['id'])
+    '<li><a href="#%s"><span class="n">%s</span><span class="t"><b>%s</b></span><span class="meta"><span class="um" data-u="%s"></span></span></a></li>' % (
+        u['id'], u['no'], html.escape(u['title']), u['id'])
     for u in units)
-views = ['<article class="view home" id="home" data-label="导读"><header class="home-head"><h1>JUC 交互学习手册</h1><p class="lead">%s</p></header>'
-         '<ol class="units">%s</ol>%s</article>' % (LEAD, index_rows, home)]
+views = ['<article class="view home" id="home" data-label="导读"><header class="home-head"><h1>JUC 交互学习手册</h1></header>'
+         '<ol class="units">%s</ol>%s</article>' % (index_rows, home)]
 for k, u in enumerate(units):
     prev = ('#home', '', '导读') if k == 0 else ('#' + units[k - 1]['id'], units[k - 1]['no'], units[k - 1]['title'])
     nxt = ('#' + units[k + 1]['id'], units[k + 1]['no'], units[k + 1]['title']) if k + 1 < len(units) else None
@@ -581,34 +545,31 @@ out.write_text(page(
 
 # ---------- 实验室：同一套演示，按在手册里出现的顺序，一个演示一页 ----------
 META = {}
-for m in re.finditer(r"^  (\w+): \{title: '([^']*)', intro: '([^']*)'", read('demos.js'), re.M):
-    META[m.group(1)] = (m.group(2), m.group(3))
+for m in re.finditer(r"^  (\w+): \{title: '([^']*)'", read('demos.js'), re.M):
+    META[m.group(1)] = m.group(2)
 assert set(META) == need, '注册表和插入规则对不上：%s' % (set(META) ^ need)
 
 order = [(u, lab, sec) for u in units for lab, sec in u['demos']]
 lab_views, lab_nav, groups = [], ['<a class="u" href="#home" data-view="home">全部演示</a>'], []
 for k, (u, lab, sec) in enumerate(order):
-    title, intro = META[lab]
+    title = META[lab]
     if not groups or groups[-1][0] is not u:
         groups.append((u, []))
         lab_nav.append('<div class="group">%s %s</div>' % (u['no'], html.escape(u['title'])))
     groups[-1][1].append((lab, title, sec))
     lab_nav.append('<a class="u" href="#%s" data-view="%s">%s</a>' % (lab, lab, html.escape(title)))
-    prev = ('#' + order[k - 1][1], '', META[order[k - 1][1]][0]) if k else ('#home', '', '全部演示')
-    nxt = ('#' + order[k + 1][1], '', META[order[k + 1][1]][0]) if k + 1 < len(order) else None
+    prev = ('#' + order[k - 1][1], '', META[order[k - 1][1]]) if k else ('#home', '', '全部演示')
+    nxt = ('#' + order[k + 1][1], '', META[order[k + 1][1]]) if k + 1 < len(order) else None
     where = '<p class="u-sub"><a href="../index.html#%s">%s%s</a></p>' % (sec[0], html.escape(sec[1]), icon('out'))
-    lab_views.append('<article class="view" id="%s" data-label="%s"><header class="u-head"><h1>%s</h1>%s</header><p class="core">%s</p>'
+    lab_views.append('<article class="view" id="%s" data-label="%s"><header class="u-head"><h1>%s</h1>%s</header>'
                      '<div class="lab-mount" data-lab="%s"></div>%s</article>' % (
-                         lab, html.escape(title), title, where, intro, lab, pager(prev, nxt)))
+                         lab, html.escape(title), title, where, lab, pager(prev, nxt)))
 lab_index = ''.join('<h2><span class="no">%s</span>%s</h2><ul class="demo-list">%s</ul>' % (
     u['no'], html.escape(u['title']), ''.join(
         '<li><a href="#%s"><span class="t">%s</span><span class="s">%s</span></a></li>' % (lab, html.escape(t), split_no(sec[1])[0])
         for lab, t, sec in items)) for u, items in groups)
-lab_home = ('<article class="view home" id="home" data-label="全部演示"><header class="home-head"><h1>可视化实验室</h1>'
-            '<p class="lead">手册里的 %d 个演示，一个占一页。高亮的代码行是这一步正在执行的代码，旁边是这一刻内存、对象头和等待队列里的变化。</p></header>'
-            '<div class="lab-units">%s</div><div class="notes"><p>对象头的十六进制值、jstack 输出都来自手册里的演示程序在 JDK 17（64 位 HotSpot）上的实测结果；'
-            'AQS 与 ReentrantLock 的源码按 JDK 8 删减。</p><p>CPU 缓存演示画的是通用模型：x86 的硬件内存模型更强，读端屏障几乎没有开销，'
-            '但 JIT 层面的限制在所有平台上都一样。</p></div></article>' % (len(order), lab_index))
+lab_home = ('<article class="view home" id="home" data-label="全部演示"><header class="home-head"><h1>可视化实验室</h1></header>'
+            '<div class="lab-units">%s</div></article>' % lab_index)
 
 out = ROOT / 'docs' / 'lab' / 'index.html'
 out.parent.mkdir(parents=True, exist_ok=True)

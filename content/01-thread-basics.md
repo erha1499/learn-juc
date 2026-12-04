@@ -66,7 +66,7 @@ executor.submit(() -> 1 + 1);
 
 ## 1.5 六种状态
 
-`Thread.State` 枚举定义了 6 种状态（下方还会画一张状态转换图）：
+`Thread.State` 枚举定义了 6 种状态：
 
 - **NEW**：new 了还没 start。
 - **RUNNABLE**：包含 OS 层面的“就绪”和“运行中”。Java 不区分两者，因为时间片只有几十毫秒，区分没意义。在做阻塞 IO 的线程，Java 里也是 RUNNABLE。

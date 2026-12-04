@@ -182,7 +182,7 @@ function quizMeter(sec) {
   const all = $$('.qz', sec), ok = all.filter(x => x.classList.contains('done')).length, m = $('.qz-meter', sec);
   if (!m) return;
   $('i', m).style.width = (all.length ? 100 * ok / all.length : 0) + '%';
-  $('.qz-count', m).textContent = ok + ' / ' + all.length;
+  m.title = ok + ' / ' + all.length;
   m.classList.toggle('full', !!all.length && ok === all.length);
 }
 function unitMarks() {

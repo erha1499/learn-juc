@@ -152,7 +152,6 @@ article a:hover{color:var(--acc-fg);text-decoration-color:var(--acc)}
 code{font:.84em var(--mono);background:var(--active);padding:.14em .38em;border-radius:5px;overflow-wrap:anywhere}
 blockquote{margin:28px 0;padding:2px 0 2px 22px;border-left:2px solid var(--acc);color:var(--fg2)}
 blockquote p{margin:0}
-.hint{font-size:15px;color:var(--mut)}
 
 /* 单元开头：大号编号、标题、副标题；第一段是本单元的核心，字大一号 */
 .u-head{margin:0 0 36px}
@@ -270,7 +269,6 @@ html:not(.js) .pager{display:none}
 /* ---------- 首页：书名、一段话，然后是单元索引（一组细线隔开的行，不用卡片墙） ---------- */
 .home-head{margin-bottom:8px}
 .home-head h1{font-size:44px;line-height:1.2;letter-spacing:-.02em}
-.lead{margin:18px 0 0;font-size:19px;line-height:1.75;color:var(--fg2);max-width:var(--measure)}
 .units{list-style:none;margin:48px 0 24px;padding:0;border-top:1px solid var(--line);max-width:none}
 .units li{margin:0;padding:0;max-width:none}
 .units a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:baseline;gap:2px 16px;padding:16px 12px 16px 4px;
@@ -280,7 +278,6 @@ html:not(.js) .pager{display:none}
 .units .n{font:400 24px/1 var(--serif);color:var(--acc);text-align:right;font-variant-numeric:lining-nums}
 .units .t{display:grid;gap:2px;min-width:0}
 .units .t b{font-weight:500;font-size:16.5px}
-.units .t span{font-size:14.5px;line-height:1.6;color:var(--mut)}
 .units .meta{display:flex;align-items:baseline;gap:14px;font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
 .um:empty{display:none}
 .um{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:var(--active);color:var(--fg2)}
@@ -299,8 +296,6 @@ article.home h2{margin-top:72px}
 .demo-list a:hover{background:var(--hover);color:var(--fg)}
 .demo-list .t{flex:1;min-width:0;font-size:16px}
 .demo-list .s{flex:none;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-.notes{margin-top:72px;padding-top:20px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.75;color:var(--mut)}
-.notes p{margin:6px 0}
 
 /* ---------- 中等宽度：侧栏窄一点 ---------- */
 @media (max-width:1100px){
@@ -328,7 +323,6 @@ article.home h2{margin-top:72px}
   main{padding:32px max(16px,env(safe-area-inset-right,0px)) 96px max(16px,env(safe-area-inset-left,0px))}
   h1{font-size:28px}
   .home-head h1{font-size:32px}
-  .lead{font-size:17px}
   .u-no{font-size:48px;margin-bottom:10px}
   .u-sub{margin-top:8px;font-size:17px}
   h2{font-size:21px;margin:56px 0 12px}

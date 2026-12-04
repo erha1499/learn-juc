@@ -35,7 +35,7 @@ public ThreadPoolExecutor(int corePoolSize,
 
 ## 7.3 提交一个任务时发生了什么
 
-`execute(task)` 的判断顺序（下方会画流程图）：
+`execute(task)` 的判断顺序：
 
 1. 当前线程数 < corePoolSize → **创建核心线程**执行它（即使有核心线程空闲，也会新建）。
 2. 否则，尝试**放入队列**。

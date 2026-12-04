@@ -73,13 +73,13 @@ function scrollHl(col) {
 
 /* Monitor 的三个区域、线程状态表：好几个演示共用 */
 function zones(mon) {
-  const z = (cls, k, list, sub) => '<div class="zone ' + cls + '"><div class="zk">' + k + '</div><div class="toks">' + (list.length ? list.map(t => th(t, 'tok-' + t)).join('') : '<span class="none">空</span>') + '</div><div class="zs">' + sub + '</div></div>';
-  return '<div class="zones">' + z('z-owner', 'Owner', mon.owner ? [mon.owner] : [], '持有锁的线程') + z('z-entry', 'EntryList', mon.entry, '等锁 · BLOCKED') + z('z-wait', 'WaitSet', mon.wait, '调用了 wait · WAITING') + '</div>';
+  const z = (cls, k, list) => '<div class="zone ' + cls + '"><div class="zk">' + k + '</div><div class="toks">' + list.map(t => th(t, 'tok-' + t)).join('') + '</div></div>';
+  return '<div class="zones">' + z('z-owner', 'Owner', mon.owner ? [mon.owner] : []) + z('z-entry', 'EntryList', mon.entry) + z('z-wait', 'WaitSet', mon.wait) + '</div>';
 }
 function thrTable(names, tmap, st) {
-  return '<div class="tbl-wrap"><table class="thr"><thead><tr><th>线程</th><th>状态</th><th>jstack 里能看到</th></tr></thead><tbody>' + names.map(t => {
+  return '<div class="tbl-wrap"><table class="thr"><thead><tr><th>线程</th><th>状态</th><th>jstack</th></tr></thead><tbody>' + names.map(t => {
     const x = tmap[t];
-    return '<tr class="' + chg(st, 'th' + t).trim() + '"><td>' + th(t) + '</td><td>' + pill(x.st) + (x.note ? '<div class="tn">' + x.note + '</div>' : '') + '</td><td><code class="js">' + esc(x.js || '—') + '</code></td></tr>';
+    return '<tr class="' + chg(st, 'th' + t).trim() + '"><td>' + th(t) + '</td><td>' + pill(x.st) + '</td><td><code class="js">' + esc(x.js || '—') + '</code></td></tr>';
   }).join('') + '</tbody></table></div>';
 }
 const TS = (st, js, note) => ({st, js: js || '', note: note || ''});
@@ -87,7 +87,7 @@ const TS = (st, js, note) => ({st, js: js || '', note: note || ''});
 /* ===================== 控件 ===================== */
 function labTop(cfg) {
   if (cfg.bare) return '';
-  return '<div class="lab-top"><h3 class="lab-title">' + cfg.title + '</h3>' + (cfg.intro ? '<p class="lab-intro">' + cfg.intro + '</p>' : '') + '</div>';
+  return '<div class="lab-top"><h3 class="lab-title">' + cfg.title + '</h3></div>';
 }
 function iconBtn(cls, id, label) {
   return '<button type="button" class="btn icon ghost ' + cls + '" title="' + label + '" aria-label="' + label + '">' + icon(id) + '</button>';
@@ -151,11 +151,11 @@ function stepLab(root, cfg) {
       iconBtn('b-prev', 'prev', '上一步（←）') +
       '<button type="button" class="btn icon ghost b-play"></button>' +
       '<button type="button" class="btn primary b-next" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div></div>' +
-    '<div class="prog"><ol class="dots"></ol><span class="step-n"></span></div>' +
+    '<div class="prog"><ol class="dots"></ol></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
     '<div class="bench' + (cfg.stack ? ' stack' : '') + '">' + (cfg.code ? '<div class="code-col"></div>' : '') + '<div class="stage"></div></div>';
   const q = s => $(s, root);
-  const codeCol = q('.code-col'), stage = q('.stage'), K = q('.step-n'), T = q('.narr-t'), P = q('.narr-p'), dots = q('.dots'), narr = q('.narr');
+  const codeCol = q('.code-col'), stage = q('.stage'), T = q('.narr-t'), P = q('.narr-p'), dots = q('.dots'), narr = q('.narr');
   const bPrev = q('.b-prev'), bNext = q('.b-next'), bPlay = q('.b-play');
   const S = {v: cfg.variants ? cfg.variants[0].key : null, i: 0, timer: null, shown: -1};
   let steps = cfg.steps(S.v);
@@ -163,7 +163,6 @@ function stepLab(root, cfg) {
     const st = steps[S.i];
     if (codeCol) { codeCol.innerHTML = cfg.code(S.v).map(p => codePanel(p, st.hl)).join(''); scrollHl(codeCol); }
     flip(stage, () => { stage.innerHTML = cfg.stage(st.s, st, S.v); });
-    K.textContent = (S.i + 1) + ' / ' + steps.length;
     if (S.shown !== S.v + ':' + S.i) { S.shown = S.v + ':' + S.i; say(narr); }
     T.textContent = st.t;
     P.innerHTML = st.d;
