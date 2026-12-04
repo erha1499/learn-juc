@@ -27,7 +27,7 @@
 | [七 线程池](07-thread-pool.md) | 7 个参数 + 一张执行流程图 | 一、六 |
 | [八 CompletableFuture](08-completable-future.md) | Future 的缺点与异步编排 | 七 |
 | [九 ThreadLocal](09-threadlocal.md) | Thread 里挂一张 Map，弱引用与泄漏 | 一 |
-| [十 并发容器与死锁](10-concurrent-containers.md) | CHM、COW、阻塞队列，死锁四条件 | 四、六 |
+| [十 并发容器与死锁](10-concurrent-containers.md) | HashMap 并发写会坏在哪，CHM、COW、阻塞队列，死锁四条件 | 四、六 |
 | [十一 手写题](11-hands-on.md) | 用 synchronized / Lock / Semaphore 做线程协作 | 三、六 |
 
 ### 怎么用这份文档

@@ -33,6 +33,13 @@ java MarkWordDemo
 | `CyclicBarrierDemo.java` | 6.3 | 3 个线程分两轮，每轮到齐后一起继续 |
 | `ReadWriteDemo.java` | 6.4 | 5 个线程同时读：互斥锁要排队，读锁可以一起读 |
 
+## 并发容器（单元十）
+
+| 文件 | 对应章节 | 看什么 |
+| --- | --- | --- |
+| `HashMapRace.java` | 10.1 | 4 个线程同时 put 不同的 key：每轮都丢数据、`size()` 对不上，偶尔有线程卡在红黑树里空转 |
+| `ArrayListRace.java` | 10.3 | 4 个线程同时 add：丢元素、出现 null，坏掉之后每次 add 都越界 |
+
 ## 补充实验（正文没有展开）
 
 | 文件 | 相关章节 | 看什么 |
