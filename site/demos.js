@@ -146,7 +146,7 @@ function ntSteps(v) {
     {t: 'B 抢到锁：这次轮到它了', d: 'state = 1 正好等于 B 的 myTurn，跳出 while。', hl: [{p: X, i: 1, t: 'B'}, {p: X, i: 4, t: 'B'}],
       s: {state: 1, out: 'A', mon: {owner: 'B', entry: [], wait: ['C']}}},
     {t: 'B 打印 B，再 notifyAll', d: 'state 变成 2，C 被挪回 EntryList，接下来就轮到它。程序会一直这样转下去。', hl: [{p: X, i: 5, t: 'B'}, {p: X, i: 6, t: 'B'}], chg: ['state', 'out'],
-      s: {state: 2, out: 'A B', mon: {owner: 'B', entry: ['C'], wait: []}, v: ['ok', '不会卡死。代价是每次都把所有人叫醒，没轮到的线程白醒一次又睡回去。想只叫醒下一个线程，要用 ReentrantLock 的多个 Condition（5.6 节、11.1 节写法二）。']}}
+      s: {state: 2, out: 'A B', mon: {owner: 'B', entry: ['C'], wait: []}, v: ['ok', '不会卡死。代价是每次都把所有人叫醒，没轮到的线程白醒一次又睡回去。想只叫醒下一个线程，要用 ReentrantLock 的多个 Condition（5.6 节、11.1 节的 Condition 写法）。']}}
   ]);
 }
 
@@ -348,7 +348,7 @@ function hbStage(s) {
     (has('23') ? '<path class="hb-e ok" d="M280 156 H358" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="284" y="148">volatile 规则</text>' : '') +
     (has('x23') ? '<path class="hb-e no" d="M280 156 H358"/><text class="hb-l no" x="290" y="148">没有规则</text><text class="hb-l no" x="312" y="178" font-size="16">✕</text>' : '') +
     (has('34') ? '<path class="hb-e ok" d="M480 182 V228" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="490" y="210">程序顺序规则</text>' : '') +
-    (has('14') ? '<path class="hb-e der" d="M280 44 H630 V256 H602" marker-end="url(#hb-der)"/><text class="hb-l der" x="420" y="36">传递性：① hb ④</text>' : '') +
+    (has('14') ? '<path class="hb-e der" d="M280 44 H630 V256 H602" marker-end="url(#hb-der)"/><text class="hb-l der" x="330" y="36">传递性：① happens-before ④</text>' : '') +
     '</svg>' + (s.v ? '<div class="verdict ' + s.v[0] + '" style="margin-top:8px">' + s.v[1] + '</div>' : '');
 }
 const HB_CODE = v => [
@@ -358,16 +358,16 @@ const HB_CODE = v => [
 ];
 function hbSteps(v) {
   if (v === 'vol') return [
-    {t: '① hb ②：程序顺序规则', d: '同一个线程里，前面的操作 happens-before 后面的操作。', hl: [{p: 'A', i: 0, t: 'A'}, {p: 'A', i: 1, t: 'A'}], s: {vol: true, on: ['1', '2'], edges: ['12']}},
-    {t: '② hb ③：volatile 规则', d: '对 volatile 变量的写，happens-before 之后对它的读。B 在 ③ 读到了 true，说明 ③ 发生在 ② 之后。', hl: [{p: 'A', i: 1, t: 'A'}, {p: 'B', i: 0, t: 'B'}], s: {vol: true, on: ['2', '3'], edges: ['12', '23']}},
-    {t: '③ hb ④：程序顺序规则', d: '在线程 B 里，③ 在 ④ 前面。', hl: [{p: 'B', i: 0, t: 'B'}, {p: 'B', i: 1, t: 'B'}], s: {vol: true, on: ['3', '4'], edges: ['12', '23', '34']}},
-    {t: '传递性：① hb ④，所以 ④ 一定打印 42', d: 'A hb B、B hb C，就有 A hb C。把三条边连起来，① 的写入对 ④ 一定可见。这就是 volatile 的“顺风车”：data 本身不是 volatile，也被 ready 带着保证了可见性。', hl: [{p: 'A', i: 0, t: 'A'}, {p: 'B', i: 1, t: 'B'}], s: {vol: true, on: ['1', '4'], edges: ['12', '23', '34', '14'], res: '一定打印 42', v: ['ok', '结论成立：只要 ③ 读到了 true，④ 就一定看到 42。']}}
+    {t: '① happens-before ②：程序顺序规则', d: '同一个线程里，前面的操作 happens-before 后面的操作。', hl: [{p: 'A', i: 0, t: 'A'}, {p: 'A', i: 1, t: 'A'}], s: {vol: true, on: ['1', '2'], edges: ['12']}},
+    {t: '② happens-before ③：volatile 规则', d: '对 volatile 变量的写，happens-before 之后对它的读。B 在 ③ 读到了 true，说明 ③ 发生在 ② 之后。', hl: [{p: 'A', i: 1, t: 'A'}, {p: 'B', i: 0, t: 'B'}], s: {vol: true, on: ['2', '3'], edges: ['12', '23']}},
+    {t: '③ happens-before ④：程序顺序规则', d: '在线程 B 里，③ 在 ④ 前面。', hl: [{p: 'B', i: 0, t: 'B'}, {p: 'B', i: 1, t: 'B'}], s: {vol: true, on: ['3', '4'], edges: ['12', '23', '34']}},
+    {t: '传递性：① happens-before ④，所以 ④ 一定打印 42', d: 'A happens-before B、B happens-before C，就有 A happens-before C。把三条边连起来，① 的写入对 ④ 一定可见。这就是 volatile 的“顺风车”：data 本身不是 volatile，也被 ready 带着保证了可见性。', hl: [{p: 'A', i: 0, t: 'A'}, {p: 'B', i: 1, t: 'B'}], s: {vol: true, on: ['1', '4'], edges: ['12', '23', '34', '14'], res: '一定打印 42', v: ['ok', '结论成立：只要 ③ 读到了 true，④ 就一定看到 42。']}}
   ];
   return [
-    {t: '① hb ②：程序顺序规则仍然成立', d: '同一个线程里，前面的操作 happens-before 后面的操作。但这条规则只对线程 A 自己有意义：别的线程看到的顺序，可以和它不一样。', hl: [{p: 'A', i: 0, t: 'A'}, {p: 'A', i: 1, t: 'A'}], s: {vol: false, on: ['1', '2'], edges: ['12']}},
+    {t: '① happens-before ②：程序顺序规则仍然成立', d: '同一个线程里，前面的操作 happens-before 后面的操作。但这条规则只对线程 A 自己有意义：别的线程看到的顺序，可以和它不一样。', hl: [{p: 'A', i: 0, t: 'A'}, {p: 'A', i: 1, t: 'A'}], s: {vol: false, on: ['1', '2'], edges: ['12']}},
     {t: '② 和 ③ 之间没有任何规则', d: 'ready 是普通变量，没有任何一条 happens-before 规则把“A 写 ready”和“B 读 ready”连起来。B 读到 true，只说明碰巧看到了这次写，不代表能看到它之前的写。', hl: [{p: 'D', i: 1, t: 'B'}], s: {vol: false, on: ['2', '3'], edges: ['12', 'x23']}},
-    {t: '③ hb ④ 也救不回来', d: '线程 B 里 ③ 在 ④ 前面，但链条在 ② 和 ③ 之间断了。', hl: [{p: 'B', i: 0, t: 'B'}, {p: 'B', i: 1, t: 'B'}], s: {vol: false, on: ['3', '4'], edges: ['12', 'x23', '34']}},
-    {t: '推不出 ① hb ④：④ 可能打印 0', d: '① 和 ② 没有依赖，可能被重排成先写 ready、后写 data；或者 data 的写入还停在 A 所在核的写缓冲里。两种情况下，B 都可能读到 ready = true、data = 0。', hl: [{p: 'B', i: 1, t: 'B'}], s: {vol: false, on: ['4'], edges: ['12', 'x23', '34'], res: '可能打印 0', v: ['bad', '结论不成立：没有 volatile，就没有 ②→③ 这条边，① 对 ④ 不保证可见。']}}
+    {t: '③ happens-before ④ 也救不回来', d: '线程 B 里 ③ 在 ④ 前面，但链条在 ② 和 ③ 之间断了。', hl: [{p: 'B', i: 0, t: 'B'}, {p: 'B', i: 1, t: 'B'}], s: {vol: false, on: ['3', '4'], edges: ['12', 'x23', '34']}},
+    {t: '推不出 ① happens-before ④：④ 可能打印 0', d: '① 和 ② 没有依赖，可能被重排成先写 ready、后写 data；或者 data 的写入还停在 A 所在核的写缓冲里。两种情况下，B 都可能读到 ready = true、data = 0。', hl: [{p: 'B', i: 1, t: 'B'}], s: {vol: false, on: ['4'], edges: ['12', 'x23', '34'], res: '可能打印 0', v: ['bad', '结论不成立：没有 volatile，就没有 ②→③ 这条边，① 对 ④ 不保证可见。']}}
   ];
 }
 

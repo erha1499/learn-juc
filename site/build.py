@@ -218,12 +218,12 @@ RULES = [  # (动作, 匹配方式, 匹配文本, 演示名)
     ('after', 'p', '“必须用 while”', 'notifydemo'),
     ('after', 'code', 'Thread t = new Thread(() -> {', 'interruptdemo'),
     ('after', 'p', '`count++` 为什么不是原子的', 'race'),
-    ('after', 'p', '**场景题：两个线程各对', 'min2'),
-    ('after', 'p', 'CPU 算得比内存快得多', 'visibility'),
-    ('after', 'code', '① hb ②（程序顺序）', 'hb'),
+    ('after', 'table', '| 步骤 | 线程 A | 线程 B | 内存里的 x |', 'min2'),
+    ('after', 'p', 'CPU 提供了一种叫**内存屏障**的指令', 'visibility'),
+    ('after', 'code', '// 传递性：① happens-before ④', 'hb'),
     ('after', 'p', 'synchronized 只保证锁内', 'dcl'),
     ('after', 'p', '同步代码块通常有**两个** monitorexit', 'bytecode'),
-    ('after', 'table', '| 锁状态 | 其余位存什么', 'markword'),
+    ('after', 'list', '**第 1、2 行**', 'markword'),
     ('after', 'p', '一句话串起来', 'lifecycle'),
     ('replace_embed', 'embed', 'synchronized 锁升级', 'upgrade'),
     ('after', 'code', 'public final int getAndAddInt(Object o', 'cas'),
@@ -232,7 +232,7 @@ RULES = [  # (动作, 匹配方式, 匹配文本, 演示名)
     ('after', 'p', '这和 monitor 里线程从 WaitSet 回到 EntryList', 'cond'),
     ('after', 'p', '像推倒一排多米诺骨牌', 'latch'),
     ('replace_embed', 'embed', 'ThreadPoolExecutor.execute 的判断流程', 'pool'),
-    ('after', 'code', 'CompletableFuture<Page> pageF = userF', 'cf'),
+    ('after', 'p', '`supplyAsync` 把查询提交到线程池', 'cf'),
     ('after', 'list', '外部对 ThreadLocal 的强引用没了', 'tlref'),
     ('after', 'code', 'Account first  = from.id < to.id', 'deadlock'),
     ('after', 'code', 'conds[state].signal();', 'abc'),
@@ -395,15 +395,9 @@ def render_unit(lines, num):
         if b['t'] == 'mount':
             demos.append((b['lab'], sec))
         if not sec:
-            if b['t'] == 'p' and b['text'].startswith('本单元的核心'):
+            if i == 0 and cn != '附录':     # 单元的第一段是核心句
+                assert b['t'] == 'p', (head, b)
                 out.append('<p class="core">%s</p>' % inline(b['text']))
-            elif b['t'] == 'p' and b['text'] == '**学完这个单元，你能：**':
-                goals = blocks[i + 1]
-                assert goals['t'] == 'list'
-                out.append('<div class="goals"><h4>学完这个单元，你能</h4><ul>%s</ul></div>' % ''.join(
-                    '<li>%s</li>' % inline(it['text']) for it in goals['items']))
-                i += 2
-                continue
             else:
                 out.append(render_block(b))
             i += 1

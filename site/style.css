@@ -163,11 +163,6 @@ blockquote p{margin:0}
 .u-sub a:hover{color:var(--acc-fg)}
 .u-sub svg.i{width:16px;height:16px}
 p.core{font-size:1.1em;color:var(--fg)}
-.goals{margin:28px 0 8px;padding:18px 22px 16px;background:var(--soft);border-radius:16px;max-width:var(--measure)}
-.goals h4{margin:0 0 6px;font:500 15px/1.5 var(--sans);color:var(--fg)}
-.goals ul{margin:0;padding:0;list-style:none}
-.goals li{position:relative;margin:6px 0;padding-left:26px;font-size:16px;line-height:1.7}
-.goals li::before{content:"";position:absolute;left:3px;top:.62em;width:9px;height:5px;border:solid var(--acc);border-width:0 0 1.6px 1.6px;transform:rotate(-45deg)}
 
 /* 代码块：复制按钮悬停时出现 */
 .cb{position:relative;margin:28px 0}
