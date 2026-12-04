@@ -405,12 +405,12 @@ article.home h2{margin-top:72px}
 .ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .btns{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 
-/* 按钮：主按钮是墨色的，其余是细线框；图标按钮没有框 */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line);
-  border-radius:10px;background:var(--raise);color:var(--fg2);font:500 13.5px/1 var(--sans);white-space:nowrap;cursor:pointer;
+/* 按钮：主按钮是墨色的，其余是浅底细框；图标按钮没有框 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line2);
+  border-radius:10px;background:color-mix(in srgb,var(--fg) 5%,var(--raise));color:var(--fg2);font:500 13.5px/1 var(--sans);white-space:nowrap;cursor:pointer;
   -webkit-tap-highlight-color:transparent;
   transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),transform .35s var(--ease)}
-.btn:hover:not(:disabled){border-color:var(--line2);color:var(--fg)}
+.btn:hover:not(:disabled){background:color-mix(in srgb,var(--fg) 10%,var(--raise));color:var(--fg)}
 .btn:active:not(:disabled){transform:scale(.97);transition-duration:.15s,.15s,.15s,.1s}
 .btn:disabled{opacity:.35;cursor:default}
 .btn svg.i{width:16px;height:16px}
@@ -434,7 +434,12 @@ article.home h2{margin-top:72px}
   transition:transform .42s var(--ease),width .42s var(--ease),height .42s var(--ease),opacity .2s var(--ease)}
 
 /* 步骤点：走过的浅橙，当前这一步拉长 */
-.prog{display:flex;align-items:center;gap:12px;min-height:24px}
+.vars{display:flex;min-width:0}
+.stepper{flex-wrap:nowrap}
+.stepper .prog{display:flex;flex:1;align-items:center;justify-content:center;gap:2px;min-width:0}
+.stepper .dots{justify-content:center}
+.btn.b-prev svg.i{margin-left:-5px}.btn.b-next svg.i{margin-right:-5px}
+@container lab (max-width:480px){.stepper .b-prev,.stepper .b-next{width:34px;padding:0}.stepper .b-prev span,.stepper .b-next span{display:none}.btn.b-prev svg.i,.btn.b-next svg.i{margin:0}}
 .dots{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none}
 .dots li{margin:0;padding:0}
 .dots button{display:grid;place-items:center;width:16px;height:24px;padding:0;border:0;background:none;cursor:pointer;
@@ -462,6 +467,8 @@ article.home h2{margin-top:72px}
 
 /* 代码面板 */
 .code{background:var(--well);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.code{transition:opacity .25s var(--ease)}
+.code-col.multi:has(.hl) .code:not(:has(.hl)):not(:hover){opacity:.5}
 .code-h{padding:8px 14px;border-bottom:1px solid var(--line);font:500 12.5px/1.5 var(--sans);color:var(--fg2)}
 .code-b{position:relative;max-height:360px;overflow:auto;padding:8px 0;font:12.5px/1.8 var(--mono);color:var(--fg);
   scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
@@ -565,10 +572,14 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .sm-node.cur rect{fill:var(--acc-soft);stroke:var(--acc);stroke-width:2}
 .sm-node.cur text{fill:var(--acc-fg)}
 .sm-edge{fill:none;stroke:var(--line2);stroke-width:1.5}
-.sm-edge.on{stroke:var(--acc);stroke-width:2.5}
+.sm-edge{transition:stroke .2s var(--ease),stroke-width .2s var(--ease)}
+.sm-edge.can{stroke:color-mix(in srgb,var(--acc) 55%,var(--line2));stroke-dasharray:5 4}
+.sm-edge.on,.sm-edge.peek{stroke:var(--acc);stroke-width:2.5;stroke-dasharray:none}
+.sm-node.peek rect{stroke:var(--acc);stroke-dasharray:4 3}
 .sm-arrow{fill:var(--line2)}.sm-arrow-on{fill:var(--acc)}
 .sm-lbl{fill:var(--mut);font:11px var(--sans)}
-.sm-acts{display:flex;flex-wrap:wrap;gap:8px}
+.sm-acts{display:flex;flex:1 1 0;flex-wrap:wrap;gap:8px;min-width:0}
+.sm-acts+.btn{align-self:flex-start}
 .sm-js{font-size:12px;color:var(--mut);background:none;padding:0}
 .sm-hist{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0;padding:0;list-style:none;font:12px/1.6 var(--mono);color:var(--mut)}
 .sm-hist li{margin:0}
@@ -657,26 +668,26 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .kvrow code{margin-right:6px;font-size:14px;font-weight:500}
 
 /* 线程池 */
-.params{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.params label{display:grid;gap:4px;font-size:12.5px;color:var(--mut)}
-.params label span{font:500 11.5px var(--mono)}
-.params input,.params select{width:100%;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--raise);
-  color:var(--fg);font:13.5px var(--mono);outline:none;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
-.params input:focus,.params select:focus{border-color:var(--line2);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
+.ctor{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--well);font:13px/2.1 var(--mono);color:var(--fg)}
+.ctor .in{padding-left:2em}
+.ctor .arg{white-space:nowrap}
+.ctor .ih{margin-right:4px;padding:1px 5px;border-radius:4px;background:var(--hover);font:11px/1.5 var(--sans);color:var(--mut);white-space:nowrap}
+.ctor input,.ctor select{height:26px;padding:0 6px;border:1px solid var(--line2);border-radius:7px;background:var(--raise);
+  font:500 13px var(--mono);color:var(--acc-fg);outline:none}
+.ctor input{width:3.4em;text-align:center}
+.ctor input:focus,.ctor select:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
+.clock{min-width:4.2em;margin-right:4px;font:500 13px var(--mono);color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.box-h .cnt{margin-left:8px;font:500 12.5px var(--mono);color:var(--mut);font-variant-numeric:tabular-nums}
 .flow{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .flow li{display:grid;gap:2px;margin:0;padding:8px 12px;border-radius:10px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);
   font-size:13.5px;line-height:1.55;transition:opacity .25s var(--ease),background-color .25s var(--ease),box-shadow .25s var(--ease)}
-.flow .q{font-weight:500;color:var(--fg)}
+.flow .q{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-weight:500;color:var(--fg)}
 .flow .a{font-size:12.5px;color:var(--mut)}
-.flow .v{font:500 12px var(--mono);color:var(--mut)}
+.flow .v{font:500 12px/1.9 var(--mono);color:var(--mut);white-space:nowrap}
 .flow li.no{opacity:.7}
 .flow li.yes{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .flow li.yes .v,.flow li.yes .a{color:var(--acc-fg)}
 .flow li.skip{opacity:.4}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-@container lab (max-width:460px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.stat{padding:8px 12px;border-radius:12px;background:var(--well)}
-.stat b{display:block;font:500 19px/1.4 var(--mono);color:var(--fg);font-variant-numeric:tabular-nums}
 .workers{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 .wk{display:grid;gap:6px;padding:8px 10px;border-radius:10px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
 .wk-h{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -2305,14 +2316,12 @@ const stopAll = () => STOPPERS.forEach(f => f());
 
 /* ===================== 逐步演示 ===================== */
 function stepLab(root, cfg) {
-  const seg = cfg.variants ? segHtml(cfg.variantLabel, cfg.variants.map(v => ['v', v.key, v.label])) : '<span></span>';
+  const vars = cfg.variants ? '<div class="vars">' + segHtml(cfg.variantLabel, cfg.variants.map(v => ['v', v.key, v.label])) + '</div>' : '';
   root.innerHTML = labTop(cfg) +
-    '<div class="lab-head"><div class="ctrl">' + seg + '<div class="btns">' +
-      iconBtn('b-reset', 'reset', '从头开始') +
-      iconBtn('b-prev', 'prev', '上一步（←）') +
-      '<button type="button" class="btn icon ghost b-play"></button>' +
-      '<button type="button" class="btn primary b-next" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div></div>' +
-    '<div class="prog"><ol class="dots"></ol></div>' +
+    '<div class="lab-head">' + vars + '<div class="ctrl stepper">' +
+      '<button type="button" class="btn b-prev" title="上一步（←）">' + icon('prev') + '<span>上一步</span></button>' +
+      '<div class="prog"><button type="button" class="btn icon ghost b-play"></button><ol class="dots"></ol></div>' +
+      '<button type="button" class="btn b-next" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
     '<div class="bench' + (cfg.stack ? ' stack' : '') + '">' + (cfg.code ? '<div class="code-col"></div>' : '') + '<div class="stage"></div></div>';
   const q = s => $(s, root);
@@ -2322,7 +2331,7 @@ function stepLab(root, cfg) {
   let steps = cfg.steps(S.v);
   function render() {
     const st = steps[S.i];
-    if (codeCol) { codeCol.innerHTML = cfg.code(S.v).map(p => codePanel(p, st.hl)).join(''); scrollHl(codeCol); }
+    if (codeCol) { const ps = cfg.code(S.v); codeCol.classList.toggle('multi', ps.length > 1); codeCol.innerHTML = ps.map(p => codePanel(p, st.hl)).join(''); scrollHl(codeCol); }
     flip(stage, () => { stage.innerHTML = cfg.stage(st.s, st, S.v); });
     if (S.shown !== S.v + ':' + S.i) { S.shown = S.v + ':' + S.i; say(narr); }
     T.textContent = st.t;
@@ -2348,7 +2357,6 @@ function stepLab(root, cfg) {
   bPrev.onclick = () => { stop(); go(S.i - 1); };
   bNext.onclick = () => { stop(); go(S.i + 1); };
   bPlay.onclick = play;
-  q('.b-reset').onclick = () => { stop(); go(0); };
   dots.onclick = e => { const b = e.target.closest('button'); if (b) { stop(); go(+b.dataset.i); } };
   $$('.seg button', root).forEach(b => { b.onclick = () => { stop(); S.v = b.dataset.v; steps = cfg.steps(S.v); S.i = Math.min(S.i, steps.length - 1); render(); }; });
   root._key = e => {
@@ -2416,7 +2424,7 @@ const SME = {
   RT: 'M410 78 L585 212', TR: 'M610 212 L432 78',
   WB: 'M305 244 H215', TB: 'M620 260 C620 292 140 292 140 260'
 };
-const SM_JS = {NEW: '—', RUNNABLE: 'java.lang.Thread.State: RUNNABLE', BLOCKED: 'BLOCKED (on object monitor)', TERMINATED: '—'};
+const SM_JS = {NEW: '', RUNNABLE: 'java.lang.Thread.State: RUNNABLE', BLOCKED: 'BLOCKED (on object monitor)', TERMINATED: ''};
 function smJs(st, via) {
   if (st === 'WAITING') return via === 'park' ? 'WAITING (parking)' : 'WAITING (on object monitor)';
   if (st === 'TIMED_WAITING') return via === 'sleep' ? 'TIMED_WAITING (sleeping)' : 'TIMED_WAITING (on object monitor)';
@@ -2426,14 +2434,14 @@ function smActions(st, via) {
   switch (st) {
     case 'NEW': return [['t.start()', 'RUNNABLE', null, 'NR', 'start() 让 JVM 创建一个内核线程，线程进入 RUNNABLE。RUNNABLE 同时包含操作系统里的“就绪”和“运行中”，Java 不区分这两者。']];
     case 'RUNNABLE': return [
-      ['进入 synchronized，锁被别人占着', 'BLOCKED', null, 'RB', '抢 monitor 失败，进入 EntryList。<b>BLOCKED 只在等 synchronized 的锁时出现。</b>'],
+      ['synchronized 抢不到锁', 'BLOCKED', null, 'RB', '抢 monitor 失败，进入 EntryList。<b>BLOCKED 只在等 synchronized 的锁时出现。</b>'],
       ['lock.wait()', 'WAITING', 'wait', 'RW', '释放锁，进入对象的 WaitSet，等别人 notify。'],
-      ['LockSupport.park()（比如等 ReentrantLock）', 'WAITING', 'park', 'RW', '被 park 挂起。等 ReentrantLock 的线程就是这个状态，jstack 显示 WAITING (parking)，<b>不是 BLOCKED</b>。'],
+      ['LockSupport.park()', 'WAITING', 'park', 'RW', '被 park 挂起。等 ReentrantLock 的线程就是这个状态，jstack 显示 WAITING (parking)，<b>不是 BLOCKED</b>。'],
       ['other.join()', 'WAITING', 'join', 'RW', '等另一个线程结束。join 的底层是 while (isAlive()) wait(0)，所以它也是在一个对象的 monitor 上等待。'],
       ['Thread.sleep(100)', 'TIMED_WAITING', 'sleep', 'RT', '带超时地睡眠。注意：如果手里拿着锁，sleep 不会释放它。'],
       ['lock.wait(100)', 'TIMED_WAITING', 'waitn', 'RT', '带超时的 wait：释放锁，进 WaitSet，最多等 100 毫秒。'],
       ['run() 执行完', 'TERMINATED', null, 'RX', 'run 正常结束或抛出了没被捕获的异常，线程终止。']];
-    case 'BLOCKED': return [['持锁线程释放了锁，抢到了', 'RUNNABLE', null, 'BR', '拿到 monitor，成为 Owner，回到 RUNNABLE。']];
+    case 'BLOCKED': return [['抢到锁', 'RUNNABLE', null, 'BR', '拿到 monitor，成为 Owner，回到 RUNNABLE。']];
     case 'WAITING':
       if (via === 'park') return [['别的线程 unpark(它)', 'RUNNABLE', null, 'WR', '拿到许可证，从 park 返回。'], ['被 interrupt()', 'RUNNABLE', null, 'WR', 'park 被中断时直接返回，不抛异常，也不清除中断标志。']];
       if (via === 'join') return [['被等待的线程结束了', 'RUNNABLE', null, 'WR', '线程结束时 JVM 会对它调用 notifyAll，join 随之返回。']];
@@ -2448,21 +2456,37 @@ function smActions(st, via) {
 function stateMachine(root, cfg) {
   const S = {st: 'NEW', via: null, edge: null, msg: '线程对象刚 new 出来，还没调用 start()。', hist: ['NEW']};
   root.innerHTML = labTop(cfg) +
-    '<div class="sm-wrap"></div><div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div><div class="sm-acts"></div><ol class="sm-hist" aria-label="走过的状态"></ol>';
+    '<div class="sm-wrap"></div><div class="ctrl"><div class="sm-acts"></div>' + iconBtn('sm-reset', 'reset', '重来') + '</div>' +
+    '<div class="narr" aria-live="polite"><ol class="sm-hist" aria-label="走过的状态"></ol><p class="narr-t"></p><p class="narr-p"></p></div>';
   const svgEl = () => {
-    const nodes = Object.entries(SMN).map(([k, [cx, cy, w]]) => '<g class="sm-node' + (k === S.st ? ' cur' : '') + '"><rect x="' + (cx - w / 2) + '" y="' + (cy - 24) + '" width="' + w + '" height="48" rx="10"/><text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">' + k + '</text></g>').join('');
-    const edges = Object.entries(SME).map(([k, d]) => '<path class="sm-edge' + (k === S.edge ? ' on' : '') + '" d="' + d + '" marker-end="url(#' + (k === S.edge ? 'sm-a-on' : 'sm-a') + ')"/>').join('');
+    const can = new Set(smActions(S.st, S.via).map(a => a[3]).filter(Boolean));
+    const nodes = Object.entries(SMN).map(([k, [cx, cy, w]]) => '<g class="sm-node' + (k === S.st ? ' cur' : '') + '" data-n="' + k + '"><rect x="' + (cx - w / 2) + '" y="' + (cy - 24) + '" width="' + w + '" height="48" rx="10"/><text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">' + k + '</text></g>').join('');
+    const edges = Object.entries(SME).map(([k, d]) => '<path class="sm-edge' + (k === S.edge ? ' on' : can.has(k) ? ' can' : '') + '" data-e="' + k + '" d="' + d + '" marker-end="url(#' + (k === S.edge ? 'sm-a-on' : 'sm-a') + ')"/>').join('');
     return '<svg class="sm-svg" viewBox="0 0 760 316" role="img" aria-label="线程状态转换图，当前状态 ' + S.st + '"><defs><marker id="sm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sm-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sm-a-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="sm-arrow-on" d="M0 0L10 5L0 10z"/></marker></defs>' + edges + nodes +
       '<text class="sm-lbl" x="247" y="44" text-anchor="middle">start()</text><text class="sm-lbl" x="512" y="44" text-anchor="middle">run 结束</text><text class="sm-lbl" x="260" y="236" text-anchor="middle">notify</text><text class="sm-lbl" x="380" y="306" text-anchor="middle">wait(n) 超时 / notify</text></svg>';
   };
   const render = () => {
     $('.sm-wrap', root).innerHTML = svgEl();
-    $('.narr-t', root).innerHTML = pill(S.st) + ' <code class="sm-js">' + esc(smJs(S.st, S.via)) + '</code>';
+    const js = smJs(S.st, S.via);
+    $('.narr-t', root).innerHTML = pill(S.st) + (js ? ' <code class="sm-js">' + esc(js) + '</code>' : '');
     $('.narr-p', root).innerHTML = S.msg;
     say($('.narr', root));
-    $('.sm-acts', root).innerHTML = smActions(S.st, S.via).map((a, i) => '<button type="button" class="btn' + (i === 0 ? ' primary' : '') + '" data-i="' + i + '">' + esc(a[0]) + '</button>').join('');
+    $('.sm-acts', root).innerHTML = smActions(S.st, S.via).map((a, i) => '<button type="button" class="btn" data-i="' + i + '">' + esc(a[0]) + '</button>').join('');
     $('.sm-hist', root).innerHTML = S.hist.map((h, i) => '<li' + (i === S.hist.length - 1 ? ' class="now"' : '') + '>' + esc(h) + '</li>').join('');
   };
+  const peek = (e, on) => {
+    const b = e.target.closest && e.target.closest('.sm-acts button');
+    const a = b && smActions(S.st, S.via)[+b.dataset.i];
+    if (!a) return;
+    const p = a[3] && $('.sm-edge[data-e="' + a[3] + '"]', root), n = $('.sm-node[data-n="' + a[1] + '"]', root);
+    if (p) { p.classList.toggle('peek', on); p.setAttribute('marker-end', 'url(#' + (on || p.classList.contains('on') ? 'sm-a-on' : 'sm-a') + ')'); }
+    if (n && a[1] !== S.st) n.classList.toggle('peek', on);
+  };
+  root.addEventListener('pointerover', e => peek(e, true));
+  root.addEventListener('pointerout', e => peek(e, false));
+  root.addEventListener('focusin', e => peek(e, true));
+  root.addEventListener('focusout', e => peek(e, false));
+  $('.sm-reset', root).onclick = () => { S.st = 'NEW'; S.via = null; S.edge = null; S.msg = '线程对象刚 new 出来，还没调用 start()。'; S.hist = ['NEW']; render(); };
   root.addEventListener('click', e => {
     const b = e.target.closest('.sm-acts button');
     if (!b) return;
@@ -2577,7 +2601,7 @@ const RACE_SRC = {
 function raceLab(root, cfg) {
   root.innerHTML = labTop(cfg) +
     '<div class="lab-head"><div class="ctrl">' + segHtml('代码版本', [['v', 'plain', '普通 count++'], ['v', 'sync', '加 synchronized']]) +
-    '<div class="btns">' + iconBtn('r-reset', 'reset', '重来') + '<button type="button" class="btn r-serial">先后执行</button><button type="button" class="btn primary r-lost">交错执行</button></div></div>' +
+    '<div class="btns"><button type="button" class="btn r-serial">' + icon('play') + '<span>先后执行</span></button><button type="button" class="btn r-lost">' + icon('play') + '<span>交错执行</span></button>' + iconBtn('r-reset', 'reset', '重来') + '</div></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
     '<div class="bench"><div class="code-col"><div class="r-src"></div><div class="box"><div class="box-h">执行记录</div><ol class="log r-log"></ol></div></div><div class="stage"></div></div>';
   const stage = $('.stage', root), src = $('.r-src', root), logEl = $('.r-log', root), T = $('.narr-t', root), P = $('.narr-p', root);
@@ -2618,12 +2642,13 @@ function raceLab(root, cfg) {
   function tcol(t) {
     const me = R.th[t], prog = PROG[R.mode], done = me.pc >= prog.length;
     const st = done ? 'TERMINATED' : me.blocked ? 'BLOCKED' : 'RUNNABLE';
-    return '<div class="box stack-v"><div class="lane-h">' + th(t) + pill(st) + '<button type="button" class="btn sm' + (done || me.blocked ? '' : ' primary') + ' r-run" data-t="' + t + '" style="margin-left:auto"' + (done ? ' disabled' : '') + '>' + (done ? '已执行完' : me.blocked ? '等锁中' : '执行下一条') + '</button></div>' +
+    return '<div class="box stack-v"><div class="lane-h">' + th(t) + pill(st) + '<button type="button" class="btn sm' + (done || me.blocked ? '' : ' primary') + ' r-run" data-t="' + t + '" style="margin-left:auto"' + (done || auto ? ' disabled' : '') + '>' + (done ? '已执行完' : me.blocked ? '等锁中' : '执行下一条') + '</button></div>' +
       '<ol class="bc">' + prog.map((ins, i) => '<li class="' + (i < me.pc ? 'done' : '') + (i === me.pc ? ' cur' : '') + '"><span class="pc">' + (i === me.pc ? '▶' : '') + '</span><code>' + ins.op + '</code><span class="hint2">' + ins.h + '</span></li>').join('') + '</ol>' +
       '<div class="opstack"><span class="rk">操作数栈</span><code>' + (me.stack === null ? '[ ]' : '[ ' + me.stack + ' ]') + '</code></div></div>';
   }
   function render() {
     pressSeg(root, b => b.dataset.v === R.mode);
+    $('.r-serial', root).disabled = $('.r-lost', root).disabled = !!auto;
     src.innerHTML = codePanel(RACE_SRC[R.mode], [{p: 'J', f: 'count++', t: 'T1'}]).replace('>T1<', '>T1 · T2<');
     if (T.textContent !== R.lastT) say(T.parentNode);
     T.textContent = R.lastT; P.textContent = R.lastD;
@@ -2639,7 +2664,7 @@ function raceLab(root, cfg) {
   }
   stage.addEventListener('click', e => { const b = e.target.closest('.r-run'); if (b && !auto) step(b.dataset.t); });
   $$('.seg button', root).forEach(b => { b.onclick = () => reset(b.dataset.v); });
-  const runSeq = seq => { reset(R.mode); let i = 0; auto = setInterval(() => { if (i >= seq.length) { stopAuto(); render(); return; } step(seq[i++]); }, RM ? 400 : 1300); };
+  const runSeq = seq => { reset(R.mode); let i = 0; auto = setInterval(() => { step(seq[i++]); if (i >= seq.length) { stopAuto(); render(); } }, RM ? 400 : 1300); };
   $('.r-lost', root).onclick = () => runSeq(R.mode === 'plain' ? ['T1', 'T2', 'T1', 'T2', 'T1', 'T2'] : ['T1', 'T2', 'T1', 'T1', 'T1', 'T1', 'T2', 'T2', 'T2', 'T2', 'T2']);
   $('.r-serial', root).onclick = () => runSeq(R.mode === 'plain' ? ['T1', 'T1', 'T1', 'T2', 'T2', 'T2'] : ['T1', 'T1', 'T1', 'T1', 'T1', 'T2', 'T2', 'T2', 'T2', 'T2']);
   $('.r-reset', root).onclick = () => reset(R.mode);
@@ -2672,9 +2697,9 @@ const MESI_L = {M: 'M 已修改：只有这个核有最新值，和内存不一�
 const C = (sb, st, v, iq) => ({sb, cache: {st, v}, iq});
 function visStage(s, st) {
   const core = (n, c, thr) => '<div class="core-c"><div class="core-h">核 ' + n + ' ' + th(thr) + '</div>' +
-    '<div class="rowv"><span class="rk">写缓冲 Store Buffer</span><div class="slots' + chg(st, 'sb' + n) + '">' + (c.sb.length ? c.sb.map(x => '<span class="chip">' + esc(x) + '</span>').join('') : '') + '</div></div>' +
+    '<div class="rowv"><span class="rk" title="Store Buffer">写缓冲</span><div class="slots' + chg(st, 'sb' + n) + '">' + (c.sb.length ? c.sb.map(x => '<span class="chip">' + esc(x) + '</span>').join('') : '') + '</div></div>' +
     '<div class="rowv"><span class="rk">L1 缓存行</span><div class="cline' + chg(st, 'cache' + n) + '"><span class="mesi m-' + c.cache.st + '" title="' + MESI_L[c.cache.st] + '">' + c.cache.st + '</span><code>stop = ' + c.cache.v + '</code></div></div>' +
-    '<div class="rowv"><span class="rk">失效队列 Invalidate Queue</span><div class="slots' + chg(st, 'iq' + n) + '">' + (c.iq.length ? c.iq.map(x => '<span class="chip warn">' + esc(x) + '</span>').join('') : '') + '</div></div></div>';
+    '<div class="rowv"><span class="rk" title="Invalidate Queue">失效队列</span><div class="slots' + chg(st, 'iq' + n) + '">' + (c.iq.length ? c.iq.map(x => '<span class="chip warn">' + esc(x) + '</span>').join('') : '') + '</div></div></div>';
   return '<div class="stack-v"><div class="grid2">' + core(0, s.c0, 'A') + core(1, s.c1, 'B') + '</div>' +
     '<div class="bus">' + (s.msg && s.msg.length ? s.msg.map(m => '<div class="msg">' + esc(m) + '</div>').join('') : '') + '</div>' +
     '<div class="memrow' + chg(st, 'mem') + '"><span class="rk">主内存</span><code>stop = ' + s.mem + '</code></div>' +
@@ -3268,17 +3293,20 @@ function latchSteps(v) {
 
 /* ===================== 7.3 线程池模拟器 ===================== */
 function poolLab(root, cfg) {
+  const ih = s => '<span class="ih">' + s + '</span>';
+  const num = (c, v, lo, hi, lbl) => '<input class="' + c + '" type="number" min="' + lo + '" max="' + hi + '" value="' + v + '" aria-label="' + (lbl || c.slice(2)) + '">';
   root.innerHTML = labTop(cfg) +
-    '<div class="lab-head"><div class="ctrl"><div class="btns"><button type="button" class="btn primary p-one">提交 1 个</button><button type="button" class="btn p-burst">提交 6 个</button><button type="button" class="btn p-run" title="运行（空格）"></button>' + iconBtn('p-reset', 'reset', '重置') + '</div>' +
-    segHtml('速度', [['sp', 1, '1×'], ['sp', 2, '2×'], ['sp', 4, '4×']]) + '</div>' +
-    '<div class="narr" aria-live="polite"><div class="narr-k p-k"></div><p class="narr-t p-t"></p><p class="narr-p p-d"></p></div></div>' +
-    '<div class="params">' +
-      '<label><span>corePoolSize</span><input class="p-core" type="number" min="0" max="4" value="2"></label>' +
-      '<label><span>maximumPoolSize</span><input class="p-max" type="number" min="1" max="6" value="4"></label>' +
-      '<label><span>队列容量</span><input class="p-cap" type="number" min="1" max="8" value="3"></label>' +
-      '<label><span>keepAliveTime（秒）</span><input class="p-keep" type="number" min="1" max="10" value="3"></label>' +
-      '<label><span>任务耗时（秒）</span><input class="p-dur" type="number" min="1" max="10" value="4"></label>' +
-      '<label><span>拒绝策略</span><select class="p-pol"><option value="abort">AbortPolicy</option><option value="caller">CallerRunsPolicy</option><option value="discard">DiscardPolicy</option><option value="oldest">DiscardOldestPolicy</option></select></label>' +
+    '<div class="lab-head"><div class="ctrl"><div class="btns"><button type="button" class="btn primary p-one">提交 1 个</button><button type="button" class="btn p-burst">提交 6 个</button></div>' +
+    '<div class="btns"><span class="clock p-k" title="模拟时间"></span><button type="button" class="btn p-run" title="运行（空格）"></button>' +
+    segHtml('速度', [['sp', 1, '1×'], ['sp', 2, '2×'], ['sp', 4, '4×']]) + iconBtn('p-reset', 'reset', '重置') + '</div></div>' +
+    '<div class="narr" aria-live="polite"><p class="narr-t p-t"></p><p class="narr-p p-d"></p></div></div>' +
+    '<div class="ctor">' +
+      '<div><span class="c-kw">new</span> <span class="c-ty">ThreadPoolExecutor</span>(</div>' +
+      '<div class="in">' + '<span class="arg">' + ih('corePoolSize') + num('p-core', 2, 0, 4) + '</span>' + ', ' + '<span class="arg">' + ih('maximumPoolSize') + num('p-max', 4, 1, 6) + '</span>' + ',</div>' +
+      '<div class="in">' + '<span class="arg">' + ih('keepAliveTime') + num('p-keep', 3, 1, 10) + '</span>' + ', SECONDS,</div>' +
+      '<div class="in"><span class="c-kw">new</span> <span class="c-ty">ArrayBlockingQueue</span>&lt;&gt;(' + num('p-cap', 3, 1, 8, '队列容量') + '),</div>' +
+      '<div class="in"><span class="c-kw">new</span> <select class="p-pol" aria-label="拒绝策略"><option value="abort">AbortPolicy</option><option value="caller">CallerRunsPolicy</option><option value="discard">DiscardPolicy</option><option value="oldest">DiscardOldestPolicy</option></select>());</div>' +
+      '<div><span class="c-com">// 每个任务耗时</span> ' + num('p-dur', 4, 1, 10, '任务耗时（秒）') + ' <span class="c-com">秒</span></div>' +
     '</div>' +
     '<div class="bench"><div class="code-col"><div class="box"><div class="box-h p-pathh"></div><ol class="flow p-flow"></ol></div><div class="box"><div class="box-h">事件记录</div><ol class="log p-log"></ol></div></div><div class="stage"></div></div>';
   const q = s => $(s, root);
@@ -3363,22 +3391,17 @@ function poolLab(root, cfg) {
   function flowHtml() {
     const p = POOL.path;
     const cls = k => (!p ? '' : k < p.step ? 'no' : k === p.step ? 'yes' : 'skip');
-    const val = k => {
-      if (!p || k > p.step) return '';
-      if (k === 1) return '线程数 ' + p.n + ' < ' + PRM.core + ' ？' + (p.step === 1 ? '是' : '否');
-      if (k === 2) return '队列 ' + p.q + '/' + PRM.cap + ' ' + (p.step === 2 ? '有空位' : '已满');
-      if (k === 3) return '线程数 ' + p.n + ' < ' + PRM.max + ' ？' + (p.step === 3 ? '是' : '否');
-      return '执行 ' + POLN[pol()];
-    };
+    const val = k => (!p || k > p.step || k === 4 ? '' : (k === 1 ? p.n + ' < ' + PRM.core : k === 2 ? p.q + ' / ' + PRM.cap : p.n + ' < ' + PRM.max) + (k === p.step ? ' · 是' : ' · 否'));
     return [
-      ['线程数 < corePoolSize ？', '是 → 新建核心线程'],
-      ['队列还没满？', '是 → 入队'],
-      ['线程数 < maximumPoolSize ？', '是 → 新建非核心线程'],
-      ['线程和队列都满了', '→ 拒绝策略']
-    ].map((x, i) => '<li class="' + cls(i + 1) + '"><span class="q">' + '①②③④'.charAt(i) + ' ' + esc(x[0]) + '</span><span class="a">' + esc(x[1]) + '</span>' + (val(i + 1) ? '<span class="v">' + esc(val(i + 1)) + '</span>' : '') + '</li>').join('');
+      ['线程数 < corePoolSize ？', '新建核心线程'],
+      ['队列没满？', '入队'],
+      ['线程数 < maximumPoolSize ？', '新建非核心线程'],
+      ['线程和队列都满了', POLN[pol()]]
+    ].map((x, i) => '<li class="' + cls(i + 1) + '"><div class="q"><span>' + '①②③④'.charAt(i) + ' ' + esc(x[0]) + '</span>' + (val(i + 1) ? '<span class="v">' + esc(val(i + 1)) + '</span>' : '') + '</div>' +
+      (cls(i + 1) === 'yes' ? '<span class="a">→ ' + esc(x[1]) + '</span>' : '') + '</li>').join('');
   }
   function render() {
-    q('.p-k').textContent = 't = ' + POOL.t.toFixed(1) + ' s';
+    q('.p-k').textContent = POOL.t.toFixed(1) + ' s';
     if (q('.p-t').textContent !== POOL.lastT) say(q('.p-t').parentNode);
     q('.p-t').textContent = POOL.lastT;
     q('.p-d').innerHTML = POOL.lastD;
@@ -3398,12 +3421,12 @@ function poolLab(root, cfg) {
     let slots = '';
     for (let i = 0; i < PRM.cap; i++) { const t = POOL.queue[i]; slots += '<span class="slot">' + (t ? task(t, t.id === lastId) : '') + '</span>'; }
     flip(stage, () => {
+      const cnt = s => '<span class="cnt">' + s + '</span>';
       stage.innerHTML = '<div class="stack-v">' +
-        '<div class="stats"><div class="stat"><span class="rk">线程数</span><b>' + POOL.workers.length + ' / ' + PRM.max + '</b></div><div class="stat"><span class="rk">队列</span><b>' + POOL.queue.length + ' / ' + PRM.cap + '</b></div><div class="stat"><span class="rk">已完成</span><b>' + POOL.done + '</b></div><div class="stat"><span class="rk">被拒绝</span><b>' + POOL.rejected.length + '</b></div></div>' +
-        '<div class="box"><div class="box-h">工作线程</div><div class="workers">' + workers + '</div></div>' +
-        '<div class="box"><div class="box-h">阻塞队列</div><div class="slotsq">' + slots + '</div></div>' +
-        '<div class="box"><div class="box-h">main</div><div class="caller">' + (POOL.caller ? pill('RUNNABLE') + '<span>' + task(POOL.caller, true) + '　' + Math.max(0, POOL.caller.left).toFixed(1) + 's</span>' : '') + '</div></div>' +
-        '<div class="box"><div class="box-h">被拒绝</div><div class="rej">' + POOL.rejected.map(r => '<span class="task" title="' + r.how + '">#' + r.id + '</span>').join('') + '</div></div>' +
+        '<div class="box"><div class="box-h">工作线程' + cnt(POOL.workers.length + ' / ' + PRM.max) + '</div><div class="workers">' + workers + '</div></div>' +
+        '<div class="box"><div class="box-h">阻塞队列' + cnt(POOL.queue.length + ' / ' + PRM.cap) + '</div><div class="slotsq">' + slots + '</div></div>' +
+        (pol() === 'caller' || POOL.caller ? '<div class="box"><div class="box-h">main</div><div class="caller">' + (POOL.caller ? pill('RUNNABLE') + '<span>' + task(POOL.caller, true) + '　' + Math.max(0, POOL.caller.left).toFixed(1) + 's</span>' : '') + '</div></div>' : '') +
+        (pol() !== 'caller' || POOL.rejected.length ? '<div class="box"><div class="box-h">被拒绝' + cnt(POOL.rejected.length) + '</div><div class="rej">' + POOL.rejected.map(r => '<span class="task" title="' + r.how + '">#' + r.id + '</span>').join('') + '</div></div>' : '') +
         '</div>';
     });
     logEl.innerHTML = POOL.log.slice(0, 14).map(x => '<li><span class="tm">' + x.tm + '</span><span>' + esc(x.text) + '</span></li>').join('');
