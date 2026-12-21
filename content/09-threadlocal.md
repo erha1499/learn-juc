@@ -31,7 +31,9 @@ try {
 
 ## 9.2 底层存储结构
 
-**每个 `Thread` 对象内部都有一个 `ThreadLocalMap`；`ThreadLocal` 充当 key，且每个条目对 key 采用弱引用、对 value 采用强引用。**
+调用 `threadLocal.set(value)` 时，数据是存在 `ThreadLocal` 对象里的吗？
+
+**不是。数据存在每个 `Thread` 线程自己内部的 `ThreadLocalMap` 里，`ThreadLocal` 只是用来查这张表的 key。**
 
 可以这样类比：每个线程背着自己的储物柜（`ThreadLocalMap`），`ThreadLocal` 对象是一把共用钥匙，所有线程拿同一把钥匙，打开的却是各自的柜子。
 
@@ -69,7 +71,9 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 
 ## 9.3 内存泄漏与脏数据
 
-**`Entry` 对 key 是弱引用、对 value 是强引用；在复用线程的线程池里，用完不 `remove()` 既会导致 value 泄漏，又会让后一个请求读到前一个请求的数据。**
+既然数据挂在线程自己的 Map 里，为什么一再强调“用完必须在 `finally` 里调用 `remove()`”？
+
+**不清理会引发两个后果：内存泄漏，以及线程池复用时的脏数据。**
 
 顺着引用链看：`Thread → ThreadLocalMap → Entry → value` 全是强引用；而 `Entry` 指向 `ThreadLocal`（key）那一条是弱引用。工程中常见的两种写法，忘了清理都会出问题：
 
@@ -82,14 +86,14 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 
 **唯一可靠的解法：用完在 `finally` 里调用 `remove()`**，从根源切断这条强引用链。
 
-[演示 · ThreadLocal 的 key 被回收后，谁还引用着 value？](https://erha1499.github.io/learn-juc/#demo-tlref)
+[演示 · ThreadLocal 忘了 remove()，内存里会发生什么？](https://erha1499.github.io/learn-juc/#demo-tlref)
 
 > - **忘记清理** 局部变量离开作用域 → GC 回收弱引用指向的 key → Entry 仍引用 value
 > - **finally 清理** 调用 remove → 从线程的 Map 删掉 Entry → 切断这条强引用链
 
 ## 9.4 父子线程传递
 
-**普通 `ThreadLocal` 不能跨线程传递；`InheritableThreadLocal` 只在创建子线程时复制一次，线程池场景需借助阿里开源的 `TransmittableThreadLocal`（TTL）。**
+父线程里存的 `ThreadLocal` 数据，子线程能直接读到吗？**默认不能。** Java 提供了 `InheritableThreadLocal` 来支持继承，但在线程池场景下依然会失效，需要借助阿里开源的 `TransmittableThreadLocal`（TTL）。
 
 - **`InheritableThreadLocal`**：在 `new Thread()` 时，把父线程的 `inheritableThreadLocals` 复制一份给新建的子线程。
 - **在线程池里失效的原因**：它只在**创建线程**那一刻复制一次；线程池里的工作线程早就建好了，后续提交任务时不会重新复制，任务拿到的还是建线程时的旧值。

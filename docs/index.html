@@ -825,11 +825,11 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
     <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"></div>
     <div class="results" hidden></div>
     <div class="toc"><a class="u" href="#home" data-view="home"><span class="n"></span>导读</a>
-<ol class="secs" data-view="home"><li><a href="#home-1"><span class="n"></span>两个线程各执行一次 `count++`，结果为什么可能是 1？</a></li><li><a href="#units"><span class="n"></span>按问题选读</a></li><li><a href="#home-2"><span class="n"></span>怎么读这份手册</a></li></ol>
+<ol class="secs" data-view="home"><li><a href="#home-1"><span class="n"></span>两个线程各执行一次 `count++`，结果是什么？</a></li><li><a href="#units"><span class="n"></span>按问题选读</a></li><li><a href="#home-2"><span class="n"></span>怎么读这份手册</a></li></ol>
 <a class="u" href="#u1" data-view="u1"><span class="n">1</span>线程基础</a>
 <ol class="secs" data-view="u1"><li><a href="#u1-1"><span class="n">1.1</span>进程与线程</a></li><li><a href="#u1-2"><span class="n">1.2</span>Java 线程和操作系统线程</a></li><li><a href="#u1-3"><span class="n">1.3</span>并发、并行与多线程的价值</a></li><li><a href="#u1-4"><span class="n">1.4</span>创建线程</a></li><li><a href="#u1-5"><span class="n">1.5</span>六种状态</a></li><li><a href="#u1-6"><span class="n">1.6</span>中断与停止线程</a></li><li><a href="#u1-7"><span class="n">1.7</span>守护线程、join 与 yield</a></li><li><a href="#u1-interview"><span class="n"></span>面试这样说</a></li><li><a href="#u1-quiz"><span class="n"></span>自测</a></li></ol>
 <a class="u" href="#u2" data-view="u2"><span class="n">2</span>JMM 与 volatile</a>
-<ol class="secs" data-view="u2"><li><a href="#u2-0"><span class="n">2.0</span>两段会出错的代码</a></li><li><a href="#u2-1"><span class="n">2.1</span>用 synchronized 修好卖票程序</a></li><li><a href="#u2-2"><span class="n">2.2</span>并发三大问题</a></li><li><a href="#u2-3"><span class="n">2.3</span>从 CPU 缓存到 JMM</a></li><li><a href="#u2-4"><span class="n">2.4</span>happens-before</a></li><li><a href="#u2-5"><span class="n">2.5</span>volatile 与内存屏障</a></li><li><a href="#u2-6"><span class="n">2.6</span>volatile 为什么不保证原子性</a></li><li><a href="#u2-7"><span class="n">2.7</span>双重检查锁单例与 volatile</a></li><li><a href="#u2-8"><span class="n">2.8</span>volatile 与 synchronized 对比</a></li><li><a href="#u2-interview"><span class="n"></span>面试这样说</a></li><li><a href="#u2-quiz"><span class="n"></span>自测</a></li></ol>
+<ol class="secs" data-view="u2"><li><a href="#u2-0"><span class="n">2.0</span>两段会出错的代码</a></li><li><a href="#u2-1"><span class="n">2.1</span>用 synchronized 修好卖票程序</a></li><li><a href="#u2-2"><span class="n">2.2</span>并发三大问题</a></li><li><a href="#u2-3"><span class="n">2.3</span>从 CPU 缓存到 JMM</a></li><li><a href="#u2-4"><span class="n">2.4</span>happens-before</a></li><li><a href="#u2-5"><span class="n">2.5</span>volatile 与内存屏障</a></li><li><a href="#u2-6"><span class="n">2.6</span>volatile 与原子性</a></li><li><a href="#u2-7"><span class="n">2.7</span>双重检查锁单例与 volatile</a></li><li><a href="#u2-8"><span class="n">2.8</span>volatile 与 synchronized 对比</a></li><li><a href="#u2-interview"><span class="n"></span>面试这样说</a></li><li><a href="#u2-quiz"><span class="n"></span>自测</a></li></ol>
 <a class="u" href="#u3" data-view="u3"><span class="n">3</span>synchronized</a>
 <ol class="secs" data-view="u3"><li><a href="#u3-1"><span class="n">3.1</span>字节码层面</a></li><li><a href="#u3-2"><span class="n">3.2</span>Monitor</a></li><li><a href="#u3-3"><span class="n">3.3</span>wait 与 notify</a></li><li><a href="#u3-4"><span class="n">3.4</span>对象头里的 Mark Word</a></li><li><a href="#u3-5"><span class="n">3.5</span>锁升级全过程</a></li><li><a href="#u3-6"><span class="n">3.6</span>JVM 对 synchronized 的其他优化</a></li><li><a href="#u3-interview"><span class="n"></span>面试这样说</a></li><li><a href="#u3-quiz"><span class="n"></span>自测</a></li></ol>
 <a class="u" href="#u4" data-view="u4"><span class="n">4</span>CAS 与原子类</a>
@@ -853,9 +853,9 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
     <div class="foot"><a href="https://github.com/erha1499/learn-juc" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-git"/></svg>GitHub</a></div>
   </nav>
   <div class="scrim"></div>
-  <main><article class="view home" id="home" data-label="导读"><header class="home-head"><h1>Java 并发学习手册</h1><p><a href="#u1">从头读</a> · <a href="#units">按问题选读</a> · <a href="#u12">面试速查</a></p></header><section id="home-1"><h2>两个线程各执行一次 <code>count++</code>，结果为什么可能是 1？</h2>
-<p>假设共享变量 <code>count</code> 的初值是 0，线程 T1 和 T2 各执行一次 <code>count++</code>。正常预期结果是 2，但并发执行时，结果可能是 1。</p>
-<p>原因在于 <code>count++</code> 并不是一步完成的，而是拆成“读出当前值、加 1、写回内存”三步。如果两个线程在对方写回之前就先后读到了 0，执行过程就会交错成下面这样：</p>
+  <main><article class="view home" id="home" data-label="导读"><header class="home-head"><h1>Java 并发学习手册</h1><p><a href="#u1">从头读</a> · <a href="#units">按问题选读</a> · <a href="#u12">面试速查</a></p></header><section id="home-1"><h2>两个线程各执行一次 <code>count++</code>，结果是什么？</h2>
+<p>假设共享变量 <code>count</code> 的初值是 0，线程 T1 和 T2 各执行一次 <code>count++</code>。<strong>结果可能是 2，也可能是 1。</strong></p>
+<p>为什么会出现 1？因为 <code>count++</code> 并不是一步完成的，而是拆成“读出当前值、加 1、写回内存”三步。如果两个线程在对方写回之前先后读到了 0，执行过程就会交错成下面这样：</p>
 <div class="tbl"><table><thead><tr><th>步骤</th><th>线程 T1</th><th>线程 T2</th><th>内存里的 count</th></tr></thead><tbody><tr><td>1</td><td>读到 0</td><td></td><td>0</td></tr><tr><td>2</td><td></td><td>读到 0</td><td>0</td></tr><tr><td>3</td><td>算出 1 并写回</td><td></td><td>1</td></tr><tr><td>4</td><td></td><td>算出 1 并写回</td><td>1</td></tr></tbody></table></div>
 <p><strong>T2 用的是第 2 步读到的旧值 0。</strong> 它同样算出 1，写回时覆盖了 T1 的更新。用同一把锁保护“读、加 1、写回”这三步，后拿到锁的线程就会读到 1，最终写回 2。<a href="#demo-race">在 2.2 节对比两种执行顺序</a></p>
 <p>Java 并发要解决的，正是多个线程读写共享数据时如何保证可见、互斥与有序，以及如何复用线程、协调多个任务。</p>
@@ -882,8 +882,8 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 <p class="core">Java 的平台线程直接对应操作系统内核线程（1:1），创建、切换和阻塞都有实实在在的系统开销。</p>
 <p>线程是并发编程的起点。本单元先理清线程为什么有成本、怎么创建和停止，以及运行过程中会经历哪几种状态。</p>
 <section id="u1-1"><h2><span class="no">1.1</span>进程与线程</h2>
-<p><strong>进程负责隔离资源，线程负责在 CPU 上执行任务；同一进程里的线程共享内存，并发冲突正源于此。</strong></p>
-<ul><li><strong>进程</strong>：资源分配的单位。启动一个 <code>main</code> 方法，就是启动一个 JVM 进程。</li><li><strong>线程</strong>：CPU 调度的单位。一个进程里可以有多个线程，它们共享这个进程的内存空间。</li></ul>
+<ul><li><strong>进程</strong>是资源分配的单位：启动一个 <code>main</code> 方法，就是启动一个 JVM 进程。</li><li><strong>线程</strong>是 CPU 调度的单位：一个进程里可以有多个线程，它们共享这个进程的内存空间。</li></ul>
+<p>正因为同一进程里的线程共享内存，并发读写冲突才会发生。两者在内存、通信和开销上的差异都由此而来：</p>
 <div class="tbl"><table><thead><tr><th>对比</th><th>进程</th><th>线程</th></tr></thead><tbody><tr><td>内存</td><td>各有一套，互相隔离</td><td>同一进程的线程共享</td></tr><tr><td>通信</td><td>借助管道、socket、文件</td><td>直接读写共享对象，需要同步控制</td></tr><tr><td>创建和切换</td><td>重，需要准备整套内存空间</td><td>轻一些，但仍要操作系统介入</td></tr><tr><td>出了问题</td><td>一个进程崩了，不影响其他进程</td><td>一个线程耗光内存，整个进程一起内存溢出（OOM）</td></tr></tbody></table></div>
 <p>学并发只需要先分清 Java 内存里的两块区域：</p>
 <ul><li><strong>堆</strong>：所有 <code>new</code> 出来的对象都在堆里，所有线程共享。对象的成员变量可能被多个线程同时读写，并发问题就出在这里。</li><li><strong>栈</strong>：每个线程各有一份，存放方法里的局部变量。别的线程访问不到，所以局部变量本身是线程安全的（但如果它指向一个共享对象，那个对象本身仍可能被并发修改）。</li></ul>
@@ -900,7 +900,7 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 <p><strong>什么叫“进内核”</strong>：线程的创建、挂起和唤醒都由操作系统内核负责。Java 线程睡下或被叫醒时，必须从普通程序运行的<strong>用户态</strong>切到<strong>内核态</strong>，处理完再切回来。这一来一回通常是微秒级，而一次简单加法只要纳秒级，相差上千倍。因此后面各类锁的优化，核心目标都是尽量减少线程真正挂起的次数。</p>
 </section>
 <section id="u1-4"><h2><span class="no">1.4</span>创建线程</h2>
-<p><strong>Java 常见的线程写法有四种，但底层真正向操作系统申请新线程的只有 <code>new Thread().start()</code>。</strong></p>
+<p>Java 里创建线程常见有四种写法，但底层真的有四种创建方式吗？<strong>没有——真正向操作系统申请新线程的只有 <code>new Thread().start()</code>。</strong></p>
 <div class="cb"><pre data-lang="java"><code>// 1. 继承 Thread
 class MyThread extends Thread { public void run() { System.out.println("hi"); } }
 new MyThread().start();
@@ -967,8 +967,9 @@ t.interrupt();</code></pre></div>
 <p class="core">并发 bug 有三个根源：CPU 缓存让修改暂时不可见、指令重排打乱执行顺序、线程切换打断复合操作。volatile 管得了前两个，管不了第三个。</p>
 <p>单元一讲过，堆里的对象被所有线程共享。当多个线程同时读写同一个字段时，会出现哪些违背直觉的现象？本单元先复现问题，再看 Java 提供的工具和底层模型。</p>
 <section id="u2-0"><h2><span class="no">2.0</span>两段会出错的代码</h2>
-<p><strong>多线程共享变量时，常见两类故障：一类是改了值别的线程看不见，另一类是同时修改把更新弄丢。</strong></p>
-<p><strong>改了变量，循环却停不下来（可见性）</strong></p>
+<p>多个线程同时读写同一个共享变量，会出现什么现象？先看两段极简的代码。</p>
+<p><strong>示例一：改了停止标志，循环会停吗？</strong></p>
+<p><strong>不会，程序可能永远卡在循环里。</strong> 下面的代码里，子线程在 100 毫秒后把 <code>stop</code> 改成 <code>true</code>，主线程在循环里一直判断 <code>!stop</code>：</p>
 <div class="cb"><pre data-lang="java"><code>public class ForeverLoop {
     static boolean stop = false;            // 加上 volatile 后循环就能停下
 
@@ -989,7 +990,8 @@ t.interrupt();</code></pre></div>
 <p>JDK 17 实测：程序打印了“已把 stop 改为 true”，但 3 秒后主线程仍在循环。给 <code>stop</code> 加上 <code>volatile</code> 后，循环立刻结束。</p>
 <p>原因在 <strong>JIT（即时编译器）</strong>。HotSpot 一开始逐条解释执行字节码，发现某个循环跑得特别频繁，就把它编译成机器码并做激进优化。这个循环里主线程自己没有改过 <code>stop</code>，JIT 就把读取 <code>stop</code> 提到循环外只读一次，等价于 <code>while (true)</code>。</p>
 <p><code>volatile</code> 告诉 JIT 和 CPU：每次读取这个变量都必须拿到最新值，不要做这类缓存优化。</p>
-<p><strong>票卖重了（原子性）</strong></p>
+<p><strong>示例二：4 个线程合卖 10000 张票，余票一定是 0 吗？</strong></p>
+<p><strong>不一定，而且每次跑出的结果都不一样。</strong> 下面的代码让 4 个线程各调 5000 次 <code>sell()</code>，总共尝试卖 20000 次：</p>
 <div class="cb"><pre data-lang="java"><code>public class TicketDemo {
     private int tickets = 10000;
 
@@ -1027,8 +1029,9 @@ synchronized (lockObj) { }               // 锁括号里的对象</code></pre></
 <p><strong>有序性为什么会出问题</strong>：编译器和 CPU 都会为了性能调整指令顺序，但遵守 as-if-serial 规则——无论怎么重排，<strong>单线程</strong>执行结果不变，有数据依赖的指令也不会颠倒。问题在于它只照顾单线程：一个线程先后写两个没有依赖的变量，另一个线程看到的顺序可能是反的。</p>
 <p><strong>原子性为什么会出问题</strong>：就像导读里看到的，假设共享变量 <code>count</code> 初值为 0，T1 和 T2 各执行一次 <code>count++</code>。它拆成“读、加 1、写回”三步，两个线程交错执行就可能把结果覆盖成 1；用同一把锁包住这三步，结果才是 2。</p>
 <figure class="lab lab-mount" id="demo-race" data-lab="race"><figcaption class="lab-top"><a class="lab-title" href="#demo-race">对比 count++ 的两种执行顺序<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption></figure>
-<p>再看一个极端交错：如果两个线程各自对初值为 0 的 <code>x</code> 执行 50 次 <code>x++</code>，最大结果是 100，最小却可以只有 <strong>2</strong>。只要一个线程先读到旧值并挂起，等另一个线程加完几十次后再写回，就能把前面几十次自增全部覆盖掉：</p>
-<figure class="lab lab-mount" id="demo-min2" data-lab="min2"><figcaption class="lab-top"><a class="lab-title" href="#demo-min2">各加 50 次，怎样交错会得到 2？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="tbl"><table><thead><tr><th>步骤</th><th>线程 A</th><th>线程 B</th><th>内存里的 x</th></tr></thead><tbody><tr><td>1</td><td>读到 0，还没写回就被切走</td><td></td><td>0</td></tr><tr><td>2</td><td></td><td>一口气做完 49 次</td><td>49</td></tr><tr><td>3</td><td>用读到的 0 算出 1，写回</td><td></td><td>1</td></tr><tr><td>4</td><td></td><td>第 50 次：读到 1，还没写回就被切走</td><td>1</td></tr><tr><td>5</td><td>做完剩下的 49 次</td><td></td><td>50</td></tr><tr><td>6</td><td></td><td>用读到的 1 算出 2，写回</td><td>2</td></tr></tbody></table></div></div></figure>
+<p>再看一个极端交错：如果两个线程各自对初值为 0 的 <code>x</code> 执行 50 次 <code>x++</code>，最终结果最小可能是多少？</p>
+<p>最多是 100，<strong>最小可以只有 2</strong>。只要一个线程先读到旧值并挂起，等另一个线程加完几十次后再写回，就能把前面几十次自增全部盖掉：</p>
+<figure class="lab lab-mount" id="demo-min2" data-lab="min2"><figcaption class="lab-top"><a class="lab-title" href="#demo-min2">两个线程各加 50 次，结果最小是多少？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="tbl"><table><thead><tr><th>步骤</th><th>线程 A</th><th>线程 B</th><th>内存里的 x</th></tr></thead><tbody><tr><td>1</td><td>读到 0，还没写回就被切走</td><td></td><td>0</td></tr><tr><td>2</td><td></td><td>一口气做完 49 次</td><td>49</td></tr><tr><td>3</td><td>用读到的 0 算出 1，写回</td><td></td><td>1</td></tr><tr><td>4</td><td></td><td>第 50 次：读到 1，还没写回就被切走</td><td>1</td></tr><tr><td>5</td><td>做完剩下的 49 次</td><td></td><td>50</td></tr><tr><td>6</td><td></td><td>用读到的 1 算出 2，写回</td><td>2</td></tr></tbody></table></div></div></figure>
 <p>为什么不能比 2 更小？因为只有第一次写回可能基于 0 算出 1；最后一次写回一定来自某个线程的第 50 次自增，它读到的至少是 1，加 1 后至少是 2。</p>
 </section>
 <section id="u2-3"><h2><span class="no">2.3</span>从 CPU 缓存到 JMM</h2>
@@ -1080,16 +1083,16 @@ if (ready) {      // ③ volatile 读
 <p>x86 架构本身只会发生 Store-Load 这一种重排，所以 JIT 实际只需在 <code>volatile</code> 写后面加一条带 <code>lock</code> 前缀的指令（如 <code>lock addl $0x0,(%rsp)</code>），用来刷出写缓冲并让其他核的缓存失效。</p>
 </div></details>
 </section>
-<section id="u2-6"><h2><span class="no">2.6</span>volatile 为什么不保证原子性</h2>
-<p><strong><code>volatile</code> 只保证每次读到最新值，但无法把“读、加 1、写回”绑成一个不可分割的整体。</strong></p>
+<section id="u2-6"><h2><span class="no">2.6</span>volatile 与原子性</h2>
+<p>给计数器 <code>count</code> 加上 <code>volatile</code> 后，10 个线程各执行 1000 次 <code>count++</code>，结果一定是 10000 吗？</p>
+<p><strong>不是，结果通常小于 10000——<code>volatile</code> 不保证原子性。</strong></p>
 <div class="cb"><pre data-lang="java"><code>volatile int count = 0;
 // 10 个线程各执行 1000 次 count++，最终结果通常小于 10000</code></pre></div>
-<p>即便加上 <code>volatile</code>，两个线程依然可能在各自读到同一个最新值之后交替写回，丢掉其中一次更新。要保证这类复合操作的原子性，需要用 <code>synchronized</code>，或者后面单元四的原子类（如 <code>AtomicInteger</code>）与单元五的 <code>ReentrantLock</code>。</p>
+<p><code>volatile</code> 只保证每次读到的都是最新值，但无法把“读、加 1、写回”绑成一个不可分割的整体；两个线程依然可能在同时读到最新值后交替写回，丢掉一次更新。要保证这类复合操作的原子性，需要用 <code>synchronized</code>，或者后面单元四的原子类（如 <code>AtomicInteger</code>）与单元五的 <code>ReentrantLock</code>。</p>
 <p><strong><code>volatile</code> 的适用场景</strong>：一写多读的状态标志位（如 <code>stop</code>、<code>running</code>），以及下一节的双重检查锁单例。</p>
 </section>
 <section id="u2-7"><h2><span class="no">2.7</span>双重检查锁单例与 volatile</h2>
-<p><strong>双重检查锁（DCL，Double-Checked Locking）单例必须给实例字段加上 <code>volatile</code>，否则其他线程可能在锁外拿到尚未初始化完成的对象。</strong></p>
-<p>单例模式的目标是让整个程序里只创建一个实例。为了线程安全又避免每次调用 <code>getInstance()</code> 都加锁，常见写法是在锁外先判空，只在实例还没创建时才加锁并做第二次判空：</p>
+<p>单例模式希望整个程序里只创建一个实例。为了线程安全又避免每次调用 <code>getInstance()</code> 都加锁，常见写法是双重检查锁（DCL，Double-Checked Locking）：锁外先判空，为空才加锁再判一次。</p>
 <div class="cb"><pre data-lang="java"><code>public class Singleton {
     private static volatile Singleton instance;   // volatile 不能少
     private Singleton() {}
@@ -1105,7 +1108,8 @@ if (ready) {      // ③ volatile 读
         return instance;
     }
 }</code></pre></div>
-<p><code>instance = new Singleton()</code> 实际包含三步：分配内存、调用构造方法初始化、把引用赋给 <code>instance</code>。后两步在单线程里没有依赖关系，可能被重排成“先赋值引用、再初始化”。</p>
+<p>这里如果去掉 <code>instance</code> 上的 <code>volatile</code>，会出问题吗？<strong>会——另一个线程可能在锁外拿到尚未初始化完成的对象。</strong></p>
+<p>原因在于 <code>instance = new Singleton()</code> 实际包含三步：分配内存、调用构造方法初始化、把引用赋给 <code>instance</code>。后两步在单线程里没有依赖关系，可能被重排成“先赋值引用、再初始化”。</p>
 <p>一旦重排，线程 A 刚把未初始化对象的地址写进 <code>instance</code>，线程 B 在<strong>锁外</strong>的第一次检查就看到 <code>instance != null</code>，直接返回去用，拿到的是一个字段还没初始化完的半成品对象。</p>
 <p><code>synchronized</code> 只保护锁内的线程，第一次检查在锁外面，不受它约束。给 <code>instance</code> 加上 <code>volatile</code> 后，写操作前的屏障保证初始化一定在赋值引用之前完成。</p>
 <figure class="lab lab-mount" id="demo-dcl" data-lab="dcl"><figcaption class="lab-top"><a class="lab-title" href="#demo-dcl">双重检查锁里，另一个线程会拿到什么？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>普通引用</strong><ol><li>A 发布了引用</li><li>B 在锁外读到非空</li><li>字段可能尚未初始化</li></ol></div><div class="path"><strong>volatile</strong><ol><li>A 初始化后发布引用</li><li>B 在锁外读到非空</li><li>初始化结果可见</li></ol></div></div></figure>
@@ -1139,8 +1143,9 @@ if (ready) {      // ③ volatile 读
 <p><strong>三个区域与线程流转</strong></p>
 <p>用一间诊室来类比这三个区域：</p>
 <div class="tbl"><table><thead><tr><th>区域</th><th>诊室类比</th><th>线程状态</th></tr></thead><tbody><tr><td>Owner</td><td>正在诊室看病的人，同一时刻最多一个</td><td>持有锁，通常是 RUNNABLE</td></tr><tr><td>EntryList</td><td>门口排队、等着进诊室的人</td><td>BLOCKED</td></tr><tr><td>WaitSet</td><td>看到一半发现化验结果没出来，主动出门去休息室等叫号的人</td><td>WAITING 或 TIMED_WAITING</td></tr></tbody></table></div>
-<p>在锁内调用 <code>wait()</code> 会释放锁进入 WaitSet，而调用 <code>sleep()</code> 只是暂停执行、不会释放锁（<a href="#u3-3">3.3 节</a>会展开对比）。假设三个线程共用同一把锁：<code>waiter</code> 先拿到锁后调用 <code>wait()</code> 进休息室等待，<code>owner</code> 拿到锁后调用 <code>notify()</code> 叫号但还没走出诊室，<code>blocked</code> 同时在门口排队。只要 <code>owner</code> 还没释放锁，<code>waiter</code> 和 <code>blocked</code> 都进不去：</p>
-<figure class="lab lab-mount" id="demo-monitordemo" data-lab="monitordemo"><figcaption class="lab-top"><a class="lab-title" href="#demo-monitordemo">Monitor 三区流转：收到 notify 后，waiter 还要等什么？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>waiter</strong><ol><li>调用 wait 释放锁</li><li>收到通知，重新排队</li><li>取得锁后才能返回</li></ol></div><div class="path"><strong>owner</strong><ol><li>拿到锁</li><li>调用 notify 后仍持锁</li><li>退出同步块时释放锁</li></ol></div><div class="path"><strong>blocked</strong><ol><li>尝试进入同步块</li><li>等 owner 释放锁</li><li>和 waiter 竞争</li></ol></div></div></figure>
+<p>在锁内调用 <code>wait()</code> 会释放锁进入 WaitSet，而调用 <code>sleep()</code> 只是暂停执行、不会释放锁（<a href="#u3-3">3.3 节</a>会展开对比）。假设三个线程共用同一把锁：<code>waiter</code> 先拿到锁后调用 <code>wait()</code> 进休息室等待，<code>owner</code> 拿到锁后调用 <code>notify()</code> 叫号但还没走出诊室，<code>blocked</code> 同时在门口排队。</p>
+<p><code>waiter</code> 收到 <code>notify()</code> 后，能立刻继续执行吗？<strong>不能。只要 <code>owner</code> 还没释放锁，<code>waiter</code> 只能先回到门口排队，和 <code>blocked</code> 一起重新抢锁：</strong></p>
+<figure class="lab lab-mount" id="demo-monitordemo" data-lab="monitordemo"><figcaption class="lab-top"><a class="lab-title" href="#demo-monitordemo">收到 notify 后，waiter 能立刻继续执行吗？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>waiter</strong><ol><li>调用 wait 释放锁</li><li>收到通知，重新排队</li><li>取得锁后才能返回</li></ol></div><div class="path"><strong>owner</strong><ol><li>拿到锁</li><li>调用 notify 后仍持锁</li><li>退出同步块时释放锁</li></ol></div><div class="path"><strong>blocked</strong><ol><li>尝试进入同步块</li><li>等 owner 释放锁</li><li>和 waiter 竞争</li></ol></div></div></figure>
 <p>线程在 Monitor 中的流转可以概括为六步：</p>
 <ol><li><strong>抢锁</strong>：用 <strong>CAS</strong> 原子指令把 Owner 设为自己（CAS 会先检查 Owner 是否为空，为空才写入，中间不可打断，单元四细讲）。</li><li><strong>重入</strong>：如果 Owner 已经是自己，就把重入计数加 1。这就是 <code>synchronized</code> <strong>可重入</strong>的原理——同一线程的同步方法 A 调用同步方法 B 不会把自己锁死。</li><li><strong>排队挂起</strong>：抢锁失败先原地自旋几轮（循环重试，不睡下），仍抢不到就进入 EntryList 挂起（BLOCKED）。</li><li><strong>主动等待</strong>：持锁线程调用 <code>wait()</code>，释放锁并进入 WaitSet（WAITING）。</li><li><strong>收到通知</strong>：其他线程调用 <code>notify()</code>，将 WaitSet 里的一个线程移回 EntryList，等它<strong>重新抢锁</strong>。</li><li><strong>释放锁</strong>：重入计数减到 0 后清空 Owner，并唤醒排队的线程。被唤醒的线程要和刚到的新线程一起竞争，因此 <strong><code>synchronized</code> 是非公平锁</strong>。</li></ol>
 <p><strong>实测：三个线程的状态与 jstack 快照</strong></p>
@@ -1184,11 +1189,12 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
     }
     // 条件成立，继续执行
 }</code></pre></div>
-<p>当多个线程等待不同条件时，用 <code>notify()</code> 很容易叫醒“错的人”。比如三个线程 A、B、C 轮流打印各自字母：A 打印完把轮次改成轮到 B，然后调用 <code>notify()</code>，结果 JVM 挑中了在等待的 C；C 醒来发现没轮到自己又回去 <code>wait()</code>，B 就会一直等不到通知，最终全员卡死。换成 <code>notifyAll()</code> 把 B 和 C 一起叫起来，才能保证 B 拿到锁继续打印：</p>
-<figure class="lab lab-mount" id="demo-notifydemo" data-lab="notifydemo"><figcaption class="lab-top"><a class="lab-title" href="#demo-notifydemo">三个线程轮流打印时，notify 叫醒了错的线程<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>notify</strong><ol><li>C 抢到锁</li><li>发现没轮到自己，再次等待</li><li>B 可能一直等不到通知</li></ol></div><div class="path"><strong>notifyAll</strong><ol><li>B 和 C 都能竞争</li><li>C 先拿锁，又去等待</li><li>B 仍能拿锁打印</li></ol></div></div></figure>
+<p>当多个线程等待不同条件时，如果只调用 <code>notify()</code> 会怎样？<strong>可能叫醒“错的人”，导致全员卡死。</strong></p>
+<p>比如三个线程 A、B、C 轮流打印各自字母：A 打印完把轮次改成轮到 B，然后调用 <code>notify()</code>；如果 JVM 随机挑中了 C，C 醒来发现没轮到自己又回去 <code>wait()</code>，B 就会一直等不到通知。换成 <code>notifyAll()</code> 把 B 和 C 一起叫起来，才能保证 B 拿到锁继续打印：</p>
+<figure class="lab lab-mount" id="demo-notifydemo" data-lab="notifydemo"><figcaption class="lab-top"><a class="lab-title" href="#demo-notifydemo">三个线程轮流打印，只用 notify 会怎样？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>notify</strong><ol><li>C 抢到锁</li><li>发现没轮到自己，再次等待</li><li>B 可能一直等不到通知</li></ol></div><div class="path"><strong>notifyAll</strong><ol><li>B 和 C 都能竞争</li><li>C 先拿锁，又去等待</li><li>B 仍能拿锁打印</li></ol></div></div></figure>
 </section>
 <section id="u3-4"><h2><span class="no">3.4</span>对象头里的 Mark Word</h2>
-<p><strong>在锁膨胀之前，对象的锁状态、hashCode 和 GC 年龄都复用存在对象头开头 8 字节的 Mark Word 里。</strong></p>
+<p><a href="#u3-2">3.2 节</a>提到，没有竞争时根本不会分配 Monitor。那对象的锁状态记在哪里？<strong>记在对象头开头 8 字节的 Mark Word 里。</strong></p>
 <p>Mark Word 一共 64 位，要同时承载多项信息，因此按<strong>末尾两位（锁标志位）</strong>决定如何解读其余位：</p>
 <div class="tbl"><table><thead><tr><th>锁状态</th><th>Mark Word 里存什么</th><th>末两位</th></tr></thead><tbody><tr><td>无锁</td><td>hashCode（首次调用后写入）、GC 年龄</td><td>01</td></tr><tr><td>偏向锁</td><td>持有锁的线程指针（线程 ID）、GC 年龄</td><td>01</td></tr><tr><td>轻量级锁</td><td>指向持锁线程栈上 Lock Record（临时锁记录，<a href="#u3-5">3.5 节</a>展开）的指针</td><td>00</td></tr><tr><td>重量级锁</td><td>指向 <code>ObjectMonitor</code> 的指针</td><td>10</td></tr></tbody></table></div>
 <p>无锁和偏向锁的末两位都是 <code>01</code>，靠倒数第三位（偏向位）区分：<code>0</code> 是无锁，<code>1</code> 是偏向锁。下面的实测输出重点看每行最末尾的三位二进制标志。</p>
@@ -1243,7 +1249,7 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
 <p class="core">CAS 是一条 CPU 原子指令：先比较内存里的当前值是否等于预期值，相等才写入新值，失败则重试而不让线程挂起。</p>
 <p>单元二用 <code>synchronized</code> 修好了卖票程序的超卖，代价是竞争激烈时线程要排队并进入内核态挂起。本单元换一条无锁思路：靠一条 CPU 指令保证“读、改、写”不被其他线程打断。</p>
 <section id="u4-1"><h2><span class="no">4.1</span>不加锁的 count++</h2>
-<p><strong>用 <code>AtomicInteger</code> 替代普通 <code>int</code>，不加锁也能让并发自增结果完全正确，代价是竞争激烈时会反复重试。</strong></p>
+<p>不加锁，多个线程并发执行 <code>count++</code> 能算对吗？<strong>可以。用 <code>AtomicInteger</code> 替代普通 <code>int</code>，结果每次都准确，代价是竞争激烈时会反复重试。</strong></p>
 <p>让 4 个线程各自对同一个计数器加 10 万次，正确结果应为 400000。对照组用普通 <code>int</code>，实验组用 JDK 提供的 <code>AtomicInteger</code>，每次自增的核心循环如下：</p>
 <div class="cb"><pre data-lang="java"><code>while (true) {
     int v = atomic.get();                       // 读最新值
@@ -1279,8 +1285,8 @@ public final int getAndAddInt(Object o, long offset, int delta) {
     } while (!compareAndSwapInt(o, offset, v, v + delta)); // 失败就自旋重试
     return v;
 }</code></pre></div>
-<p>假设内存里的 <code>value</code> 初值是 5，线程 T1 和 T2 同时调用 <code>getAndIncrement()</code>，下面跟踪 CAS 如何避免丢掉其中一次自增：</p>
-<figure class="lab lab-mount" id="demo-cas" data-lab="cas"><figcaption class="lab-top"><a class="lab-title" href="#demo-cas">两个线程都读到 5，CAS 怎样避免丢掉一次更新？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>第一次</strong><ol><li>T1 把 5 改成 6</li><li>T2 还以为是 5</li><li>T2 更新失败</li></ol></div><div class="path"><strong>重试</strong><ol><li>T2 重读得到 6</li><li>比较并写入 7</li><li>两次自增都生效</li></ol></div></div></figure>
+<p>假设内存里的 <code>value</code> 初值是 5，线程 T1 和 T2 同时调用 <code>getAndIncrement()</code> 并都读到了 5，接下来会发生什么？</p>
+<figure class="lab lab-mount" id="demo-cas" data-lab="cas"><figcaption class="lab-top"><a class="lab-title" href="#demo-cas">两个线程都读到 5，CAS 会怎么处理？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>第一次</strong><ol><li>T1 把 5 改成 6</li><li>T2 还以为是 5</li><li>T2 更新失败</li></ol></div><div class="path"><strong>重试</strong><ol><li>T2 重读得到 6</li><li>比较并写入 7</li><li>两次自增都生效</li></ol></div></div></figure>
 <p>这套“<code>volatile</code> 保证可见性 + CAS 保证原子性 + 自旋重试”的组合，也是下一单元 AQS 锁的基础。</p>
 </section>
 <section id="u4-3"><h2><span class="no">4.3</span>CAS 的三个局限</h2>
@@ -1291,7 +1297,7 @@ public final int getAndAddInt(Object o, long offset, int delta) {
 <div class="cb"><pre data-lang="java"><code>// 每次修改让版本号加 1，值与版本号同时匹配才成功
 int stamp = ref.getStamp();
 ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);</code></pre></div>
-<figure class="lab lab-mount" id="demo-aba" data-lab="aba"><figcaption class="lab-top"><a class="lab-title" href="#demo-aba">ABA 问题中，栈顶又变回 A，下一项还是 B 吗？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>只比较引用</strong><ol><li>栈顶又是 A</li><li>T1 沿用旧的下一项 B</li><li>把已移走的 B 放回栈顶</li></ol></div><div class="path"><strong>加上版本号</strong><ol><li>版本从 0 变成 3</li><li>T1 重读 A 的下一项</li><li>弹出 A 后栈顶是 C</li></ol></div></div></figure>
+<figure class="lab lab-mount" id="demo-aba" data-lab="aba"><figcaption class="lab-top"><a class="lab-title" href="#demo-aba">栈顶从 A 变 B 又变回 A，CAS 会察觉吗？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>只比较引用</strong><ol><li>栈顶又是 A</li><li>T1 沿用旧的下一项 B</li><li>把已移走的 B 放回栈顶</li></ol></div><div class="path"><strong>加上版本号</strong><ol><li>版本从 0 变成 3</li><li>T1 重读 A 的下一项</li><li>弹出 A 后栈顶是 C</li></ol></div></div></figure>
 <p><strong>自旋开销大</strong>：竞争激烈时，大量线程反复 CAS 失败、原地空转，会把 CPU 打满（<a href="#u4-1">4.1 节</a>的实验里失败次数已超过成功次数）。计数场景可以用 <a href="#u4-5">4.5 节</a>的 <code>LongAdder</code> 分散热点；一般业务竞争激烈时直接换用锁。</p>
 <p><strong>只能保证单个变量的原子性</strong>：需要同时原子更新多个字段时，可以把它们封装成一个不可变对象，用 <code>AtomicReference</code> 整体替换引用，或者直接加锁。</p>
 <p><strong>为什么不能所有锁都只用 CAS？</strong> 一是竞争激烈时空转比挂起更费 CPU；二是临界区很长时，失败一次就得重跑整段逻辑；三是发网络请求、写文件这类有副作用的操作无法重做。因此下一单元的 <code>ReentrantLock</code> 把两者结合起来：先用 CAS 试抢一次，失败再排队挂起。</p>
@@ -1301,8 +1307,8 @@ ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);</code></pre></div>
 <div class="tbl"><table><thead><tr><th>原子类</th><th>保护什么</th><th>典型用途</th></tr></thead><tbody><tr><td><code>AtomicInteger</code> / <code>AtomicLong</code> / <code>AtomicBoolean</code></td><td>基本类型</td><td>计数器、序列号、状态标志切换</td></tr><tr><td><code>AtomicReference</code></td><td>对象引用</td><td>把多个关联字段打包成不可变对象整体替换</td></tr><tr><td><code>AtomicStampedReference</code></td><td>引用 + 整型版本号</td><td>避免指针或状态反复横跳时的 ABA 问题</td></tr><tr><td><code>LongAdder</code></td><td>分段累加的长整型</td><td>高并发统计计数（见 <a href="#u4-5">4.5 节</a>）</td></tr></tbody></table></div>
 </section>
 <section id="u4-5"><h2><span class="no">4.5</span>LongAdder</h2>
-<p><strong>高并发计数下 <code>LongAdder</code> 比 <code>AtomicLong</code> 快得多，核心做法是把对单个变量的争抢分散到多个 <code>Cell</code> 上。</strong></p>
-<p><code>AtomicLong</code> 的瓶颈在于所有线程争抢同一个 <code>value</code>，高并发时大量 CAS 失败重试（就像 <a href="#u4-1">4.1 节</a>看到的）。<code>LongAdder</code> 改为分段累加：</p>
+<p>既然已经有了 <code>AtomicLong</code>，高并发计数场景为什么还要再提供一个 <code>LongAdder</code>？<strong>因为 <code>AtomicLong</code> 所有线程争抢同一个变量容易频繁重试，<code>LongAdder</code> 把争抢分散到了多个 <code>Cell</code> 上。</strong></p>
+<p>具体做法是分段累加：</p>
 <ol><li>内部维护一个基础值 <code>base</code> 和一个 <code>Cell[] cells</code> 数组。</li><li>没有竞争时，直接 CAS 修改 <code>base</code>，开销与 <code>AtomicLong</code> 相同。</li><li>CAS <code>base</code> 失败（出现竞争）时初始化 <code>cells</code>，每个线程按自己的探针哈希值去 CAS 对应的 <code>Cell</code>；冲突增多时扩容 <code>cells</code>，上限为 CPU 核数。</li><li>读取总数时调用 <code>sum()</code>，把 <code>base</code> 和所有 <code>Cell</code> 的值累加返回。</li></ol>
 <p>CPU 缓存按“缓存行”（x86 常见为 64 字节）整块搬运。如果两个不同线程修改的 <code>Cell</code> 恰好挤在同一个缓存行里，一个核写完会让另一个核整行缓存失效，这种互相拖慢的现象叫<strong>伪共享</strong>。<code>LongAdder</code> 在 <code>Cell</code> 类上加了 <code>@Contended</code> 注解做内存填充，让每个 <code>Cell</code> 独占一行。</p>
 <p>分散热点带来两个代价：<code>sum()</code> 不加锁，边求和边有线程在累加，返回的不是某一时刻的精确快照；同时 <code>Cell</code> 数组和缓存行填充占用更多内存。</p>
@@ -1359,8 +1365,9 @@ public void sell() {
 }</code></pre></div>
 </section>
 <section id="u5-2"><h2><span class="no">5.2</span>等待 ReentrantLock 的线程状态</h2>
-<p><strong>抢不到 <code>ReentrantLock</code> 的线程不是 BLOCKED，而是被 <code>LockSupport.park()</code> 挂起进入 WAITING 状态，并在 AQS 队列中排队。</strong></p>
-<p>对比 <a href="#u3-2">3.2 节</a>的 <code>synchronized</code> 实验：同样让 <code>owner</code> 线程拿着 <code>ReentrantLock</code> 休眠 3 秒，<code>t2</code> 和 <code>t3</code> 先后来抢，打印锁对象、排队线程数和三个线程的状态。JDK 17 实测输出：</p>
+<p><a href="#u3-2">3.2 节</a>看到，抢不到 <code>synchronized</code> 锁的线程状态是 BLOCKED。换成 <code>ReentrantLock</code>，抢不到锁的线程还是 BLOCKED 吗？</p>
+<p><strong>不是，它们会进入 WAITING 状态。</strong></p>
+<p>做一组对照实验：同样让 <code>owner</code> 线程拿着 <code>ReentrantLock</code> 休眠 3 秒，<code>t2</code> 和 <code>t3</code> 先后来抢，打印锁对象、排队线程数和三个线程的状态。JDK 17 实测输出：</p>
 <div class="cb"><pre data-lang="text"><code>java.util.concurrent.locks.ReentrantLock@7e9e5f8a[Locked by thread owner]
 排队线程数=2
 owner=TIMED_WAITING  t2=WAITING  t3=WAITING
@@ -1465,8 +1472,8 @@ public final boolean release(int arg) {
 </div></details>
 </section>
 <section id="u5-5"><h2><span class="no">5.5</span>公平锁与非公平锁</h2>
-<p><strong>公平锁抢锁前先看队列里是否已有等待线程，非公平锁直接插队 CAS；非公平锁省掉了大量线程挂起与唤醒，吞吐量高得多。</strong></p>
-<p>回到 <a href="#u5-4">5.4 节</a>第 ⑤ 步：T1 刚刚释放锁并叫醒 T2，T2 还没来得及重新 CAS。这时新来的线程 T4 调用 <code>lock()</code>，该不该让它直接拿走锁？</p>
+<p>回到 <a href="#u5-4">5.4 节</a>第 ⑤ 步：T1 刚刚释放锁并叫醒 T2，T2 还没来得及重新 CAS。这时新来的线程 T4 调用 <code>lock()</code>，该让它直接抢，还是排到队尾？</p>
+<p>这就是<strong>非公平锁</strong>与<strong>公平锁</strong>的分岔点：</p>
 <ul><li><strong>非公平锁（<code>ReentrantLock</code> 默认）</strong>：允许插队。T4 不看队列直接 CAS，成功就拿走锁，刚醒来的 T2 白醒一次、继续 <code>park</code>。</li><li><strong>公平锁（<code>new ReentrantLock(true)</code>）</strong>：不许插队。T4 抢锁前先调 <code>hasQueuedPredecessors()</code> 检查队列里有没有比自己早来的线程，有就老实去队尾排队。</li></ul>
 <p>两者在 <code>tryAcquire</code> 里只差这一个判断：</p>
 <div class="cb"><pre data-lang="java"><code>// 公平锁的 tryAcquire：比 5.3 节的非公平版只多了 !hasQueuedPredecessors()
@@ -1476,14 +1483,14 @@ if (c == 0) {
 <p>非公平锁实际会插两次队：<code>lock()</code> 入口先直接 CAS 一次，失败后进入 <code>acquire()</code>，在 <code>tryAcquire</code> 里再 CAS 一次，两次都不看队列；都失败才入队，<strong>一旦进队列，就和公平锁一样按先后顺序等待</strong>。</p>
 <p>下面把 T1 连续加锁两次、T2 和 T3 先后入队，以及 T1 解锁唤醒 T2 时 T4 赶来抢锁的过程完整走一遍，切换公平与非公平两种模式观察 T4 的去向：</p>
 <figure class="lab lab-mount" id="demo-aqs" data-lab="aqs"><figcaption class="lab-top"><a class="lab-title" href="#demo-aqs">AQS 排队时，新来的 T4 能插队吗？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>非公平锁</strong><ol><li>T2 被唤醒</li><li>T4 可能抢先拿到锁</li><li>T2 重新等待</li></ol></div><div class="path"><strong>公平锁</strong><ol><li>T2 被唤醒</li><li>T4 看到有人排队，转到队尾</li><li>T2 先拿到锁</li></ol></div></div></figure>
-<p><strong>非公平锁到底快多少？</strong> 让 4 个线程各自加锁解锁 10 万次（共 40 万次），统计总耗时以及“锁换了几次主人”（本次持锁线程与上次不同），两列都是越小越好。JDK 17 实测 3 轮结果接近，取第 1 轮：</p>
+<p><strong>两种策略的速度差多少？</strong> 让 4 个线程各自加锁解锁 10 万次（共 40 万次），统计总耗时以及“锁换了几次主人”（本次持锁线程与上次不同），两列都是越小越好。JDK 17 实测 3 轮结果接近，取第 1 轮：</p>
 <div class="tbl"><table><thead><tr><th>锁</th><th>耗时</th><th>锁换主人的次数（共加锁 40 万次）</th></tr></thead><tbody><tr><td>非公平</td><td>7 ms</td><td>8642</td></tr><tr><td>公平</td><td>964 ms</td><td>398842</td></tr></tbody></table></div>
 <p>第二列直接解释了第一列：非公平锁下，刚释放锁的线程还在 CPU 上运行，下一轮循环立刻就能把锁抢回来，几乎不需要挂起和唤醒；公平锁下几乎每次释放都要交给队头正在休眠的线程，每次都得 <code>unpark</code> 并等操作系统重新调度，来回都是微秒级开销（见 <a href="#u1-3">1.3 节</a>）。</p>
 <p>代码：<code>examples/FairVsUnfair.java</code></p>
 <p>非公平锁的代价是<strong>饥饿</strong>——排在队列里的线程可能不断被新线程插队，迟迟拿不到锁。因此默认选非公平锁，只有业务明确要求严格先来先得时才用公平锁。顺带注意两点：<code>synchronized</code> 只有非公平模式；无参的 <code>tryLock()</code> 即使在公平锁上也会直接插队。</p>
 </section>
 <section id="u5-6"><h2><span class="no">5.6</span>Condition</h2>
-<p><strong><code>Condition</code> 允许一把 <code>ReentrantLock</code> 挂多个独立的条件队列，实现按条件精准唤醒，避免把无关线程一起叫醒。</strong></p>
+<p>用 <code>synchronized</code> 时，所有等待条件的线程都挤在同一个 WaitSet 里。<code>ReentrantLock</code> 怎么按不同条件分开唤醒？<strong>通过 <code>Condition</code>，为一把锁挂上多个独立的条件队列。</strong></p>
 <p>用法上，<code>Condition</code> 由锁对象创建，与 <code>synchronized</code> 的 <code>wait</code> / <code>notify</code> 一一对应，规则也完全相同（<strong>必须先持锁再调用，<code>await()</code> 必须放在 <code>while</code> 循环里</strong>，原因见 <a href="#u3-3">3.3 节</a>）：</p>
 <div class="tbl"><table><thead><tr><th>synchronized</th><th>ReentrantLock</th></tr></thead><tbody><tr><td><code>synchronized (obj) { ... }</code></td><td><code>lock.lock(); try { ... } finally { lock.unlock(); }</code></td></tr><tr><td><code>obj.wait()</code></td><td><code>cond.await()</code></td></tr><tr><td><code>obj.notify()</code> / <code>obj.notifyAll()</code></td><td><code>cond.signal()</code> / <code>cond.signalAll()</code></td></tr></tbody></table></div>
 <p>区别在于一把锁可以创建多个 <code>Condition</code>。以经典的生产者-消费者模型为例：几个线程往定长数组 <code>items</code> 里放元素（<code>count</code> 记录当前元素数），另几个线程往外取；数组满时生产者等“队列不满”，数组空时消费者等“队列不空”，各自用一个 <code>Condition</code>：</p>
@@ -1498,7 +1505,7 @@ notEmpty.signal();                                // 只叫醒消费者</code></
 <p><strong>原理</strong>：每个 <code>Condition</code> 维护一条自己的<strong>条件队列</strong>（单向链表），与 <a href="#u5-4">5.4 节</a>那条等锁的<strong>同步队列</strong>相互独立：</p>
 <ul><li><strong><code>await()</code></strong>：把当前线程包成节点加入条件队列，<strong>完全释放锁</strong>（无论重入了几次都一次归零，并记下重入次数以便恢复），然后 <code>park</code> 挂起。</li><li><strong><code>signal()</code></strong>：把条件队列的头节点<strong>移到同步队列的队尾</strong>。</li><li>被移过去的线程和其他等锁线程一样，等着被叫醒、重新竞争锁，拿到锁并恢复重入次数后才从 <code>await()</code> 返回。</li></ul>
 <p>这与 Monitor 里线程从 WaitSet 回到 EntryList（见 <a href="#u3-2">3.2 节</a>）完全对应：被 <code>signal()</code> 不代表立刻继续执行，仍要重新排队抢锁。</p>
-<figure class="lab lab-mount" id="demo-cond" data-lab="cond"><figcaption class="lab-top"><a class="lab-title" href="#demo-cond">Condition 的 signal 把消费者移到哪里？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>等待数据</strong><ol><li>C1、C2 先后 await</li><li>进入条件队列</li><li>等生产者放入数据</li></ol></div><div class="path"><strong>收到通知</strong><ol><li>生产者 signal</li><li>C1 转入同步队列</li><li>重新拿到锁后检查数据</li></ol></div></div></figure>
+<figure class="lab lab-mount" id="demo-cond" data-lab="cond"><figcaption class="lab-top"><a class="lab-title" href="#demo-cond">生产者 signal 后，等待的消费者去了哪里？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>等待数据</strong><ol><li>C1、C2 先后 await</li><li>进入条件队列</li><li>等生产者放入数据</li></ol></div><div class="path"><strong>收到通知</strong><ol><li>生产者 signal</li><li>C1 转入同步队列</li><li>重新拿到锁后检查数据</li></ol></div></div></figure>
 </section>
 <section id="u5-7"><h2><span class="no">5.7</span>synchronized 与 ReentrantLock 对比</h2>
 <p><strong>简单互斥优先用 <code>synchronized</code>，需要可中断、超时、公平锁或多个条件队列时再选 <code>ReentrantLock</code>。</strong></p>
@@ -1570,10 +1577,11 @@ System.out.println("三个任务都完成了");</code></pre></div>
 <p><strong>原理：<code>state</code> = 还要等几次 <code>countDown()</code></strong>。</p>
 <ul><li><code>countDown()</code> → <code>tryReleaseShared</code>：CAS 把 <code>state</code> 减 1，<strong>减到 0 时返回 <code>true</code></strong>，由 AQS 唤醒排队线程。</li><li><code>await()</code> → <code>tryAcquireShared</code>：<code>return (getState() == 0) ? 1 : -1;</code>。只要不为 0 就返回负数，入队 <code>park</code>。</li></ul>
 <p>它与互斥锁的方向正好相反：<code>await()</code> 的线程是“获取”一方，只读不改 <code>state</code>；修改 <code>state</code> 的是 <code>countDown()</code> 的线程，它们减完就走，从不阻塞。</p>
-<p><strong>共享模式的“传播”</strong>：假设线程 A、B、C 都在队列里 <code>await()</code>，当最后一次 <code>countDown()</code> 把 <code>state</code> 减到 0 时：</p>
-<ol><li><code>countDown()</code> 唤醒排在最前面的 A。</li><li>A 醒来后调 <code>tryAcquireShared</code> 返回 <code>1</code>（正数，表示还有剩余），A 通过后<strong>接着唤醒</strong>后面的 B。</li><li>B 以同样方式唤醒 C。</li></ol>
+<p>如果有 A、B、C 三个线程都在队列里 <code>await()</code>，计数归零时，只唤醒队头的 A 怎么让 B 和 C 也一起醒来？</p>
+<p><strong>靠共享模式的“唤醒传播”：A 醒来后接着叫醒 B，B 再叫醒 C。</strong> 具体过程如下：</p>
+<ol><li>最后一次 <code>countDown()</code> 把 <code>state</code> 减到 0，唤醒排在最前面的 A。</li><li>A 醒来后调 <code>tryAcquireShared</code> 返回 <code>1</code>（正数，表示还有剩余），A 通过后<strong>接着唤醒</strong>后面的 B。</li><li>B 以同样方式唤醒 C。</li></ol>
 <p>像推倒一排多米诺骨牌，一次归零就能让所有等待线程陆续醒来；如果换作独占模式，A 醒来后便不会再叫醒 B 和 C。</p>
-<figure class="lab lab-mount" id="demo-latch" data-lab="latch"><figcaption class="lab-top"><a class="lab-title" href="#demo-latch">CountDownLatch 归零后，谁叫醒 B 和 C？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>共享传播</strong><ol><li>计数归零，唤醒 A</li><li>A 继续唤醒 B</li><li>B 再唤醒 C</li></ol></div><div class="path"><strong>假设不传播</strong><ol><li>计数归零，唤醒 A</li><li>A 直接返回</li><li>B 和 C 可能继续等待</li></ol></div></div></figure>
+<figure class="lab lab-mount" id="demo-latch" data-lab="latch"><figcaption class="lab-top"><a class="lab-title" href="#demo-latch">CountDownLatch 归零后，三个等待线程怎样全部醒来？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>共享传播</strong><ol><li>计数归零，唤醒 A</li><li>A 继续唤醒 B</li><li>B 再唤醒 C</li></ol></div><div class="path"><strong>假设不传播</strong><ol><li>计数归零，唤醒 A</li><li>A 直接返回</li><li>B 和 C 可能继续等待</li></ol></div></div></figure>
 <p><code>CountDownLatch</code> 是<strong>一次性</strong>的：计数归零后不能重置，后续再调用 <code>await()</code> 会直接返回。</p>
 </section>
 <section id="u6-3"><h2><span class="no">6.3</span>CyclicBarrier</h2>
@@ -1598,8 +1606,7 @@ t3 完成第 2 轮，等其他人
 <div class="tbl"><table><thead><tr><th>对比项</th><th>CountDownLatch</th><th>CyclicBarrier</th></tr></thead><tbody><tr><td>协作方式</td><td>一个（或多个）线程等其他 N 件事完成</td><td>N 个线程互相等</td></tr><tr><td>计数线程是否阻塞</td><td><code>countDown()</code> 不阻塞，减完就走</td><td><code>await()</code> 阻塞到全员到齐</td></tr><tr><td>能否重用</td><td>不能</td><td>能，到齐后自动重置</td></tr><tr><td>底层实现</td><td>AQS 共享模式</td><td><code>ReentrantLock</code> + <code>Condition</code></td></tr><tr><td>到齐回调</td><td>无</td><td>支持传入 <code>barrierAction</code></td></tr></tbody></table></div>
 </section>
 <section id="u6-4"><h2><span class="no">6.4</span>ReentrantReadWriteLock</h2>
-<p><strong><code>ReentrantReadWriteLock</code> 把 AQS 的 32 位 <code>state</code> 拆成高 16 位（读锁）和低 16 位（写锁），实现“读读共享、读写互斥、写写互斥”。</strong></p>
-<p>面对本地缓存这类读多写少的数据，如果用 <code>ReentrantLock</code> 保护，连多个只读线程也得排队，白白浪费并发度。读写锁把一把锁拆成读锁和写锁：</p>
+<p>面对本地缓存这类读多写少的数据，如果用 <code>ReentrantLock</code> 保护，连多个只读线程也得排队，白白浪费并发度。读写锁把一把锁拆成读锁和写锁：<strong>读读共享，读写互斥，写写互斥</strong>。</p>
 <div class="cb"><pre data-lang="java"><code>ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
 Map&lt;String, Object&gt; cache = new HashMap&lt;&gt;();
 
@@ -1619,9 +1626,9 @@ void put(String key, Object value) {
 读写锁的 readLock： 5 个读线程共耗时 506 ms</code></pre></div>
 <p>互斥锁下 5 个读线程串行排队，换成读锁后 5 个线程几乎同时完成。</p>
 <p>代码：<code>examples/ReadWriteDemo.java</code></p>
-<p><strong>原理：一个 <code>state</code> 拆两半用</strong>。读写锁内部只有一个 AQS，32 位的 <code>state</code> 一分为二：</p>
+<p><strong>一个 AQS 只有一个 <code>state</code>，怎么同时记录读锁和写锁？</strong> 读写锁把 32 位的 <code>state</code> 拆成两半用：</p>
 <ul><li><strong>高 16 位</strong>：读锁被持有的总次数（共享模式）。只要没有其他线程持有写锁，多个读线程都能 CAS 给高 16 位加 1。</li><li><strong>低 16 位</strong>：写锁的重入次数（独占模式）。除了与 <code>ReentrantLock</code> 一样的判断外，还要求高 16 位为 0（即当前没有任何读线程）。</li></ul>
-<p><strong>锁降级可行，锁升级禁止</strong>：</p>
+<p>持有读锁时，能直接再拿写锁“升级”吗？<strong>不能，否则会死锁；但反过来，持有写锁时可以先拿读锁再放写锁（锁降级）。</strong></p>
 <ul><li><strong>支持锁降级</strong>：持有写锁时可以再拿读锁，再释放写锁。用途是刚写完数据后紧接着要读取，又不希望在“放写锁、拿读锁”的空当里被别的写线程篡改数据。</li><li><strong>禁止锁升级</strong>：持有读锁时不能直接拿写锁。设想两个读线程同时想升级——写锁要求不能有任何读者，两方都在等对方先放读锁，必然死锁。因此 <code>ReentrantReadWriteLock</code> 干脆禁止升级，持有读锁再请求写锁会把自己卡住。</li></ul>
 <div class="cb"><pre data-lang="java"><code>rw.writeLock().lock();
 try {
@@ -1682,7 +1689,9 @@ if (!sl.validate(stamp)) {             // 期间有人写过
 Future&lt;Integer&gt; f = pool.submit(() -&gt; 1 + 1);</code></pre></div>
 </section>
 <section id="u7-3"><h2><span class="no">7.3</span>任务提交流程</h2>
-<p><strong>调用 <code>execute(task)</code> 时，线程池按“核心线程 → 任务队列 → 非核心线程 → 拒绝策略”四步决策：先排队，队列满了才扩线程。</strong></p>
+<p>向线程池提交一个任务时，它是立刻新建线程执行，还是先放进队列？</p>
+<p><strong>优先用核心线程；核心线程满了先放进队列，队列也满了才建非核心线程，最后才走拒绝策略。</strong></p>
+<p><code>execute(task)</code> 的四步判断顺序：</p>
 <ol><li>当前线程数 &lt; <code>corePoolSize</code> → <strong>新建核心线程</strong>执行该任务（即使已有核心线程空闲，也会新建）。</li><li>否则，尝试把任务<strong>放入队列</strong>。</li><li>队列满了 → 若线程数 &lt; <code>maximumPoolSize</code>，<strong>新建非核心线程</strong>直接执行这个新任务。</li><li>线程数也已达到上限 → <strong>执行拒绝策略</strong>。</li></ol>
 <p>假设核心线程数为 2、最大线程数为 4、队列容量为 3。连续提交 5 个耗时较长的任务：前 2 个由核心线程执行，第 3 到 5 个进队列等待。<strong>如果此时还没有任务完成，第 6、7 个任务会各自新建非核心线程立刻执行，第 8 个触发拒绝策略。</strong></p>
 <figure class="lab lab-mount" id="demo-pool" data-lab="pool"><figcaption class="lab-top"><a class="lab-title" href="#demo-pool">线程池模拟器<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption></figure>
@@ -1698,7 +1707,7 @@ Future&lt;Integer&gt; f = pool.submit(() -&gt; 1 + 1);</code></pre></div>
 <p>选用 <code>CallerRunsPolicy</code> 时要注意权衡：它自带“反压”效果（提交方忙着跑任务，自然来不及继续提交），但如果提交方是处理 Web 请求的线程或主线程，一个慢任务会堵住整条链路，拖慢接口响应。遇到重要且不能堵住主流程的任务，可以自定义拒绝策略，把溢出的任务持久化到数据库或消息队列（MQ）稍后补偿。</p>
 </section>
 <section id="u7-5"><h2><span class="no">7.5</span>阻塞队列与内置线程池</h2>
-<p><strong>线程池靠阻塞队列缓冲任务；工程中应手动创建 <code>ThreadPoolExecutor</code> 并配上有界队列，避免 <code>Executors</code> 内置工厂的无界队列或无界线程引发 OOM。</strong></p>
+<p>线程池靠阻塞队列缓冲任务。创建线程池时，可以直接用 <code>Executors</code> 提供的内置工厂方法吗？<strong>线上一般不推荐——它们大多配了无界队列或无界线程，任务堆积时容易引发 OOM。</strong></p>
 <p><strong>阻塞队列（<code>BlockingQueue</code>）</strong> 是线程安全的队列，特点是队列空时取元素的线程可以等待，队列满时放元素的线程也可以等待。它的入队与出队方法按“满/空时的行为”分为四组：</p>
 <div class="tbl"><table><thead><tr><th>放 / 取</th><th>队列满或空时的行为</th></tr></thead><tbody><tr><td><code>add</code> / <code>remove</code></td><td>直接抛异常</td></tr><tr><td><code>offer</code> / <code>poll</code></td><td>立刻返回 <code>false</code> / <code>null</code>（<code>execute</code> 入队用 <code>offer</code>，队列满时不阻塞提交者）</td></tr><tr><td><code>put</code> / <code>take</code></td><td>一直阻塞等待</td></tr><tr><td><code>offer(e, timeout)</code> / <code>poll(timeout)</code></td><td>等待指定时间，超时返回 <code>false</code> / <code>null</code></td></tr></tbody></table></div>
 <p>线程池常用的几种阻塞队列：</p>
@@ -1715,7 +1724,7 @@ ThreadPoolExecutor pool = new ThreadPoolExecutor(
 <p>如果项目已引入 Guava，也可以用 <code>ThreadFactoryBuilder</code> 来配置线程名和守护标志。</p>
 </section>
 <section id="u7-6"><h2><span class="no">7.6</span>线程复用与回收原理</h2>
-<p><strong>线程池能复用线程，是因为每个工作线程启动后都在 <code>runWorker</code> 的循环里不断从队列取任务并直接调用 <code>task.run()</code>。</strong></p>
+<p>线程池里的线程执行完一个任务后，为什么不会退出，还能接着跑下一个任务？<strong>因为每个工作线程启动后，都在 <code>runWorker</code> 的循环里不断从队列取任务并直接调用 <code>task.run()</code>。</strong></p>
 <p>线程池把每个工作线程包装成一个 <strong><code>Worker</code></strong> 对象。<code>Worker</code> 持有线程本身和创建时顺带接手的第一个任务 <code>firstTask</code>，自身也实现了 <code>Runnable</code>，启动后执行 <code>runWorker</code>：</p>
 <div class="cb"><pre data-lang="java"><code>final void runWorker(Worker w) {
     Thread wt = Thread.currentThread();
@@ -1742,7 +1751,8 @@ ThreadPoolExecutor pool = new ThreadPoolExecutor(
 </div></details>
 </section>
 <section id="u7-7"><h2><span class="no">7.7</span>异常、提交与关闭</h2>
-<p><strong><code>execute</code> 里任务抛异常会销毁该线程并补建新线程；<code>submit</code> 则把异常收进 <code>Future</code>、继续复用线程，不调 <code>get()</code> 就会吞掉异常。</strong></p>
+<p>向线程池提交任务有 <code>execute</code> 和 <code>submit</code> 两种方式。任务抛出未捕获异常时，执行它的线程会销毁还是继续复用？</p>
+<p><strong><code>execute</code> 会销毁该线程并补建新的；<code>submit</code> 会把异常收进 <code>Future</code>，线程继续复用（但忘了调 <code>get()</code> 就会吞掉异常）。</strong></p>
 <div class="tbl"><table><thead><tr><th>对比项</th><th><code>execute</code></th><th><code>submit</code></th></tr></thead><tbody><tr><td>参数</td><td><code>Runnable</code></td><td><code>Runnable</code> 或 <code>Callable</code></td></tr><tr><td>返回值</td><td>无</td><td><code>Future</code></td></tr><tr><td>任务抛异常后，线程</td><td><strong>销毁</strong>，线程池再新建一个补上</td><td><strong>继续复用</strong></td></tr><tr><td>异常去向</td><td>直接输出到控制台 / 异常处理器</td><td>封装进 <code>Future</code>，调用 <code>get()</code> 时才抛 <code>ExecutionException</code></td></tr></tbody></table></div>
 <p>使用 <code>submit</code> 时如果忘了调用 <code>get()</code>，异常会静默消失。线上实践通常在任务内部做好 <code>try-catch</code>，或重写 <code>afterExecute</code>，或给 <code>ThreadFactory</code> 设置 <code>UncaughtExceptionHandler</code>。</p>
 <p><strong>关闭线程池</strong>：<code>shutdown()</code> 温和关闭，不再接收新任务但跑完队列里的存量任务；<code>shutdownNow()</code> 强硬关闭，中断所有工作线程并返回队列里尚未执行的任务列表。两者都不会阻塞等待，需要等待彻底退出时配合 <code>awaitTermination(timeout, unit)</code>。</p>
@@ -1815,7 +1825,8 @@ Page page = pageF.join();
 // 超过两个独立任务时用 allOf 等全部完成（返回 Void，各自结果单独 join）
 CompletableFuture.allOf(f1, f2, f3).join();</code></pre></div>
 <p><code>supplyAsync</code> 把任务提交给线程池并立刻返回 <code>CompletableFuture</code>，不阻塞当前线程；<code>thenCombine</code> 提前登记合并动作，<code>exceptionally</code> 登记异常兜底，直到最后调用 <code>join()</code> 主线程才真正停下来等。</p>
-<p>假设用户服务耗时 1.0 秒、订单服务耗时 1.4 秒、合并结果需要 0.1 秒，主线程另有 0.6 秒的独立工作。如果用 <code>Future</code> 在提交后立刻依次调用 <code>get()</code>，主线程会白等 1.4 秒，总耗时 2.1 秒；改用 <code>CompletableFuture</code> 登记回调，主线程先做完 0.6 秒的工作再等待，而且最后查完的线程（<code>pool-2</code>）会顺手完成合并，总耗时降到 1.5 秒。（单纯为了不阻塞独立工作，<code>Future</code> 也能把 <code>get()</code> 挪到独立工作之后，但无法把合并步骤挂给工作线程自动接力。）</p>
+<p>假设用户服务耗时 1.0 秒、订单服务耗时 1.4 秒、合并结果需要 0.1 秒，主线程另有 0.6 秒的独立工作。如果先用 <code>Future</code> 依次 <code>get()</code>，和用 <code>CompletableFuture</code> 提前登记回调相比，总耗时各是多少？</p>
+<p><strong>立即 <code>get()</code> 要 2.1 秒，登记回调只要 1.5 秒。</strong> 前者让主线程白等了 1.4 秒才去做独立工作；后者让主线程先做完 0.6 秒的工作再等待，而且最后查完的线程（<code>pool-2</code>）会顺手完成合并。（单纯为了不阻塞独立工作，<code>Future</code> 也能把 <code>get()</code> 挪到独立工作之后，但无法把合并步骤挂给工作线程自动接力。）</p>
 <figure class="lab lab-mount" id="demo-cf" data-lab="cf"><figcaption class="lab-top"><a class="lab-title" href="#demo-cf">Future 立即 get 与 CompletableFuture 登记回调对比<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>立即 get</strong><ol><li>等待查询 1.4 秒</li><li>合并后再做其他工作</li><li>2.1 秒完成</li></ol></div><div class="path"><strong>登记回调</strong><ol><li>先做其他工作</li><li>等待查询和合并完成</li><li>1.5 秒完成</li></ol></div></div></figure>
 </section>
 <section id="u8-3"><h2><span class="no">8.3</span>常用 API</h2>
@@ -1833,7 +1844,8 @@ CompletableFuture.allOf(f1, f2, f3).join();</code></pre></div>
 <ul><li><strong>沿链传播</strong>：某一步抛异常后，后面的 <code>thenApply</code>、<code>thenAccept</code> 不会执行，异常直接传给后续的 <code>exceptionally</code>、<code>handle</code> 或 <code>whenComplete</code>。</li><li><strong>拆包真实异常</strong>：回调里拿到的异常通常包了一层 <code>CompletionException</code>，需通过 <code>ex.getCause()</code> 获取原始异常。</li><li><strong>防吞异常</strong>：提交异步任务后如果既不 <code>join()</code> 也不挂异常回调，异常不会打印出来。</li><li><strong><code>allOf</code> 的快速失败</strong>：<code>allOf</code> 默认会等所有子任务都结束后才对外抛出异常。如果希望任一子任务失败就立刻终止等待，可以新建一个汇总的 <code>CompletableFuture</code>，在各子任务的 <code>exceptionally</code> 里调用它的 <code>completeExceptionally(ex)</code> 主动触发失败。</li></ul>
 </section>
 <section id="u8-5"><h2><span class="no">8.5</span>为什么要自定义线程池</h2>
-<p><strong>不传线程池时，<code>CompletableFuture</code> 默认使用全 JVM 共享的 <code>ForkJoinPool.commonPool()</code>，线程数少，IO 任务极易把它占满。</strong></p>
+<p>调用 <code>CompletableFuture.supplyAsync</code> 时不传自定义线程池，会出什么问题？</p>
+<p><strong>它会默认使用全 JVM 共享的 <code>ForkJoinPool.commonPool()</code>，线程数很少，几个慢 IO 调用就可能把它占满。</strong></p>
 <ul><li><strong>避免拖垮全局池</strong>：<code>ForkJoinPool.commonPool()</code> 是 JDK 内置的全局默认线程池（集合并行流 <code>parallelStream</code> 也共用它），默认线程数只有 <code>CPU 核数 - 1</code>。业务里的远程调用、查数据库大多耗时在等 IO，几个慢接口就能把公共池占满，连带拖慢整个进程里其他依赖它的代码。</li><li><strong>按业务隔离与调参</strong>：自定义线程池能按 IO 密集型配置线程数、设置独立队列与拒绝策略，并给线程加上业务前缀方便排查。</li><li><strong>父子任务不要共用同一个线程池</strong>：如果父任务把线程池的所有线程占满，又在内部 <code>join()</code> 等待自己提交的子任务，子任务排在队列里永远分不到线程，就会形成<strong>线程饥饿死锁</strong>。父子任务必须隔离到不同线程池。</li></ul>
 <details class="deep"><summary><span class="badge" title="第一遍可以跳过">深入一层</span><span class="deep-t">后续动作是怎么被触发的</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="deep-b">
 <p><code>CompletableFuture</code> 内部有两个核心字段：<code>volatile Object result</code>（保存结果或异常）和 <code>volatile Completion stack</code>（保存依赖它的后续回调，用 CAS 压栈维护的无锁链表）。注册 <code>thenApply</code> 时，若 <code>result</code> 已就绪就直接执行，否则把回调压入 <code>stack</code>；任务完成时先用 CAS 写入 <code>result</code>，再调用 <code>postComplete()</code> 依次弹出并触发后续回调。本质上依然是“volatile + CAS”的无锁套路。</p>
@@ -1869,7 +1881,8 @@ try {
 }</code></pre></div>
 </section>
 <section id="u9-2"><h2><span class="no">9.2</span>底层存储结构</h2>
-<p><strong>每个 <code>Thread</code> 对象内部都有一个 <code>ThreadLocalMap</code>；<code>ThreadLocal</code> 充当 key，且每个条目对 key 采用弱引用、对 value 采用强引用。</strong></p>
+<p>调用 <code>threadLocal.set(value)</code> 时，数据是存在 <code>ThreadLocal</code> 对象里的吗？</p>
+<p><strong>不是。数据存在每个 <code>Thread</code> 线程自己内部的 <code>ThreadLocalMap</code> 里，<code>ThreadLocal</code> 只是用来查这张表的 key。</strong></p>
 <p>可以这样类比：每个线程背着自己的储物柜（<code>ThreadLocalMap</code>），<code>ThreadLocal</code> 对象是一把共用钥匙，所有线程拿同一把钥匙，打开的却是各自的柜子。</p>
 <p>核心源码分布在三个位置：</p>
 <div class="cb"><pre data-lang="java"><code>// 1. Thread 类：数据实际挂在线程自己身上
@@ -1898,16 +1911,17 @@ static class Entry extends WeakReference&lt;ThreadLocal&lt;?&gt;&gt; {
 <ul><li><strong>为什么 Map 放在 <code>Thread</code> 里，而不是 <code>ThreadLocal</code> 里放一个 <code>Map&lt;Thread, T&gt;</code>？</strong> 放在 <code>Thread</code> 里，线程销毁时它的 Map 自然跟着回收；而且每个线程只读写自己的 Map，天然无竞争、无需加锁。</li><li><strong>哈希冲突怎么处理</strong>：<code>ThreadLocalMap</code> 不是 <code>HashMap</code>，没有链表，采用<strong>开放地址法（线性探测）</strong>——冲突了就往后顺延找下一个空槽。</li></ul>
 </section>
 <section id="u9-3"><h2><span class="no">9.3</span>内存泄漏与脏数据</h2>
-<p><strong><code>Entry</code> 对 key 是弱引用、对 value 是强引用；在复用线程的线程池里，用完不 <code>remove()</code> 既会导致 value 泄漏，又会让后一个请求读到前一个请求的数据。</strong></p>
+<p>既然数据挂在线程自己的 Map 里，为什么一再强调“用完必须在 <code>finally</code> 里调用 <code>remove()</code>”？</p>
+<p><strong>不清理会引发两个后果：内存泄漏，以及线程池复用时的脏数据。</strong></p>
 <p>顺着引用链看：<code>Thread → ThreadLocalMap → Entry → value</code> 全是强引用；而 <code>Entry</code> 指向 <code>ThreadLocal</code>（key）那一条是弱引用。工程中常见的两种写法，忘了清理都会出问题：</p>
 <ul><li><strong>局部变量写法（如下面演示）</strong>：方法内临时 <code>new ThreadLocal&lt;&gt;()</code>，方法返回后外部引用消失，<code>ThreadLocal</code> 只剩弱引用，GC 回收它之后 <code>Entry</code> 变成 <code>key = null, value = 大对象</code>。只要线程池里的工作线程还活着，强引用链就不断，<code>value</code> 一直无法回收。</li><li><strong><code>static final</code> 写法（如 <a href="#u9-1">9.1 节</a>的 <code>HOLDER</code>）</strong>：静态字段一直强引用着 <code>ThreadLocal</code>，key 永远不会被 GC，弱引用机制根本不会触发；如果不清理，旧的 <code>value</code> 依然一直挂在工作线程上。</li></ul>
 <p><strong>为什么 key 要设计成弱引用？</strong> 如果 key 也是强引用，那么局部 <code>ThreadLocal</code> 失去外部引用后连 key 都回收不了，key 和 value 一起泄漏。做成弱引用至少能先回收 key，<code>ThreadLocalMap</code> 在后续 <code>get</code>、<code>set</code>、<code>remove</code> 时也会顺手清理 <code>key == null</code> 的失效条目。但这只是被动清理，不再调用就不会触发，只能降低风险而不能根治。</p>
 <p><strong>线程池场景下比泄漏更严重的风险是脏数据</strong>：工作线程被复用后，上一个请求存的用户信息没清掉，下一个请求调用 <code>get()</code> 读到的就是别人的身份信息，直接引发线上安全事故。</p>
 <p><strong>唯一可靠的解法：用完在 <code>finally</code> 里调用 <code>remove()</code></strong>，从根源切断这条强引用链。</p>
-<figure class="lab lab-mount" id="demo-tlref" data-lab="tlref"><figcaption class="lab-top"><a class="lab-title" href="#demo-tlref">ThreadLocal 的 key 被回收后，谁还引用着 value？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>忘记清理</strong><ol><li>局部变量离开作用域</li><li>GC 回收弱引用指向的 key</li><li>Entry 仍引用 value</li></ol></div><div class="path"><strong>finally 清理</strong><ol><li>调用 remove</li><li>从线程的 Map 删掉 Entry</li><li>切断这条强引用链</li></ol></div></div></figure>
+<figure class="lab lab-mount" id="demo-tlref" data-lab="tlref"><figcaption class="lab-top"><a class="lab-title" href="#demo-tlref">ThreadLocal 忘了 remove()，内存里会发生什么？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>忘记清理</strong><ol><li>局部变量离开作用域</li><li>GC 回收弱引用指向的 key</li><li>Entry 仍引用 value</li></ol></div><div class="path"><strong>finally 清理</strong><ol><li>调用 remove</li><li>从线程的 Map 删掉 Entry</li><li>切断这条强引用链</li></ol></div></div></figure>
 </section>
 <section id="u9-4"><h2><span class="no">9.4</span>父子线程传递</h2>
-<p><strong>普通 <code>ThreadLocal</code> 不能跨线程传递；<code>InheritableThreadLocal</code> 只在创建子线程时复制一次，线程池场景需借助阿里开源的 <code>TransmittableThreadLocal</code>（TTL）。</strong></p>
+<p>父线程里存的 <code>ThreadLocal</code> 数据，子线程能直接读到吗？<strong>默认不能。</strong> Java 提供了 <code>InheritableThreadLocal</code> 来支持继承，但在线程池场景下依然会失效，需要借助阿里开源的 <code>TransmittableThreadLocal</code>（TTL）。</p>
 <ul><li><strong><code>InheritableThreadLocal</code></strong>：在 <code>new Thread()</code> 时，把父线程的 <code>inheritableThreadLocals</code> 复制一份给新建的子线程。</li><li><strong>在线程池里失效的原因</strong>：它只在<strong>创建线程</strong>那一刻复制一次；线程池里的工作线程早就建好了，后续提交任务时不会重新复制，任务拿到的还是建线程时的旧值。</li><li><strong><code>TransmittableThreadLocal</code>（TTL）</strong>：阿里开源的第三方库，把复制时机从“创建线程”改到“<strong>提交任务</strong>”。用 <code>TtlRunnable</code> 包装任务后，提交时抓取父线程当前的值，任务执行前写入工作线程，执行完再恢复工作线程原状。常用于异步链路中传递 <code>traceId</code> 或多租户 ID。</li></ul>
 </section>
 <section id="u9-interview" class="interview"><h2>面试这样说</h2>
@@ -1922,9 +1936,10 @@ static class Entry extends WeakReference&lt;ThreadLocal&lt;?&gt;&gt; {
 <p class="core">并发容器是前面各类同步工具的综合应用：<code>ConcurrentHashMap</code> 组合了 CAS、<code>synchronized</code> 与 <code>volatile</code>，阻塞队列则基于 <code>ReentrantLock</code> 与 <code>Condition</code>。</p>
 <p>工程里很少手动给 <code>HashMap</code> 或 <code>ArrayList</code> 加锁，而是直接使用 JUC 提供的并发容器。本单元先实测普通容器在多线程写下的损坏现象，再看并发容器如何防住这些问题，最后看用锁最常见的事故——死锁。</p>
 <section id="u10-1"><h2><span class="no">10.1</span>HashMap 哪里不安全</h2>
-<p><strong>多线程同时写 <code>HashMap</code> 会引发丢数据、<code>size()</code> 计数不准，以及内部链表或红黑树结构被改坏成环导致线程卡死。</strong></p>
 <p>先回忆 <code>HashMap</code> 的结构：底层是一个数组，每个格子叫一个<strong>桶</strong>；哈希值落到同一个桶里的元素串成链表，链表过长时转为红黑树；元素数量超过阈值就<strong>扩容</strong>——建一个两倍大的新数组，把所有元素搬过去。</p>
-<p><strong>实测：4 个线程同时往同一个 <code>HashMap</code> 放 10 万个不同的 key（总计应为 400000）</strong>。放完后一边遍历统计桶里实际挂着多少元素，一边看 <code>size()</code> 返回多少。JDK 17 实测前 3 轮输出：</p>
+<p>4 个线程同时往同一个 <code>HashMap</code> 里各放 10 万个互不重复的 key，最后会是 400000 个吗？</p>
+<p><strong>不会。不仅数量每次都少，还可能出现 <code>size()</code> 对不上、抛异常，甚至线程永远卡死。</strong></p>
+<p>放完后一边遍历统计桶里实际挂着多少元素，一边看 <code>size()</code> 返回多少。JDK 17 实测前 3 轮输出：</p>
 <div class="cb"><pre data-lang="text"><code>第  1 轮：5 秒没写完，4 个线程卡在 java.util.HashMap$TreeNode.root 里空转
 第  2 轮：数一遍 341095 个，size() 报 396243
 第  3 轮：数一遍 311160 个，size() 报 312990</code></pre></div>
@@ -1937,7 +1952,8 @@ static class Entry extends WeakReference&lt;ThreadLocal&lt;?&gt;&gt; {
 <p>代码：<code>examples/HashMapRace.java</code></p>
 </section>
 <section id="u10-2"><h2><span class="no">10.2</span>ConcurrentHashMap 怎么保证线程安全</h2>
-<p><strong>JDK 8 的 <code>ConcurrentHashMap</code> 去掉了固定数量的分段锁，改用“空桶 CAS + 非空桶 <code>synchronized</code> 锁头节点 + <code>volatile</code> 无锁读”，将锁粒度细化到单个桶。</strong></p>
+<p>面对 <a href="#u10-1">10.1 节</a>的三种损坏，<code>ConcurrentHashMap</code> 怎么做到既线程安全又尽量不拖慢并发？</p>
+<p><strong>JDK 7 按段加锁，JDK 8 进一步把锁细化到了单个桶：空桶用 CAS，非空桶只锁桶头，读操作完全不加锁。</strong></p>
 <ul><li><strong>JDK 7</strong>：由 <code>Segment</code> 数组 + <code>HashEntry</code> 数组组成。每个 <code>Segment</code> 继承 <code>ReentrantLock</code>，相当于自带一把锁的小 <code>HashMap</code>（默认 16 段），不同段之间可以并发写，最多支持 16 个线程同时写。</li><li><strong>JDK 8</strong>：底层与 <code>HashMap</code> 一样是数组 + 链表 + 红黑树，锁粒度直接细化到<strong>单个桶</strong>：<ul><li><strong>空桶用 CAS</strong>：目标桶为空时，用 CAS 放入新节点，不加锁。</li><li><strong>非空桶锁头节点</strong>：桶里已有元素时，用 <code>synchronized</code> 锁住该桶的头节点再插入链表或红黑树，不同的桶互不干扰。</li><li><strong>读不加锁</strong>：节点的 <code>val</code> 和 <code>next</code> 字段均用 <code>volatile</code> 修饰，<code>get</code> 直接读到最新值。</li></ul></li></ul>
 <p><strong>几个关键设计取舍</strong>：</p>
 <ul><li><strong>为什么 JDK 8 去掉 <code>Segment</code></strong>：<code>Segment</code> 数量在创建时就固定了（默认 16），并发写上限卡死在 16；JDK 8 锁单个桶，数组有多少桶就能支持多高的并发写，扩容后并发度还会继续提高。</li><li><strong>为什么锁桶头用 <code>synchronized</code> 而不是 <code>ReentrantLock</code></strong>：锁粒度缩到单个桶后竞争很小，<code>synchronized</code> 大多停留在轻量级锁，开销极低；若给每个桶头维护一个基于 AQS 的 <code>ReentrantLock</code> 对象，内存占用会大得多。</li><li><strong>为什么不允许 <code>null</code> 作为 key 或 value</strong>：<code>get(key)</code> 返回 <code>null</code> 时会产生歧义——分不清是“键不存在”还是“值本来就是 <code>null</code>”。单线程 <code>HashMap</code> 可以再调 <code>containsKey</code> 确认，但并发场景下两次调用之间数据可能已变，无法确认。</li><li><strong>复合操作仍非原子</strong>：<code>if (!map.containsKey(k)) map.put(k, v)</code> 分两步执行，中间仍可能被其他线程插队；应改用原子的 <code>putIfAbsent</code>、<code>computeIfAbsent</code> 或 <code>merge</code>。</li></ul>
@@ -1946,9 +1962,9 @@ static class Entry extends WeakReference&lt;ThreadLocal&lt;?&gt;&gt; {
 </div></details>
 </section>
 <section id="u10-3"><h2><span class="no">10.3</span>ArrayList 并发问题与其他并发容器</h2>
-<p><strong>多线程同时写 <code>ArrayList</code> 会出现丢元素、留 <code>null</code> 甚至持续数组越界；选型时按读写比例与是否需要阻塞，在套锁包装和 JUC 并发容器之间选择。</strong></p>
 <p><strong>实测：<code>ArrayList</code> 并发 <code>add</code> 会怎样</strong></p>
-<p>4 个线程同时往同一个 <code>ArrayList</code> 各 <code>add</code> 10 万次，正确结果应为 400000。JDK 17 实测 3 轮：</p>
+<p>4 个线程同时往同一个 <code>ArrayList</code> 各 <code>add</code> 10 万次，最后会得到 400000 个元素吗？</p>
+<p><strong>不会。除了丢元素，还会冒出大量 <code>null</code>，甚至触发持续越界异常。</strong> JDK 17 实测 3 轮：</p>
 <div class="cb"><pre data-lang="text"><code>第 1 轮：size() = 146764，其中 null 13842 个，add 抛越界异常 0 次
 第 2 轮：size() = 126582，其中 null 9469 个，add 抛越界异常 2 次
 第 3 轮：size() = 431，其中 null 5 个，add 抛越界异常 399539 次，写完后读也越界
@@ -2093,7 +2109,7 @@ LockSupport.unpark(next.get());      // next 是指向下一个线程的引用�
 <ul><li>用 <code>if</code> 而不是 <code>while</code> 检查条件，醒来时没轮到自己却直接往下执行。</li><li>三个及以上线程时用 <code>notify()</code>，可能叫醒错的线程导致全员卡死。</li><li><code>ReentrantLock</code> 没在 <code>finally</code> 里释放锁。</li></ul>
 </section>
 <section id="u11-2"><h2><span class="no">11.2</span>两个线程交替打印奇偶数（1~100）</h2>
-<p><strong>两个线程交替打印只需按奇偶余数决定是否输出，但退出循环前必须再发一次 <code>notify()</code>，防止另一线程永远停在等待中。</strong></p>
+<p>两个线程按奇偶余数决定谁输出：轮到自己就打印并通知对方，没轮到就 <code>wait()</code>。留意下面代码循环外的最后一行 <code>notify()</code>：</p>
 <div class="cb"><pre data-lang="java"><code>public class OddEven {
     private static final Object LOCK = new Object();
     private static int num = 1;
@@ -2118,7 +2134,7 @@ LockSupport.unpark(next.get());      // next 是指向下一个线程的引用�
         }
     }
 }</code></pre></div>
-<p>每次 <code>wait()</code> 醒来都会回到 <code>while (num &lt;= MAX)</code> 重新判断，符合“在循环里等待”的规则。循环外最后那一行 <code>LOCK.notify()</code> 非常关键：当 <code>num</code> 打印到 100 时，另一个线程往往正停在 <code>wait()</code> 里，如果退出前不叫醒它，进程就永远无法正常结束。</p>
+<p>每次 <code>wait()</code> 醒来都会回到 <code>while (num &lt;= MAX)</code> 重新判断，符合“在循环里等待”的规则。循环外最后那一行 <code>LOCK.notify()</code> 如果删掉会怎样？<strong>程序可能永远不会退出</strong>——当 <code>num</code> 打印到 100 结束循环时，另一个线程往往正停在 <code>wait()</code> 里，不叫醒它就会一直等下去。</p>
 </section>
 <section id="u11-3"><h2><span class="no">11.3</span>生产者-消费者</h2>
 <p><strong>有界缓冲区的核心是队满时阻塞生产者、队空时阻塞消费者；用两个 <code>Condition</code> 可以把两类等待线程分开精准唤醒。</strong></p>

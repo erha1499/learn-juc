@@ -49,7 +49,9 @@ CompletableFuture.allOf(f1, f2, f3).join();
 
 `supplyAsync` 把任务提交给线程池并立刻返回 `CompletableFuture`，不阻塞当前线程；`thenCombine` 提前登记合并动作，`exceptionally` 登记异常兜底，直到最后调用 `join()` 主线程才真正停下来等。
 
-假设用户服务耗时 1.0 秒、订单服务耗时 1.4 秒、合并结果需要 0.1 秒，主线程另有 0.6 秒的独立工作。如果用 `Future` 在提交后立刻依次调用 `get()`，主线程会白等 1.4 秒，总耗时 2.1 秒；改用 `CompletableFuture` 登记回调，主线程先做完 0.6 秒的工作再等待，而且最后查完的线程（`pool-2`）会顺手完成合并，总耗时降到 1.5 秒。（单纯为了不阻塞独立工作，`Future` 也能把 `get()` 挪到独立工作之后，但无法把合并步骤挂给工作线程自动接力。）
+假设用户服务耗时 1.0 秒、订单服务耗时 1.4 秒、合并结果需要 0.1 秒，主线程另有 0.6 秒的独立工作。如果先用 `Future` 依次 `get()`，和用 `CompletableFuture` 提前登记回调相比，总耗时各是多少？
+
+**立即 `get()` 要 2.1 秒，登记回调只要 1.5 秒。** 前者让主线程白等了 1.4 秒才去做独立工作；后者让主线程先做完 0.6 秒的工作再等待，而且最后查完的线程（`pool-2`）会顺手完成合并。（单纯为了不阻塞独立工作，`Future` 也能把 `get()` 挪到独立工作之后，但无法把合并步骤挂给工作线程自动接力。）
 
 [演示 · Future 立即 get 与 CompletableFuture 登记回调对比](https://erha1499.github.io/learn-juc/#demo-cf)
 
@@ -96,7 +98,9 @@ CompletableFuture.allOf(f1, f2, f3).join();
 
 ## 8.5 为什么要自定义线程池
 
-**不传线程池时，`CompletableFuture` 默认使用全 JVM 共享的 `ForkJoinPool.commonPool()`，线程数少，IO 任务极易把它占满。**
+调用 `CompletableFuture.supplyAsync` 时不传自定义线程池，会出什么问题？
+
+**它会默认使用全 JVM 共享的 `ForkJoinPool.commonPool()`，线程数很少，几个慢 IO 调用就可能把它占满。**
 
 - **避免拖垮全局池**：`ForkJoinPool.commonPool()` 是 JDK 内置的全局默认线程池（集合并行流 `parallelStream` 也共用它），默认线程数只有 `CPU 核数 - 1`。业务里的远程调用、查数据库大多耗时在等 IO，几个慢接口就能把公共池占满，连带拖慢整个进程里其他依赖它的代码。
 - **按业务隔离与调参**：自定义线程池能按 IO 密集型配置线程数、设置独立队列与拒绝策略，并给线程加上业务前缀方便排查。

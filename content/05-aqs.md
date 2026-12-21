@@ -55,9 +55,11 @@ if (lock.tryLock(1, TimeUnit.SECONDS)) {   // 最多等 1 秒
 
 ## 5.2 等待 ReentrantLock 的线程状态
 
-**抢不到 `ReentrantLock` 的线程不是 BLOCKED，而是被 `LockSupport.park()` 挂起进入 WAITING 状态，并在 AQS 队列中排队。**
+3.2 节看到，抢不到 `synchronized` 锁的线程状态是 BLOCKED。换成 `ReentrantLock`，抢不到锁的线程还是 BLOCKED 吗？
 
-对比 3.2 节的 `synchronized` 实验：同样让 `owner` 线程拿着 `ReentrantLock` 休眠 3 秒，`t2` 和 `t3` 先后来抢，打印锁对象、排队线程数和三个线程的状态。JDK 17 实测输出：
+**不是，它们会进入 WAITING 状态。**
+
+做一组对照实验：同样让 `owner` 线程拿着 `ReentrantLock` 休眠 3 秒，`t2` 和 `t3` 先后来抢，打印锁对象、排队线程数和三个线程的状态。JDK 17 实测输出：
 
 ```text
 java.util.concurrent.locks.ReentrantLock@7e9e5f8a[Locked by thread owner]
@@ -230,9 +232,9 @@ public final boolean release(int arg) {
 
 ## 5.5 公平锁与非公平锁
 
-**公平锁抢锁前先看队列里是否已有等待线程，非公平锁直接插队 CAS；非公平锁省掉了大量线程挂起与唤醒，吞吐量高得多。**
+回到 5.4 节第 ⑤ 步：T1 刚刚释放锁并叫醒 T2，T2 还没来得及重新 CAS。这时新来的线程 T4 调用 `lock()`，该让它直接抢，还是排到队尾？
 
-回到 5.4 节第 ⑤ 步：T1 刚刚释放锁并叫醒 T2，T2 还没来得及重新 CAS。这时新来的线程 T4 调用 `lock()`，该不该让它直接拿走锁？
+这就是**非公平锁**与**公平锁**的分岔点：
 
 - **非公平锁（`ReentrantLock` 默认）**：允许插队。T4 不看队列直接 CAS，成功就拿走锁，刚醒来的 T2 白醒一次、继续 `park`。
 - **公平锁（`new ReentrantLock(true)`）**：不许插队。T4 抢锁前先调 `hasQueuedPredecessors()` 检查队列里有没有比自己早来的线程，有就老实去队尾排队。
@@ -255,7 +257,7 @@ if (c == 0) {
 > - **非公平锁** T2 被唤醒 → T4 可能抢先拿到锁 → T2 重新等待
 > - **公平锁** T2 被唤醒 → T4 看到有人排队，转到队尾 → T2 先拿到锁
 
-**非公平锁到底快多少？** 让 4 个线程各自加锁解锁 10 万次（共 40 万次），统计总耗时以及“锁换了几次主人”（本次持锁线程与上次不同），两列都是越小越好。JDK 17 实测 3 轮结果接近，取第 1 轮：
+**两种策略的速度差多少？** 让 4 个线程各自加锁解锁 10 万次（共 40 万次），统计总耗时以及“锁换了几次主人”（本次持锁线程与上次不同），两列都是越小越好。JDK 17 实测 3 轮结果接近，取第 1 轮：
 
 | 锁 | 耗时 | 锁换主人的次数（共加锁 40 万次） |
 | --- | --- | --- |
@@ -270,7 +272,7 @@ if (c == 0) {
 
 ## 5.6 Condition
 
-**`Condition` 允许一把 `ReentrantLock` 挂多个独立的条件队列，实现按条件精准唤醒，避免把无关线程一起叫醒。**
+用 `synchronized` 时，所有等待条件的线程都挤在同一个 WaitSet 里。`ReentrantLock` 怎么按不同条件分开唤醒？**通过 `Condition`，为一把锁挂上多个独立的条件队列。**
 
 用法上，`Condition` 由锁对象创建，与 `synchronized` 的 `wait` / `notify` 一一对应，规则也完全相同（**必须先持锁再调用，`await()` 必须放在 `while` 循环里**，原因见 3.3 节）：
 
@@ -302,7 +304,7 @@ notEmpty.signal();                                // 只叫醒消费者
 
 这与 Monitor 里线程从 WaitSet 回到 EntryList（见 3.2 节）完全对应：被 `signal()` 不代表立刻继续执行，仍要重新排队抢锁。
 
-[演示 · Condition 的 signal 把消费者移到哪里？](https://erha1499.github.io/learn-juc/#demo-cond)
+[演示 · 生产者 signal 后，等待的消费者去了哪里？](https://erha1499.github.io/learn-juc/#demo-cond)
 
 > - **等待数据** C1、C2 先后 await → 进入条件队列 → 等生产者放入数据
 > - **收到通知** 生产者 signal → C1 转入同步队列 → 重新拿到锁后检查数据

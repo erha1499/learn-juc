@@ -41,9 +41,11 @@ HotSpot 用 C++ 对象 `ObjectMonitor` 实现 Monitor，理解它要把握三个
 | EntryList | 门口排队、等着进诊室的人 | BLOCKED |
 | WaitSet | 看到一半发现化验结果没出来，主动出门去休息室等叫号的人 | WAITING 或 TIMED\_WAITING |
 
-在锁内调用 `wait()` 会释放锁进入 WaitSet，而调用 `sleep()` 只是暂停执行、不会释放锁（3.3 节会展开对比）。假设三个线程共用同一把锁：`waiter` 先拿到锁后调用 `wait()` 进休息室等待，`owner` 拿到锁后调用 `notify()` 叫号但还没走出诊室，`blocked` 同时在门口排队。只要 `owner` 还没释放锁，`waiter` 和 `blocked` 都进不去：
+在锁内调用 `wait()` 会释放锁进入 WaitSet，而调用 `sleep()` 只是暂停执行、不会释放锁（3.3 节会展开对比）。假设三个线程共用同一把锁：`waiter` 先拿到锁后调用 `wait()` 进休息室等待，`owner` 拿到锁后调用 `notify()` 叫号但还没走出诊室，`blocked` 同时在门口排队。
 
-[演示 · Monitor 三区流转：收到 notify 后，waiter 还要等什么？](https://erha1499.github.io/learn-juc/#demo-monitordemo)
+`waiter` 收到 `notify()` 后，能立刻继续执行吗？**不能。只要 `owner` 还没释放锁，`waiter` 只能先回到门口排队，和 `blocked` 一起重新抢锁：**
+
+[演示 · 收到 notify 后，waiter 能立刻继续执行吗？](https://erha1499.github.io/learn-juc/#demo-monitordemo)
 
 ![Monitor 的三个区域 · 线程在其间的流转与状态](img/monitor.png)
 
@@ -142,16 +144,18 @@ synchronized (lock) {
 }
 ```
 
-当多个线程等待不同条件时，用 `notify()` 很容易叫醒“错的人”。比如三个线程 A、B、C 轮流打印各自字母：A 打印完把轮次改成轮到 B，然后调用 `notify()`，结果 JVM 挑中了在等待的 C；C 醒来发现没轮到自己又回去 `wait()`，B 就会一直等不到通知，最终全员卡死。换成 `notifyAll()` 把 B 和 C 一起叫起来，才能保证 B 拿到锁继续打印：
+当多个线程等待不同条件时，如果只调用 `notify()` 会怎样？**可能叫醒“错的人”，导致全员卡死。**
 
-[演示 · 三个线程轮流打印时，notify 叫醒了错的线程](https://erha1499.github.io/learn-juc/#demo-notifydemo)
+比如三个线程 A、B、C 轮流打印各自字母：A 打印完把轮次改成轮到 B，然后调用 `notify()`；如果 JVM 随机挑中了 C，C 醒来发现没轮到自己又回去 `wait()`，B 就会一直等不到通知。换成 `notifyAll()` 把 B 和 C 一起叫起来，才能保证 B 拿到锁继续打印：
+
+[演示 · 三个线程轮流打印，只用 notify 会怎样？](https://erha1499.github.io/learn-juc/#demo-notifydemo)
 
 > - **notify** C 抢到锁 → 发现没轮到自己，再次等待 → B 可能一直等不到通知
 > - **notifyAll** B 和 C 都能竞争 → C 先拿锁，又去等待 → B 仍能拿锁打印
 
 ## 3.4 对象头里的 Mark Word
 
-**在锁膨胀之前，对象的锁状态、hashCode 和 GC 年龄都复用存在对象头开头 8 字节的 Mark Word 里。**
+3.2 节提到，没有竞争时根本不会分配 Monitor。那对象的锁状态记在哪里？**记在对象头开头 8 字节的 Mark Word 里。**
 
 Mark Word 一共 64 位，要同时承载多项信息，因此按**末尾两位（锁标志位）**决定如何解读其余位：
 

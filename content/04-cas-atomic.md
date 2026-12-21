@@ -6,7 +6,7 @@ CAS 是一条 CPU 原子指令：先比较内存里的当前值是否等于预�
 
 ## 4.1 不加锁的 count++
 
-**用 `AtomicInteger` 替代普通 `int`，不加锁也能让并发自增结果完全正确，代价是竞争激烈时会反复重试。**
+不加锁，多个线程并发执行 `count++` 能算对吗？**可以。用 `AtomicInteger` 替代普通 `int`，结果每次都准确，代价是竞争激烈时会反复重试。**
 
 让 4 个线程各自对同一个计数器加 10 万次，正确结果应为 400000。对照组用普通 `int`，实验组用 JDK 提供的 `AtomicInteger`，每次自增的核心循环如下：
 
@@ -60,9 +60,9 @@ public final int getAndAddInt(Object o, long offset, int delta) {
 }
 ```
 
-假设内存里的 `value` 初值是 5，线程 T1 和 T2 同时调用 `getAndIncrement()`，下面跟踪 CAS 如何避免丢掉其中一次自增：
+假设内存里的 `value` 初值是 5，线程 T1 和 T2 同时调用 `getAndIncrement()` 并都读到了 5，接下来会发生什么？
 
-[演示 · 两个线程都读到 5，CAS 怎样避免丢掉一次更新？](https://erha1499.github.io/learn-juc/#demo-cas)
+[演示 · 两个线程都读到 5，CAS 会怎么处理？](https://erha1499.github.io/learn-juc/#demo-cas)
 
 > - **第一次** T1 把 5 改成 6 → T2 还以为是 5 → T2 更新失败
 > - **重试** T2 重读得到 6 → 比较并写入 7 → 两次自增都生效
@@ -87,7 +87,7 @@ int stamp = ref.getStamp();
 ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);
 ```
 
-[演示 · ABA 问题中，栈顶又变回 A，下一项还是 B 吗？](https://erha1499.github.io/learn-juc/#demo-aba)
+[演示 · 栈顶从 A 变 B 又变回 A，CAS 会察觉吗？](https://erha1499.github.io/learn-juc/#demo-aba)
 
 > - **只比较引用** 栈顶又是 A → T1 沿用旧的下一项 B → 把已移走的 B 放回栈顶
 > - **加上版本号** 版本从 0 变成 3 → T1 重读 A 的下一项 → 弹出 A 后栈顶是 C
@@ -111,9 +111,9 @@ ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);
 
 ## 4.5 LongAdder
 
-**高并发计数下 `LongAdder` 比 `AtomicLong` 快得多，核心做法是把对单个变量的争抢分散到多个 `Cell` 上。**
+既然已经有了 `AtomicLong`，高并发计数场景为什么还要再提供一个 `LongAdder`？**因为 `AtomicLong` 所有线程争抢同一个变量容易频繁重试，`LongAdder` 把争抢分散到了多个 `Cell` 上。**
 
-`AtomicLong` 的瓶颈在于所有线程争抢同一个 `value`，高并发时大量 CAS 失败重试（就像 4.1 节看到的）。`LongAdder` 改为分段累加：
+具体做法是分段累加：
 
 1. 内部维护一个基础值 `base` 和一个 `Cell[] cells` 数组。
 2. 没有竞争时，直接 CAS 修改 `base`，开销与 `AtomicLong` 相同。
