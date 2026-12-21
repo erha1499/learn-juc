@@ -1,35 +1,37 @@
 # Java 并发学习手册
 
-## 导读：两个线程各加一次，为什么只多了 1？
+## 导读：两个线程各执行一次 `count++`，结果为什么可能是 1？
 
-共享计数器 `count` 从 0 开始，T1 和 T2 各执行一次 `count++`。这次，两个线程都先读到了 0。
+假设共享变量 `count` 的初值是 0，线程 T1 和 T2 各执行一次 `count++`。正常预期结果是 2，但并发执行时，结果可能是 1。
 
-| 步骤 | 线程 T1 | 线程 T2 | count |
+原因在于 `count++` 并不是一步完成的，而是拆成“读出当前值、加 1、写回内存”三步。如果两个线程在对方写回之前就先后读到了 0，执行过程就会交错成下面这样：
+
+| 步骤 | 线程 T1 | 线程 T2 | 内存里的 count |
 | --- | --- | --- | --- |
 | 1 | 读到 0 | | 0 |
 | 2 | | 读到 0 | 0 |
-| 3 | 写回 1 | | 1 |
-| 4 | | 写回 1 | 1 |
+| 3 | 算出 1 并写回 | | 1 |
+| 4 | | 算出 1 并写回 | 1 |
 
-**T2 用的是第二步读到的 0。** 它算出的也是 1，写回时就覆盖了 T1 的更新。用同一把锁保护读、加一、写回这三步，后拿到锁的线程就会读到 1，最后写回 2。[在 2.2 节对比两种执行顺序](https://erha1499.github.io/learn-juc/#demo-race)
+**T2 用的是第 2 步读到的旧值 0。** 它同样算出 1，写回时覆盖了 T1 的更新。用同一把锁保护“读、加 1、写回”这三步，后拿到锁的线程就会读到 1，最终写回 2。[在 2.2 节对比两种执行顺序](https://erha1499.github.io/learn-juc/#demo-race)
 
-从第一个线程启动，到线程池处理一批任务，始终可以追问三个问题。**谁读了哪个值？谁能修改它？下一个线程什么时候才能继续？**
+Java 并发要解决的，正是多个线程读写共享数据时如何保证可见、互斥与有序，以及如何复用线程、协调多个任务。
 
 ### 单元顺序
 
 | 单元 | 这一单元解决什么问题 | 依赖前置 |
 | --- | --- | --- |
-| [一 线程基础](01-thread-basics.md) | 线程怎么启动、等待和停止？ | 无 |
-| [二 JMM 与 volatile](02-jmm-volatile.md) | 另一个线程能看到我的修改吗？为什么自增还会丢？ | 一 |
-| [三 synchronized](03-synchronized.md) | 同一把锁怎样保护共享数据？ | 二 |
-| [四 CAS 与原子类](04-cas-atomic.md) | 不加锁，怎样发现数值已经被别人改过？ | 二 |
-| [五 ReentrantLock 与 AQS](05-aqs.md) | 等锁的线程被唤醒，锁就归它了吗？ | 三、四 |
-| [六 Semaphore、CountDownLatch 与读写锁](06-aqs-synchronizers.md) | 怎么限制并发数、等待一组任务或允许多个线程同时读？ | 五 |
-| [七 线程池](07-thread-pool.md) | 提交的任务会立刻执行、排队还是被拒绝？ | 一、六 |
-| [八 Future 与 CompletableFuture](08-completable-future.md) | 两个查询都结束后，谁来合并结果？ | 七 |
-| [九 ThreadLocal](09-threadlocal.md) | 线程被复用后，旧请求的数据为什么还在？ | 一 |
-| [十 并发容器与死锁](10-concurrent-containers.md) | 多个线程怎么安全地改同一张表？怎样避免死锁？ | 四、六 |
-| [十一 手写实操题](11-hands-on.md) | 怎样让三个线程轮流打印 ABC？ | 三、六 |
+| [一 线程基础](01-thread-basics.md) | 线程的创建、六种状态、正确停止方式与切换开销 | 无 |
+| [二 JMM 与 volatile](02-jmm-volatile.md) | 可见性、有序性与原子性问题，以及 volatile 的作用与边界 | 一 |
+| [三 synchronized](03-synchronized.md) | Monitor 结构、wait/notify 协作、Mark Word 与锁升级 | 二 |
+| [四 CAS 与原子类](04-cas-atomic.md) | 无锁更新原理、ABA 问题、LongAdder 与乐观锁 | 二 |
+| [五 ReentrantLock 与 AQS](05-aqs.md) | ReentrantLock 用法、AQS 排队与唤醒、公平锁和 Condition | 三、四 |
+| [六 Semaphore、CountDownLatch 与读写锁](06-aqs-synchronizers.md) | 用 AQS 共享模式实现限流、等待一组任务、循环屏障与读写分离 | 五 |
+| [七 线程池](07-thread-pool.md) | 核心参数、任务提交流程、阻塞队列、拒绝策略与线程复用 | 一、六 |
+| [八 Future 与 CompletableFuture](08-completable-future.md) | 异步获取结果、串联与合并多个异步任务、线程池隔离 | 七 |
+| [九 ThreadLocal](09-threadlocal.md) | 线程私有数据隔离、弱引用与内存泄漏、跨线程传递 | 一、七 |
+| [十 并发容器与死锁](10-concurrent-containers.md) | HashMap 与 ArrayList 并发问题、ConcurrentHashMap、死锁预防与排查 | 四、六 |
+| [十一 手写实操题](11-hands-on.md) | 循环打印 ABC、交替打印奇偶、生产者-消费者与简易线程池 | 三、六、七 |
 
 ### 怎么读这份手册
 

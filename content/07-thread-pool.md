@@ -1,18 +1,20 @@
 # 单元七 线程池
 
-线程池是一个**生产者-消费者模型**：提交任务的线程是生产者，阻塞队列是缓冲区，线程池里的线程是消费者。线程能复用，是因为每个线程都在一个循环里不停地从队列取任务。
+线程池本质上是一个**生产者-消费者模型**：调用方提交任务进阻塞队列，池里的工作线程在循环中不停取任务执行，从而实现线程复用。
 
-单元一说过，Java 线程就是内核线程，创建、销毁都不便宜。本单元看线程池怎么把建好的线程留下来反复用，以及任务太多时怎么排队、怎么拒绝。
+单元一讲过，Java 平台线程对应内核线程，频繁创建和销毁成本很高。本单元看 `ThreadPoolExecutor` 如何复用线程、安排任务排队或拒绝，以及工程中如何配置参数。
 
 ## 7.1 为什么用线程池
 
-- **降低资源消耗**：Java 线程是内核线程（单元一），创建销毁贵，复用更划算。
-- **提高响应速度**：任务来了不用等创建线程。
-- **可管理**：限制并发数、缓冲任务、统一监控和拒绝。无限制地 new Thread 会耗尽内存和 CPU。
+**使用线程池的核心价值有三点：复用线程降开销、省去建线程的等待时间，以及用队列和拒绝策略兜住并发洪峰。**
 
-“线程池和直接开三个线程比有什么优势”也是这三点：线程用完不销毁、任务多了可以排队、过载时有拒绝策略兜底。
+- **降低资源消耗**：线程执行完任务不销毁而是留下来复用，避开反复创建和销毁内核线程的系统开销（见单元一）。
+- **提高响应速度**：任务到达时可以直接交给现成线程，不必临时申请创建。
+- **可控与兜底**：统一限制最大并发数、用队列缓冲突发流量、过载时走拒绝策略，防止无节制 `new Thread` 耗尽内存和 CPU。
 
-## 7.2 七个参数
+## 7.2 七个参数与基本写法
+
+**自定义线程池统一通过 `ThreadPoolExecutor` 构造器的 7 个参数控制线程规模、缓冲队列、线程命名和拒绝策略。**
 
 ```java
 public ThreadPoolExecutor(int corePoolSize,
@@ -26,87 +28,113 @@ public ThreadPoolExecutor(int corePoolSize,
 
 | 参数 | 含义 | 类比（银行窗口） |
 | --- | --- | --- |
-| corePoolSize | 核心线程数，默认不会被回收 | 常开的窗口 |
-| maximumPoolSize | 最大线程数（核心 + 非核心） | 最多能开的窗口 |
-| keepAliveTime + unit | 非核心线程空闲多久后销毁 | 临时窗口闲多久就关闭 |
-| workQueue | 任务队列 | 等候区的椅子 |
-| threadFactory | 创建线程的工厂，用来设置线程名、是否守护等 | 给柜员发工牌 |
-| handler | 线程和队列都满时的拒绝策略 | 等候区也满了怎么办 |
+| `corePoolSize` | 核心线程数，默认空闲时也不回收 | 常开的窗口 |
+| `maximumPoolSize` | 最大线程数（核心 + 非核心） | 最多能开的窗口 |
+| `keepAliveTime` + `unit` | 非核心线程空闲多久后销毁 | 临时窗口闲多久后关闭 |
+| `workQueue` | 存放等待任务的阻塞队列 | 等候区的座椅 |
+| `threadFactory` | 创建线程的工厂，用来设线程名、是否守护等 | 给柜员发工牌 |
+| `handler` | 线程数和队列都满时的拒绝策略 | 等候区也满了怎么办 |
 
-## 7.3 提交一个任务时发生了什么
+创建好线程池后，调用 `execute(Runnable)` 提交不需要返回值的任务，或调用 `submit(...)` 提交需要通过 `Future` 取结果的任务（两者区别见 7.7 节）：
 
-`execute(task)` 的判断顺序：
+```java
+pool.execute(() -> System.out.println("run by " + Thread.currentThread().getName()));
+Future<Integer> f = pool.submit(() -> 1 + 1);
+```
 
-1. 当前线程数 < corePoolSize → **创建核心线程**执行它（即使有核心线程空闲，也会新建）。
-2. 否则，尝试**放入队列**。
-3. 队列满了 → 线程数 < maximumPoolSize 时**创建非核心线程**执行这个新任务。
-4. 线程数也到了 max → **执行拒绝策略**。
+## 7.3 任务提交流程
 
-假设核心线程数为 2，最多开 4 个线程，队列能放 3 个任务。一次提交 5 个长任务，前 2 个在执行，后 3 个排队。**如果还没有任务完成，第 6、7 个任务会各自新建线程执行，第 8 个触发拒绝策略。**
+**调用 `execute(task)` 时，线程池按“核心线程 → 任务队列 → 非核心线程 → 拒绝策略”四步决策：先排队，队列满了才扩线程。**
+
+1. 当前线程数 < `corePoolSize` → **新建核心线程**执行该任务（即使已有核心线程空闲，也会新建）。
+2. 否则，尝试把任务**放入队列**。
+3. 队列满了 → 若线程数 < `maximumPoolSize`，**新建非核心线程**直接执行这个新任务。
+4. 线程数也已达到上限 → **执行拒绝策略**。
+
+假设核心线程数为 2、最大线程数为 4、队列容量为 3。连续提交 5 个耗时较长的任务：前 2 个由核心线程执行，第 3 到 5 个进队列等待。**如果此时还没有任务完成，第 6、7 个任务会各自新建非核心线程立刻执行，第 8 个触发拒绝策略。**
 
 [演示 · 线程池模拟器](https://erha1499.github.io/learn-juc/#demo-pool)
 
 ![ThreadPoolExecutor.execute 的判断流程 · 3 个判断，4 种结果](img/thread-pool.png)
 
-反直觉的点：**是先进队列，队列满了才扩到 max 线程**。所以用无界队列时，maximumPoolSize 完全不起作用。这个设计偏向 CPU 密集型任务。有些 Web 服务器的线程池为了 IO 密集型请求，改成了“先扩线程到 max，再进队列”。
+容易搞反的一点是**先进队列，队列满后才扩到最大线程数**。因此如果配了无界队列，`maximumPoolSize` 形同虚设。这种设计偏向 CPU 密集型任务——CPU 核数有限，线程超过核数只会增加切换开销，不如先缓冲排队；而部分 Web 容器（如 Tomcat）面对大量等 IO 的请求，会改写成“先扩到最大线程，再进队列”。
 
 ### 深入一层（可跳过）：入队后的二次检查
 
-任务放进队列后，execute 还会再检查一次：线程池如果已经关闭（调过 shutdown，7.7 节），就把任务移出队列并拒绝；线程数如果是 0，就补一个线程。
+任务成功入队后，`execute` 还会再检查一次：若线程池已关闭（调用过 `shutdown`，见 7.7 节），就把任务移出队列并拒绝；若当前线程数是 0，就补建一个非核心线程来消费队列。
 
-后一条回答了“核心线程数能不能设为 0”：可以。任务会先进队列，二次检查发现线程数为 0，就创建一个非核心线程来处理。但队列很大时，就只有这一个线程在干活，空闲超时后线程数又回到 0。
+这也是 `corePoolSize` 允许设为 0 的原因：任务先入队，二次检查发现工作线程为 0 便补建一个线程处理；不过在队列很大时，就只有这一个线程干活，空闲超时后线程数又回到 0。
 
 ## 7.4 四种拒绝策略
 
-| 策略 | 行为 | 适用 |
-| --- | --- | --- |
-| AbortPolicy（默认） | 抛 `RejectedExecutionException` | 需要感知失败的场景 |
-| CallerRunsPolicy | 由提交任务的线程自己执行 | 不允许丢任务 |
-| DiscardPolicy | 静默丢弃 | 不重要的任务 |
-| DiscardOldestPolicy | 丢掉队列里最老的任务，再重试提交 | 新任务比旧任务重要 |
+**线程数和队列同时打满时，新任务交给 `RejectedExecutionHandler` 处理，默认策略是直接抛出异常。**
 
-- **希望尽量不丢任务**：选 CallerRunsPolicy。它还自带“反压”效果：调用方忙于执行任务，就没空继续提交了。
-- **CallerRunsPolicy 的风险**：如果提交者是处理 Web 请求的线程或主线程，一个慢任务就会堵住它，导致接口大面积变慢。解决：合理设置队列和线程数；或自定义拒绝策略，把任务持久化到数据库或 MQ，稍后再拉取执行。
+| 策略 | 行为 | 适用场景 |
+| --- | --- | --- |
+| `AbortPolicy`（默认） | 抛出 `RejectedExecutionException` | 需要调用方立刻感知过载 |
+| `CallerRunsPolicy` | 由提交任务的线程自己执行 | 尽量不丢任务，借此给提交方降速 |
+| `DiscardPolicy` | 静默丢弃新任务 | 允许丢弃的次要统计或日志 |
+| `DiscardOldestPolicy` | 丢掉队头最老的任务，再重试提交 | 新数据比旧数据更有价值 |
+
+选用 `CallerRunsPolicy` 时要注意权衡：它自带“反压”效果（提交方忙着跑任务，自然来不及继续提交），但如果提交方是处理 Web 请求的线程或主线程，一个慢任务会堵住整条链路，拖慢接口响应。遇到重要且不能堵住主流程的任务，可以自定义拒绝策略，把溢出的任务持久化到数据库或消息队列（MQ）稍后补偿。
 
 ## 7.5 阻塞队列与内置线程池
 
-| 队列 | 特点 | 谁在用 |
+**线程池靠阻塞队列缓冲任务；工程中应手动创建 `ThreadPoolExecutor` 并配上有界队列，避免 `Executors` 内置工厂的无界队列或无界线程引发 OOM。**
+
+**阻塞队列（`BlockingQueue`）** 是线程安全的队列，特点是队列空时取元素的线程可以等待，队列满时放元素的线程也可以等待。它的入队与出队方法按“满/空时的行为”分为四组：
+
+| 放 / 取 | 队列满或空时的行为 |
+| --- | --- |
+| `add` / `remove` | 直接抛异常 |
+| `offer` / `poll` | 立刻返回 `false` / `null`（`execute` 入队用 `offer`，队列满时不阻塞提交者） |
+| `put` / `take` | 一直阻塞等待 |
+| `offer(e, timeout)` / `poll(timeout)` | 等待指定时间，超时返回 `false` / `null` |
+
+线程池常用的几种阻塞队列：
+
+| 队列 | 特点 | 常见使用处 |
 | --- | --- | --- |
-| ArrayBlockingQueue | 数组实现，有界，一把锁 | 自定义线程池常用 |
-| LinkedBlockingQueue | 链表，默认容量 `Integer.MAX_VALUE`（几乎无界），读写两把锁 | FixedThreadPool、SingleThreadExecutor |
-| SynchronousQueue | 不存任务，放一个必须等一个取 | CachedThreadPool |
-| DelayedWorkQueue | 按延迟时间排序的堆，无界 | ScheduledThreadPool |
-| PriorityBlockingQueue | 优先级堆，无界 | 优先级线程池 |
+| `ArrayBlockingQueue` | 数组实现，有界，一把锁 | 自定义线程池常用 |
+| `LinkedBlockingQueue` | 链表，默认容量 `Integer.MAX_VALUE`（近乎无界），读写两把锁 | `FixedThreadPool`、`SingleThreadExecutor` |
+| `SynchronousQueue` | 不存任务，放一个必须等一个取走 | `CachedThreadPool` |
+| `DelayedWorkQueue` | 按延迟时间排序的堆，无界 | `ScheduledThreadPool` |
+| `PriorityBlockingQueue` | 按优先级排序的堆，无界 | 需要按优先级消费任务 |
 
-**为什么不推荐用 Executors 内置线程池**：
+**为什么不推荐用 `Executors` 内置线程池**：
 
-- `FixedThreadPool`、`SingleThreadExecutor`：队列几乎无界，任务堆积导致 **OOM**。
-- `CachedThreadPool`：max 是 `Integer.MAX_VALUE`，任务多时无限建线程导致 **OOM**。
-- `ScheduledThreadPool`：队列无界，同样的问题。
-- 正确做法：直接 `new ThreadPoolExecutor(...)`，用有界队列，并明确设置拒绝策略。
+- `FixedThreadPool`、`SingleThreadExecutor`：队列默认近乎无界，请求堆积会耗尽堆内存导致 **OOM**。
+- `CachedThreadPool`：最大线程数是 `Integer.MAX_VALUE`，高并发下无限建线程同样导致 **OOM**。
+- `ScheduledThreadPool`：队列无界，隐患相同。
+
+推荐写法是直接 `new ThreadPoolExecutor(...)`，明确指定有界队列、拒绝策略和带业务前缀的线程名（排查问题时 `jstack` 一眼就能定位是哪个业务池的线程）：
 
 ```java
+AtomicInteger seq = new AtomicInteger(1);
 ThreadPoolExecutor pool = new ThreadPoolExecutor(
         4, 8, 60, TimeUnit.SECONDS,
         new ArrayBlockingQueue<>(1000),
-        new ThreadFactoryBuilder().setNameFormat("order-pool-%d").build(), // Guava，给线程命名
+        r -> new Thread(r, "order-pool-" + seq.getAndIncrement()),
         new ThreadPoolExecutor.CallerRunsPolicy());
 ```
 
-线程命名：用 Guava 的 `ThreadFactoryBuilder`，或自己实现 `ThreadFactory`。出问题时 jstack 能一眼看出是哪个业务的线程。
+如果项目已引入 Guava，也可以用 `ThreadFactoryBuilder` 来配置线程名和守护标志。
 
-## 7.6 线程是怎么复用的
+## 7.6 线程复用与回收原理
 
-线程池里的每个线程都包在一个 **Worker** 对象里。Worker 持有一个 `Thread`，以及创建它时带来的第一个任务 `firstTask`；它本身也是一个 Runnable，线程启动后执行的是 `runWorker`：
+**线程池能复用线程，是因为每个工作线程启动后都在 `runWorker` 的循环里不断从队列取任务并直接调用 `task.run()`。**
+
+线程池把每个工作线程包装成一个 **`Worker`** 对象。`Worker` 持有线程本身和创建时顺带接手的第一个任务 `firstTask`，自身也实现了 `Runnable`，启动后执行 `runWorker`：
 
 ```java
 final void runWorker(Worker w) {
+    Thread wt = Thread.currentThread();
     Runnable task = w.firstTask;
     w.firstTask = null;
-    while (task != null || (task = getTask()) != null) {   // ← 复用的秘密
+    while (task != null || (task = getTask()) != null) {   // 线程复用的核心循环
         w.lock();
         try {
-            beforeExecute(wt, task);   // 钩子方法
+            beforeExecute(wt, task);   // 留给子类扩展的空方法（钩子方法）
             task.run();                // 直接调 run，不是 start
             afterExecute(task, null);  // 钩子方法
         } finally {
@@ -118,62 +146,61 @@ final void runWorker(Worker w) {
 }
 ```
 
-- `getTask()` 从队列取任务：允许回收的线程用 `poll(keepAliveTime)`，超时返回 null，线程就退出了；否则用 `take()` 一直阻塞。这就是 keepAliveTime 的实现。
-- **核心线程和非核心线程在代码里没有标记**，只按“当前数量是否 > corePoolSize”决定谁用 poll。
-- **核心线程会被回收吗？** 默认不会。调 `allowCoreThreadTimeOut(true)` 后也会按 keepAliveTime 回收。
-- **核心线程空闲时是什么状态？** 阻塞在 `workQueue.take()` 上。队列内部用 Condition.await，底层是 park，所以是 **WAITING**。
+- **`keepAliveTime` 的实现**：`getTask()` 从队列取任务。允许回收的线程调用 `workQueue.poll(keepAliveTime, unit)`，超时拿不到任务就返回 `null`，跳出 `while` 循环并销毁线程；不允许回收的线程调用 `workQueue.take()` 一直阻塞等待。
+- **核心与非核心没有静态标签**：代码里并不记录“哪个线程是核心线程”，只看当前总线程数是否大于 `corePoolSize`，大于就走 `poll` 超时淘汰。
+- **核心线程能否回收**：默认不回收；调用 `allowCoreThreadTimeOut(true)` 后，核心线程空闲超时同样会回收。
+- **空闲核心线程处于什么状态**：阻塞在 `workQueue.take()` 上。阻塞队列内部用的是 `Condition.await()`，底层是 `LockSupport.park()`，因此状态为 **WAITING**。
 
 ### 深入一层（可跳过）：ctl 与 Worker 的锁
 
-**ctl：一个变量存两个信息**。`AtomicInteger ctl` 的高 3 位是运行状态，低 29 位是线程数。放在一起是为了用一次 CAS 同时判断和修改“状态 + 数量”，不用加锁。五种状态：
+**`ctl`：一个变量同时记录状态与数量**。`AtomicInteger ctl` 的高 3 位存线程池运行状态，低 29 位存有效线程数。合在一个整型里，就能用一次 CAS 同时校验并修改“状态 + 数量”，免去加锁。五种运行状态依次为：
 
-- **RUNNING**：接收新任务，处理队列任务。
-- **SHUTDOWN**：调了 `shutdown()`。不接收新任务，但会把队列里的任务处理完。
-- **STOP**：调了 `shutdownNow()`。不接收新任务，清空队列并返回未执行的任务，中断正在运行的线程。
-- **TIDYING**：线程和任务都清空了，将调用 `terminated()` 钩子。
-- **TERMINATED**：`terminated()` 执行完毕。
+- **RUNNING**：正常接收新任务并处理队列里的任务。
+- **SHUTDOWN**：调用 `shutdown()` 后进入；不再收新任务，但会把队列里已有任务跑完。
+- **STOP**：调用 `shutdownNow()` 后进入；不收新任务、清空队列并返回未执行任务，同时中断正在运行的线程。
+- **TIDYING**：所有任务和工作线程均已清空，准备执行 `terminated()` 钩子。
+- **TERMINATED**：`terminated()` 执行完毕，线程池彻底终止。
 
-**Worker 为什么要继承 AQS，实现一把不可重入锁？** 用锁状态表示“是否在执行任务”。`shutdown()` 只中断能 `tryLock` 成功的线程，也就是空闲线程，不打断正在干活的。不可重入是为了防止任务里调用 `setCorePoolSize` 等方法时，线程把自己中断了。
+**`Worker` 为什么继承 AQS 实现一把不可重入锁？** 这把锁用来标识线程“是否正在干活”。`shutdown()` 只会中断能 `tryLock()` 成功的空闲线程，不打断正在执行的任务；做成不可重入，是为了防止任务内部调用 `setCorePoolSize` 等控制方法时误把自己中断。
 
 ## 7.7 异常、提交与关闭
 
-**execute 与 submit**：
+**`execute` 里任务抛异常会销毁该线程并补建新线程；`submit` 则把异常收进 `Future`、继续复用线程，不调 `get()` 就会吞掉异常。**
 
-| 对比项 | execute | submit |
+| 对比项 | `execute` | `submit` |
 | --- | --- | --- |
-| 参数 | Runnable | Runnable 或 Callable |
-| 返回值 | 无 | Future |
-| 任务抛异常后，线程 | **销毁**，线程池再建一个补上 | **继续复用** |
-| 异常去哪了 | 打印到控制台 | 存进 Future，调 `get()` 时才抛出 `ExecutionException` |
+| 参数 | `Runnable` | `Runnable` 或 `Callable` |
+| 返回值 | 无 | `Future` |
+| 任务抛异常后，线程 | **销毁**，线程池再新建一个补上 | **继续复用** |
+| 异常去向 | 直接输出到控制台 / 异常处理器 | 封装进 `Future`，调用 `get()` 时才抛 `ExecutionException` |
 
-所以“线程异常后销毁还是复用”，要看提交方式。用 submit 又不调 get，异常谁都看不到。线上建议在任务里自己 try-catch，或重写 `afterExecute`，或给 ThreadFactory 设置 `UncaughtExceptionHandler`。
+使用 `submit` 时如果忘了调用 `get()`，异常会静默消失。线上实践通常在任务内部做好 `try-catch`，或重写 `afterExecute`，或给 `ThreadFactory` 设置 `UncaughtExceptionHandler`。
 
-**shutdown 与 shutdownNow**：前者温和，把队列里的任务跑完；后者强硬，对所有线程调 interrupt，并返回未执行的任务列表。两者都不阻塞，要等完全结束用 `awaitTermination(timeout)`。
+**关闭线程池**：`shutdown()` 温和关闭，不再接收新任务但跑完队列里的存量任务；`shutdownNow()` 强硬关闭，中断所有工作线程并返回队列里尚未执行的任务列表。两者都不会阻塞等待，需要等待彻底退出时配合 `awaitTermination(timeout, unit)`。
 
-**提交的任务能撤回吗？** 能。`future.cancel(false)` 可以取消还没开始的任务；`cancel(true)` 还会对正在执行的线程调 interrupt，但任务是否停下取决于它是否响应中断。也可以用 `pool.remove(runnable)` 从队列中移除。
+**取消已提交的任务**：通过 `submit` 拿到的 `future.cancel(false)` 可以取消还没开始执行的任务；`cancel(true)` 还会向正在执行的线程发 `interrupt()`（任务能否停下取决于是否响应中断）。也可以用 `pool.remove(runnable)` 把尚未执行的任务从队列移除。
 
 ## 7.8 参数怎么设
 
-- **CPU 密集型**：N + 1（N 为 CPU 核数）。多的那一个用来在某线程因缺页等原因暂停时顶上。
-- **IO 密集型**：2N 起步。更精确的公式是 N × (1 + 等待时间 / 计算时间)。比如一个请求 90% 时间在等数据库，8 核机器大约 8 × 10 = 80。
-- 公式只是起点，需要**压测 + 监控**（队列积压、活跃线程数、拒绝次数）来调。不同业务应该用不同的线程池做隔离，避免互相拖累。
+**线程数没有万能公式：先按任务偏向计算还是偏向等待估一个起点，再通过压测与线上监控微调。**
 
-**动态修改参数**：`setCorePoolSize`、`setMaximumPoolSize` 可以在运行时调用，配合配置中心就能不重启调整线程数；队列容量是 final 的，要改得自定义队列。
+- **CPU 密集型**：`N + 1`（N 为 CPU 核数）。多出的 1 个线程用于在某个线程偶发缺页或短暂停顿时顶上。
+- **IO 密集型**：可从 `2N` 起步，或按公式 `N × (1 + 等待时间 / 计算时间)` 估算。例如一个请求 90% 时间在等数据库、10% 在做计算（比值为 9），8 核机器估算起点约为 `8 × (1 + 9) = 80`。
+- **压测与隔离**：公式只能定初值，上线前需压测并持续监控队列积压、活跃线程数和拒绝次数。不同业务之间应使用独立线程池隔离，避免一个慢接口拖垮全局。
 
-需要按优先级执行任务时，可以把队列换成 `PriorityBlockingQueue`，但它是无界队列，要自己控制任务数量，防止撑爆内存。
+**动态调参**：`setCorePoolSize` 和 `setMaximumPoolSize` 支持在运行时调用，配合配置中心即可不重启调整线程数；JDK 自带阻塞队列的容量大多是 `final` 的，要动态改队列长度需自定义队列。若任务需要按优先级执行，可换成 `PriorityBlockingQueue`，但它是无界队列，必须由业务侧限制提交总量以防撑爆内存。
 
-## 7.9 项目里哪里会用到多线程
+## 7.9 工程中的常见并发场景
 
-下面四个场景，基本能套到大多数业务里：
+**实际后端开发中，线程池主要用在批量任务并行处理、非核心逻辑异步解耦，以及多接口并行汇总三类场景。**
 
-| 场景 | 做法 | 用到的工具 |
+| 场景 | 做法 | 常用组合 |
 | --- | --- | --- |
-| 批量数据导入（如上线前把千万级数据从数据库同步到 ES） | 分页查询，每页交给线程池一个任务，全部完成后再汇报 | 线程池 + CountDownLatch |
-| 接口数据汇总（订单详情要调订单、商品、物流三个服务） | 三个互不依赖的远程调用并行发出，最后合并。总耗时从三者之和降到最慢的那一个 | CompletableFuture + 自定义线程池（见 8.2） |
-| 异步处理非核心逻辑（搜索时保存搜索记录、下单后发通知） | 主流程直接返回，次要逻辑交给线程池，失败不影响主流程 | 线程池 / Spring `@Async` |
-| 限流（某个耗资源的接口最多 N 个线程同时调用） | 进入方法先 `tryAcquire`，拿不到就快速失败 | Semaphore（见 6.1） |
+| 批量数据导入（如将大表数据同步到 Elasticsearch） | 分页查询，每页作为一个任务交给线程池，全部完成后汇总 | 线程池 + `CountDownLatch` |
+| 非核心逻辑异步化（如下单后发通知、记操作日志） | 主流程直接返回，耗时次要逻辑交给线程池，失败不影响主链路 | 线程池 / Spring `@Async` |
+| 接口聚合查询（如订单页同时查用户、商品、物流） | 多个互不依赖的远程调用并行发出，总耗时由之和降到最慢那一个 | 线程池 + `CompletableFuture`（见单元八） |
 
-批量导入的核心代码（业务方法名换成你自己项目里的）：
+以批量分页导入为例，核心骨架如下：
 
 ```java
 int pages = (int) Math.ceil(total / (double) PAGE_SIZE);
@@ -183,13 +210,13 @@ for (int p = 1; p <= pages; p++) {
     pool.execute(() -> {
         try {
             List<Item> items = itemMapper.selectPage(page, PAGE_SIZE);
-            esClient.bulkIndex(items);
+            esClient.bulkIndex(items);    // 批量写入 Elasticsearch
         } finally {
-            latch.countDown();            // 即使这一页失败，也要计数，否则主线程永远等
+            latch.countDown();            // 单页失败也要减数，防止主线程一直等
         }
     });
 }
-latch.await(30, TimeUnit.MINUTES);       // 加超时，防止一直卡住
+latch.await(30, TimeUnit.MINUTES);        // 加超时兜底
 log.info("全部 {} 页导入完成", pages);
 ```
 

@@ -25,7 +25,7 @@
 ## 把演示放进正文
 
 - 在 [demos.js](site/demos.js) 的 `DEMOS` 中注册稳定的键名。分步演示提供 `code`、`steps`、`stage`，独立控制状态的模拟器提供 `run`。播放和键盘操作复用[演示引擎](site/engine.js)。
-- 在介绍场景的段落后单独写一行演示链接。标题、位置和总览由 Markdown 决定，同一个键只挂载一次。其他地方需要引用时，用普通文字链接指向同一个 `#demo-键名`。以下摘自[第 5.4 节](content/05-aqs.md)。
+- 在介绍场景的段落后单独写一行演示链接。标题、位置和总览由 Markdown 决定，同一个键只挂载一次。其他地方需要引用时，用普通文字链接指向同一个 `#demo-键名`。以下摘自[第 5.5 节](content/05-aqs.md)。
 
 ```markdown
 [演示 · AQS 排队时，新来的 T4 能插队吗？](https://erha1499.github.io/learn-juc/#demo-aqs)

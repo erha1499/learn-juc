@@ -50,7 +50,7 @@
 | sleep 和 wait 的区别 | sleep 不释放锁、在 Thread 上；wait 释放锁、在 Object 上、必须在 synchronized 内 | 1 | 三 |
 | AQS 为什么用双向队列 | 取消节点和判断“前驱是否为 head”要往前找；prev 链始终完整 | 1 | 五 |
 | BLOCKED 和 WAITING 的区别 | BLOCKED 只在等 synchronized 锁；WAITING 是主动 wait/join/park，要别人唤醒 | 0 | 一 |
-| 偏向锁为什么被废弃 | 撤销要等安全点、开销大；现代应用多线程竞争多，收益小且代码复杂；JDK 15 起默认关闭 | 0 | 三 |
+| 偏向锁为什么被废弃 | 撤销要触发 STW（等全局安全点）、开销大；现代应用多线程竞争多，收益小且代码复杂；JDK 15 起默认关闭 | 0 | 三 |
 | CountDownLatch 和 CyclicBarrier | 前者一个等多个、一次性；后者多个互相等、可重用，基于 ReentrantLock + Condition | 0 | 六 |
 | shutdown 和 shutdownNow | 前者停收新任务但跑完队列；后者中断所有线程并返回未执行任务 | 0 | 七 |
 

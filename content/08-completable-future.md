@@ -1,25 +1,29 @@
 # 单元八 Future 与 CompletableFuture
 
-用 CompletableFuture 可以提前安排好“结果出来后做什么”。主线程能先做自己的事，直到需要结果时才等待。
+`CompletableFuture` 允许提前登记“结果出来后做什么”的回调，让多个异步任务自动串联或合并，主线程直到真正需要结果时才等待。
 
-单元七里，调用 `submit` 提交任务会拿到一个 Future。现在要同时发起两个查询，等它们都完成后合并结果。如果主线程还有别的工作，什么时候调用 `get()` 合适？
+单元七里，调用 `submit` 提交任务会拿到一个 `Future`。如果业务要同时发出多个异步查询、等它们全部完成后汇总结果，同时主线程还有别的活要干，只靠 `Future` 写起来会很别扭。本单元看 `CompletableFuture` 如何编排异步任务。
 
 ## 8.1 Future 与 FutureTask
 
-- `Callable` 是“有返回值的任务”，`Future` 是“拿结果的凭证”。提交 Callable 到线程池就拿到一个 Future。
-- Future 的方法：`get()`（阻塞等结果）、`get(timeout)`、`isDone()`、`cancel(mayInterrupt)`、`isCancelled()`。
-- **FutureTask** 同时实现了 Runnable 和 Future，所以既能交给线程执行，又能拿结果。
+**`Future` 代表异步任务的结果凭证，但只能阻塞调用 `get()` 取值，无法表达任务之间的链式依赖与组合。**
 
-**Future 的不足**：
+- `Callable` 是“有返回值的任务”，`Future` 是“取结果的凭证”；把 `Callable` 提交到线程池就会拿到一个 `Future`。
+- 常用方法包括 `get()`（阻塞等结果）、`get(timeout, unit)`（限时等待）、`isDone()`（是否完成）以及 `cancel(mayInterrupt)`（取消任务，见 7.7 节）。
+- **`FutureTask`** 同时实现了 `Runnable` 和 `Future`，既能直接交给线程或线程池执行，又能用来取结果。
 
-1. `get()` 是阻塞的，只能主动去等或轮询 `isDone()`。
-2. 无法表达“A 完成后拿结果做 B”这种链式依赖。
-3. 无法组合多个 Future，比如“等全部完成”或“任一完成”。
-4. 没有异常回调。
+`Future` 的四个局限：
 
-## 8.2 一个任务依赖另外两个
+1. `get()` 是阻塞的，调用方只能干等或循环轮询 `isDone()`。
+2. 无法声明“任务 A 完成后，自动拿它的结果去跑任务 B”的链式依赖。
+3. 无法方便组合多个 `Future`（如等全部完成，或任一完成即返回）。
+4. 没有内置的异常回调机制。
 
-订单详情页要同时查用户信息和订单列表。两个查询互不依赖，可以并行，都完成后再拼成一页：
+## 8.2 并行查询与结果合并
+
+**用 `supplyAsync` 并行提交多个查询、用 `thenCombine` 提前登记合并动作，主线程就能在查询期间先处理自己的独立工作。**
+
+以订单详情页为例：同时查用户信息和订单列表，两个远程调用互不依赖，并行查完后再拼成页面对象：
 
 ```java
 ExecutorService pool = new ThreadPoolExecutor(...);   // 自定义线程池
@@ -29,7 +33,7 @@ CompletableFuture<User> userF =
 CompletableFuture<List<Order>> orderF =
         CompletableFuture.supplyAsync(() -> orderService.list(id), pool);
 
-// pageF 依赖 userF 和 orderF：两个并行，都完成后合并
+// 两个查询并行执行，都完成后合并结果；出错时返回兜底页面
 CompletableFuture<Page> pageF = userF
         .thenCombine(orderF, (user, orders) -> new Page(user, orders))
         .exceptionally(ex -> {
@@ -39,54 +43,68 @@ CompletableFuture<Page> pageF = userF
 
 Page page = pageF.join();
 
-// 更多个任务时用 allOf
-CompletableFuture.allOf(f1, f2, f3).join();   // allOf 本身返回 Void，结果要各自 join
+// 超过两个独立任务时用 allOf 等全部完成（返回 Void，各自结果单独 join）
+CompletableFuture.allOf(f1, f2, f3).join();
 ```
 
-`supplyAsync` 把查询提交到线程池，立刻返回一个 CompletableFuture，不等结果。`thenCombine` 登记“两个都完成后做什么”，`exceptionally` 登记“出错了返回什么”。直到最后 `join`，主线程才真正停下来等。
+`supplyAsync` 把任务提交给线程池并立刻返回 `CompletableFuture`，不阻塞当前线程；`thenCombine` 提前登记合并动作，`exceptionally` 登记异常兜底，直到最后调用 `join()` 主线程才真正停下来等。
 
-假设两次查询并行执行，较慢的那次用时 1.4 秒，合并结果还需要 0.1 秒。主线程另有 0.6 秒的独立工作。让它在查询期间做完这件事，示例里的总耗时就从 2.1 秒缩短到 1.5 秒。**省下的时间来自工作重叠。** 用 Future 也可以先做这件事，再调用 `get()`。
+假设用户服务耗时 1.0 秒、订单服务耗时 1.4 秒、合并结果需要 0.1 秒，主线程另有 0.6 秒的独立工作。如果用 `Future` 在提交后立刻依次调用 `get()`，主线程会白等 1.4 秒，总耗时 2.1 秒；改用 `CompletableFuture` 登记回调，主线程先做完 0.6 秒的工作再等待，而且最后查完的线程（`pool-2`）会顺手完成合并，总耗时降到 1.5 秒。（单纯为了不阻塞独立工作，`Future` 也能把 `get()` 挪到独立工作之后，但无法把合并步骤挂给工作线程自动接力。）
 
-[演示 · 两个查询都在跑，主线程在做什么？](https://erha1499.github.io/learn-juc/#demo-cf)
+[演示 · Future 立即 get 与 CompletableFuture 登记回调对比](https://erha1499.github.io/learn-juc/#demo-cf)
 
 > - **立即 get** 等待查询 1.4 秒 → 合并后再做其他工作 → 2.1 秒完成
 > - **登记回调** 先做其他工作 → 等待查询和合并完成 → 1.5 秒完成
 
 ## 8.3 常用 API
 
-上面用到的方法，和其他常用的放在一起。CompletableFuture 同时实现了 `Future` 和 `CompletionStage`，后者就是定义这些“完成后做什么”方法的接口。创建方式：`supplyAsync(supplier, executor)`（有返回值）、`runAsync(runnable, executor)`（无返回值）、`completedFuture(value)`。
+**`CompletableFuture` 同时实现了 `Future` 和 `CompletionStage`，常用方法按用途分为“任务编排”和“异常处理与取结果”两组。**
+
+创建方式有三种：`supplyAsync(supplier, executor)`（有返回值）、`runAsync(runnable, executor)`（无返回值）和 `completedFuture(value)`（包装已有结果）。
+
+**串联与组合**：
 
 | 场景 | 方法 | 说明 |
 | --- | --- | --- |
-| 结果转换 | `thenApply(fn)` | 拿上一步结果，返回新结果（类似 map） |
+| 结果转换 | `thenApply(fn)` | 拿上一步结果，返回新的普通值 |
 | 消费结果 | `thenAccept(consumer)` / `thenRun(runnable)` | 前者拿结果无返回，后者不拿结果 |
-| 串联两个异步任务 | `thenCompose(fn)` | fn 返回一个新的 CompletableFuture（类似 flatMap） |
-| 合并两个独立任务 | `thenCombine(other, bifn)` | 两个都完成后合并结果 |
-| 等多个 | `allOf(cfs...)` / `anyOf(cfs...)` | 全部完成 / 任一完成 |
-| 异常兜底 | `exceptionally(fn)` | 只在异常时触发，返回默认值 |
-| 统一处理 | `handle((r, ex) -> ...)` | 正常和异常都触发，可以改结果 |
-| 观察结果 | `whenComplete((r, ex) -> ...)` | 都触发，但**不改变**结果（常用于打日志） |
-| 取结果 | `join()` / `get()` | join 抛未受检 `CompletionException`，get 抛受检异常 |
+| 串联异步任务 | `thenCompose(fn)` | 拿上一步结果，返回一个新的 `CompletableFuture` 并展平 |
+| 合并两个独立任务 | `thenCombine(other, bifn)` | 两个都完成后合并两者的结果 |
+| 等待多个任务 | `allOf(cfs...)` / `anyOf(cfs...)` | 全部完成 / 任一完成即返回 |
 
-**带 Async 后缀和不带的区别**：`thenApply` 由完成上一步的线程接着执行（如果注册时上一步已完成，就由当前调用线程执行）；`thenApplyAsync` 会把这一步重新提交到线程池。
+注意区分 **`thenApply` 和 `thenCompose`**：如果回调函数返回普通对象（例如 `user -> user.getName()`），用 `thenApply`；如果回调函数本身又发起一次异步调用、返回新的 `CompletableFuture`（例如 `user -> queryOrdersAsync(user)`），用 `thenApply` 会套出 `CompletableFuture<CompletableFuture<T>>`，需要用 `thenCompose` 把它“拍平”成一层（类似 Stream API 的 `map` 与 `flatMap`）。
+
+**异常处理与取结果**：
+
+| 场景 | 方法 | 说明 |
+| --- | --- | --- |
+| 异常兜底 | `exceptionally(fn)` | 仅在异常时触发，返回默认值 |
+| 统一处理 | `handle((r, ex) -> ...)` | 正常与异常都触发，可改写结果 |
+| 观察结果 | `whenComplete((r, ex) -> ...)` | 正常与异常都触发，但**不改变**原结果（常用于打日志） |
+| 取结果 | `join()` / `get()` | `get()` 抛受检异常须显式处理，`join()` 抛未受检的 `CompletionException` |
+
+**带 `Async` 后缀与不带的区别**：`thenApply` 由完成上一步的线程顺手接着跑（若注册时上一步已经结束，则由当前调用线程直接跑）；`thenApplyAsync` 会把这一步重新提交到线程池执行。
 
 ## 8.4 异常处理
 
-- 异常会沿着链向后传播：中间的 thenApply 不会执行，直到遇到 `exceptionally`/`handle`/`whenComplete`。
-- 在回调里拿到的异常通常被包成了 `CompletionException`，用 `ex.getCause()` 取真实异常。
-- 常见坑：异步任务抛了异常，但没人 join，也没挂 exceptionally，异常就静默消失了。
-- `allOf` 中任一任务失败，整体就是异常完成。如果希望“一个失败就快速失败”，可以在每个子任务的 exceptionally 里去 `completeExceptionally` 一个总的 future。
+**异步链中发生异常后，中间的正常回调都会被跳过，直到遇到异常处理节点；若没人 `join()` 也未挂异常回调，异常会静默消失。**
+
+- **沿链传播**：某一步抛异常后，后面的 `thenApply`、`thenAccept` 不会执行，异常直接传给后续的 `exceptionally`、`handle` 或 `whenComplete`。
+- **拆包真实异常**：回调里拿到的异常通常包了一层 `CompletionException`，需通过 `ex.getCause()` 获取原始异常。
+- **防吞异常**：提交异步任务后如果既不 `join()` 也不挂异常回调，异常不会打印出来。
+- **`allOf` 的快速失败**：`allOf` 默认会等所有子任务都结束后才对外抛出异常。如果希望任一子任务失败就立刻终止等待，可以新建一个汇总的 `CompletableFuture`，在各子任务的 `exceptionally` 里调用它的 `completeExceptionally(ex)` 主动触发失败。
 
 ## 8.5 为什么要自定义线程池
 
-- 不传 executor 时用 `ForkJoinPool.commonPool()`，它是**全 JVM 共享**的，默认大小是 CPU 核数 - 1。`parallelStream` 也用它。
-- 业务任务多是 IO 型（调接口、查库），几个慢调用就能占满 commonPool，拖慢所有用它的代码。
-- 自定义线程池可以按业务隔离、按 IO 密集型设大小、设拒绝策略、给线程命名。
-- 另一个坑：**父任务和子任务用同一个线程池**，父任务占满线程并 join 子任务，子任务在队列里永远拿不到线程，形成死锁。父子任务要用不同的线程池。
+**不传线程池时，`CompletableFuture` 默认使用全 JVM 共享的 `ForkJoinPool.commonPool()`，线程数少，IO 任务极易把它占满。**
+
+- **避免拖垮全局池**：`ForkJoinPool.commonPool()` 是 JDK 内置的全局默认线程池（集合并行流 `parallelStream` 也共用它），默认线程数只有 `CPU 核数 - 1`。业务里的远程调用、查数据库大多耗时在等 IO，几个慢接口就能把公共池占满，连带拖慢整个进程里其他依赖它的代码。
+- **按业务隔离与调参**：自定义线程池能按 IO 密集型配置线程数、设置独立队列与拒绝策略，并给线程加上业务前缀方便排查。
+- **父子任务不要共用同一个线程池**：如果父任务把线程池的所有线程占满，又在内部 `join()` 等待自己提交的子任务，子任务排在队列里永远分不到线程，就会形成**线程饥饿死锁**。父子任务必须隔离到不同线程池。
 
 ### 深入一层（可跳过）：后续动作是怎么被触发的
 
-CompletableFuture 内部有两个关键字段：`volatile Object result`（结果或异常）和 `volatile Completion stack`（依赖它的后续动作，一个用 CAS 压栈的链表）。调用 thenApply 时，如果结果已经有了就直接执行；否则把动作压入 stack。任务完成时 CAS 写入 result，再调 `postComplete()` 依次弹出并触发后续动作。这也是“volatile + CAS”套路。
+`CompletableFuture` 内部有两个核心字段：`volatile Object result`（保存结果或异常）和 `volatile Completion stack`（保存依赖它的后续回调，用 CAS 压栈维护的无锁链表）。注册 `thenApply` 时，若 `result` 已就绪就直接执行，否则把回调压入 `stack`；任务完成时先用 CAS 写入 `result`，再调用 `postComplete()` 依次弹出并触发后续回调。本质上依然是“volatile + CAS”的无锁套路。
 
 ## 面试这样说
 

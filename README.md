@@ -49,7 +49,7 @@
 
 - 正文和自测答案在 [content/](content/)。单元按 `NN-*.md` 的编号排序。新增单元时更新[导读](content/README.md)和构建脚本中的 `CN`。改自测题时同步修改 [answers.json](content/answers.json) 中的题目原文和答案。
 - 单元名用一级标题，编号小节用二级标题。可选的源码细节放在 `### 深入一层（可跳过）：标题` 下，网页会默认折叠到下一个标题之前。
-- 网页模板、样式和脚本在 [site/](site/)。在 [demos.js](site/demos.js) 的 `DEMOS` 中注册演示，在对应小节写入演示链接和总览。可以参考[第 5.4 节的 AQS 排队示例](content/05-aqs.md)。
+- 网页模板、样式和脚本在 [site/](site/)。在 [demos.js](site/demos.js) 的 `DEMOS` 中注册演示，在对应小节写入演示链接和总览。可以参考[第 5.5 节的 AQS 排队示例](content/05-aqs.md)。
 
 修改后在仓库根目录运行以下命令，只需 Python 3 标准库。
 
