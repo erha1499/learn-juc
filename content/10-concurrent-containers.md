@@ -155,6 +155,11 @@ void transfer(Account from, Account to, int amount) {
 }
 ```
 
+[演示 · 同样两把锁，怎样避免循环等待？](https://erha1499.github.io/learn-juc/#demo-deadlock)
+
+> - **顺序相反** T1 持有 a，T2 持有 b → 各等对方手里的锁 → 形成死锁
+> - **都先拿 a** T1 持有 a，T2 空手等待 → T1 可以拿到 b → T1 释放后 T2 继续
+
 **排查**：
 
 1. `jps` 找到进程 ID。

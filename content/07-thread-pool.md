@@ -42,9 +42,11 @@ public ThreadPoolExecutor(int corePoolSize,
 3. 队列满了 → 线程数 < maximumPoolSize 时**创建非核心线程**执行这个新任务。
 4. 线程数也到了 max → **执行拒绝策略**。
 
-![ThreadPoolExecutor.execute 的判断流程 · 3 个判断，4 种结果](img/thread-pool.png)
+假设核心线程数为 2，最多开 4 个线程，队列能放 3 个任务。一次提交 5 个长任务，前 2 个在执行，后 3 个排队。**如果还没有任务完成，第 6、7 个任务会各自新建线程执行，第 8 个触发拒绝策略。**
 
-从上往下读：只有队列放不下时，才会去创建非核心线程；连 max 也满了，才触发拒绝策略。
+[演示 · 线程池模拟器](https://erha1499.github.io/learn-juc/#demo-pool)
+
+![ThreadPoolExecutor.execute 的判断流程 · 3 个判断，4 种结果](img/thread-pool.png)
 
 反直觉的点：**是先进队列，队列满了才扩到 max 线程**。所以用无界队列时，maximumPoolSize 完全不起作用。这个设计偏向 CPU 密集型任务。有些 Web 服务器的线程池为了 IO 密集型请求，改成了“先扩线程到 max，再进队列”。
 

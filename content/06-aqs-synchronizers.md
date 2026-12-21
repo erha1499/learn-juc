@@ -95,6 +95,11 @@ System.out.println("三个任务都完成了");
 
 像推倒一排多米诺骨牌，一次 countDown 让所有 await 的线程都醒过来。如果是独占模式，A 拿到之后就不管后面的人了。
 
+[演示 · CountDownLatch 归零后，谁叫醒 B 和 C？](https://erha1499.github.io/learn-juc/#demo-latch)
+
+> - **共享传播** 计数归零，唤醒 A → A 继续唤醒 B → B 再唤醒 C
+> - **假设不传播** 计数归零，唤醒 A → A 直接返回 → B 和 C 可能继续等待
+
 CountDownLatch 是**一次性**的：计数减到 0 之后不能重置，之后再 await 会直接返回。
 
 ## 6.3 CyclicBarrier

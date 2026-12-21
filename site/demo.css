@@ -1,6 +1,4 @@
-/* 演示：正文里的一张白卡。上面是标题和说明，然后是吸顶的控制条（分段控件、播放按钮、步骤点、旁白），
-   下面左边是代码、右边是这一刻的运行状态。卡里的分区是浅一档的“井”，井里的对象（线程、节点、区域）又是白的。
-   颜色只用 style.css 里的变量：线程 --t1..--t4，状态 --ok --bad --wait --idle。 */
+/* 正文中的演示。先看总览，分步时并排对照代码和状态，窄屏优先显示状态。 */
 :root{
   --ok-bg:color-mix(in srgb,var(--ok) 12%,transparent);--bad-bg:color-mix(in srgb,var(--bad) 11%,transparent);
   --wait-bg:color-mix(in srgb,var(--wait) 13%,transparent);--idle-bg:color-mix(in srgb,var(--idle) 13%,transparent);
@@ -8,18 +6,40 @@
 .lab{--lab-px:22px;position:relative;display:grid;gap:16px;margin:40px 0;padding:20px var(--lab-px) 22px;
   background:var(--raise);border:1px solid var(--line);border-radius:20px;container:lab/inline-size;
   font:15px/1.7 var(--sans);color:var(--fg2);transition:border-color .2s var(--ease)}
-.lab.is-active{border-color:var(--line2)}
+.lab:focus-within{border-color:var(--line2)}
 .lab>*{min-width:0}
 .lab p,.lab li{max-width:none}
 .lab code{font-size:.9em}
-.lab-top{display:grid;gap:6px}
-.lab-title{margin:0;font:400 20px/1.45 var(--serif);color:var(--fg);letter-spacing:-.005em}
+.lab-title{display:inline-flex;align-items:baseline;gap:8px;font:500 18px/1.55 var(--sans);color:var(--fg);text-decoration:none}
+.lab-title svg.i{width:15px;height:15px;align-self:center;color:var(--mut)}
+.lab-title:hover svg.i{color:var(--acc-fg)}
+.overview .path{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:12px;align-items:center;padding:12px 0}
+.overview .path:first-child{padding-top:0}
+.overview .path:last-child{padding-bottom:0}
+.overview .path+.path{border-top:1px solid var(--line)}
+.path ol{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;align-items:center;gap:30px;list-style:none;padding:0;margin:0}
+.path li{position:relative;padding:0;margin:0;text-wrap:pretty}
+.path li+li::before{content:"→";color:var(--mut);position:absolute;left:-22px;top:50%;transform:translateY(-50%)}
+.path li:last-child{color:var(--fg);font-weight:500}
+.overview .tbl{margin:0;padding:0}
+.overview table{width:100%}
+.overview :is(th,td){white-space:normal;min-width:0;padding:6px 8px}
+@container lab (max-width:680px){
+  .overview .path{grid-template-columns:minmax(0,1fr);gap:6px}
+  .path ol{grid-auto-flow:row;gap:5px;margin-left:5px;border-left:1px solid var(--line2)}
+  .path li{padding-left:18px}
+  .path li::before,.path li+li::before{content:"";position:absolute;top:.85em;left:-.5px;transform:translate(-50%,-50%);
+    width:6px;height:6px;background:var(--line2);border-radius:50%}
+  .path li:last-child::before{background:var(--acc)}
+  .overview :is(th,td){padding:6px 4px}
+  .overview th:first-child{width:3em}
+  .overview th:last-child{width:5em}
+}
 
 /* 控制条和旁白在演示比屏幕高时吸顶，看下面的代码和状态时也能翻步；矮屏和手机上只留控制条 */
 .lab-head{position:sticky;top:var(--bar-h);z-index:4;display:grid;gap:12px;margin:0 calc(-1 * var(--lab-px));
   padding:12px var(--lab-px) 14px;background:var(--raise);border-bottom:1px solid var(--line)}
 .lab-top+.lab-head{border-top:1px solid var(--line)}
-.lab-head:first-child{margin-top:-8px;border-radius:20px 20px 0 0}
 @media (max-width:640px),(max-height:720px){
   .lab-head{display:contents}
   .lab .ctrl{position:sticky;top:var(--bar-h);z-index:4;margin:0 calc(-1 * var(--lab-px));padding:10px var(--lab-px);
@@ -58,9 +78,15 @@
 
 /* 步骤点：走过的浅橙，当前这一步拉长 */
 .vars{display:flex;min-width:0}
-.stepper{flex-wrap:nowrap}
+.stepper{flex-wrap:nowrap;gap:8px}
+.btn.b-all{border-color:transparent;background:transparent;color:var(--mut);padding:0 10px}
+.btn.b-all[aria-pressed=true]{color:var(--acc-fg);background:var(--acc-soft)}
+.btn.b-play{border:0;background:var(--fg);color:var(--bg);border-radius:50%;margin-right:8px}
+.btn.b-play:hover:not(:disabled){background:var(--acc);color:var(--on-th)}
+.step-count{display:none;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stepper .prog{display:flex;flex:1;align-items:center;justify-content:center;gap:2px;min-width:0}
 .stepper .dots{justify-content:center}
+@container lab (max-width:660px){.stepper .dots{display:none}.step-count{display:block}}
 .btn.b-prev svg.i{margin-left:-5px}.btn.b-next svg.i{margin-right:-5px}
 @container lab (max-width:480px){.stepper .b-prev,.stepper .b-next{width:34px;padding:0}.stepper .b-prev span,.stepper .b-next span{display:none}.btn.b-prev svg.i,.btn.b-next svg.i{margin:0}}
 .dots{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none}
@@ -78,20 +104,22 @@
 .narr{display:grid;gap:4px;min-height:80px;align-content:start;padding:1px 0 1px 16px;border-left:2px solid var(--acc)}
 .narr.in{animation:say-in .35s var(--ease)}
 @keyframes say-in{from{opacity:0;transform:translateY(3px)}}
-.narr-k{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .narr-t{margin:0;font:500 16px/1.55 var(--sans);color:var(--fg)}
 .narr-p{margin:0;font-size:15px;line-height:1.75;color:var(--fg2)}
 .narr-p b{font-weight:600;color:var(--fg)}
 
 .bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
-.bench.stack{grid-template-columns:minmax(0,1fr)}
-@container lab (max-width:720px){.bench{grid-template-columns:minmax(0,1fr)}}
-.code-col,.stage{display:grid;gap:12px;min-width:0}
+@container lab (max-width:720px){
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .bench>.stage{grid-row:1}
+}
+.code-col,.stage{display:grid;align-content:start;gap:12px;min-width:0}
 
 /* 代码面板 */
 .code{background:var(--well);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .code{transition:opacity .25s var(--ease)}
-.code-col.multi:has(.hl) .code:not(:has(.hl)):not(:hover){opacity:.5}
+.code-col.multi:has(.hl) .code:not(:has(.hl)):not(:hover){opacity:.72}
+.code-col.multi .code:has(.hl){order:-1}
 .code-h{padding:8px 14px;border-bottom:1px solid var(--line);font:500 12.5px/1.5 var(--sans);color:var(--fg2)}
 .code-b{position:relative;max-height:360px;overflow:auto;padding:8px 0;font:12.5px/1.8 var(--mono);color:var(--fg);
   scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
@@ -113,6 +141,7 @@
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stack-v{display:grid;gap:12px}
 @container lab (max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)!important}}
+.exception{color:var(--bad);font-size:13px}
 .kv{display:grid;gap:4px;align-content:start}
 .big{font:500 28px/1.2 var(--mono);color:var(--fg);font-variant-numeric:tabular-nums}
 .lane{display:grid;gap:8px}
@@ -146,7 +175,7 @@ tr.chg td{animation:chg-row 1.6s var(--ease)}
 /* 线程状态表 */
 .thr{width:100%;border-collapse:collapse;font-size:13px;line-height:1.5}
 .thr th{padding:4px 8px 6px 0;font:500 11.5px/1.4 var(--sans);color:var(--mut);text-align:left;border-bottom:1px solid var(--line2)}
-.thr td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.thr td{min-width:0;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .thr tr:last-child td{border-bottom:0}
 .thr th:last-child,.thr td:last-child{padding-right:0}
 code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:var(--fg2)}
@@ -164,12 +193,12 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 /* Mark Word：分段条和 64 个比特 */
 .mw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
 .mw-head code{font-size:13px;font-weight:500}
-.strip-wrap{overflow-x:auto}
-.strip{display:flex;gap:2px;min-width:280px}
-.seg-b{display:grid;min-width:0;padding:4px 6px;border-radius:6px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
-.seg-b .sv{font:500 11.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
-.seg-b .sl{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seg-b.key{flex-shrink:0;min-width:56px;background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.strip{display:flex;flex-wrap:wrap;gap:4px}
+.seg-b{display:grid;align-content:start;flex:1 1 auto;gap:2px;padding:6px 8px;border-radius:6px;background:var(--raise);
+  box-shadow:inset 0 0 0 1px var(--line)}
+.seg-b .sv{font:500 12px var(--mono);color:var(--fg)}
+.seg-b .sl{font-size:11.5px;color:var(--mut)}
+.seg-b.key{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .seg-b.key .sv{color:var(--acc-fg);font-size:13px}
 .bits{display:grid;gap:4px}
 .bitrow{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px}
@@ -190,17 +219,20 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 
 /* 状态机 */
 .sm-svg,.hb-svg,.rf-svg{display:block;width:100%;height:auto}
+.hb-svg,.rf-svg{max-width:380px;margin:auto}
+@container lab (max-width:599px){.sm-svg{max-width:380px;margin:auto}}
 .sm-node rect{fill:var(--raise);stroke:var(--line2);stroke-width:1.25;transition:fill .25s,stroke .25s}
 .sm-node text{fill:var(--fg);font:500 13px var(--mono)}
 .sm-node.cur rect{fill:var(--acc-soft);stroke:var(--acc);stroke-width:2}
 .sm-node.cur text{fill:var(--acc-fg)}
-.sm-edge{fill:none;stroke:var(--line2);stroke-width:1.5}
+.sm-svg{--edge:color-mix(in srgb,var(--mut) 72%,var(--line2))}
+.sm-edge{fill:none;stroke:var(--edge);stroke-width:1.5}
 .sm-edge{transition:stroke .2s var(--ease),stroke-width .2s var(--ease)}
-.sm-edge.can{stroke:color-mix(in srgb,var(--acc) 55%,var(--line2));stroke-dasharray:5 4}
+.sm-edge.can{stroke:color-mix(in srgb,var(--acc) 78%,var(--edge));stroke-dasharray:5 4}
 .sm-edge.on,.sm-edge.peek{stroke:var(--acc);stroke-width:2.5;stroke-dasharray:none}
 .sm-node.peek rect{stroke:var(--acc);stroke-dasharray:4 3}
-.sm-arrow{fill:var(--line2)}.sm-arrow-on{fill:var(--acc)}
-.sm-lbl{fill:var(--mut);font:11px var(--sans)}
+.sm-arrow{fill:var(--edge)}.sm-arrow-on{fill:var(--acc)}
+.sm-lbl{fill:var(--mut);font:12px var(--sans)}
 .sm-acts{display:flex;flex:1 1 0;flex-wrap:wrap;gap:8px;min-width:0}
 .sm-acts+.btn{align-self:flex-start}
 .sm-js{font-size:12px;color:var(--mut);background:none;padding:0}
@@ -270,7 +302,7 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .rung.on{opacity:1;background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
 
 /* 队列节点、线程卡片 */
-.queue{display:flex;align-items:stretch;gap:6px;min-height:58px;padding:2px 2px 6px;overflow-x:auto}
+.queue{display:flex;align-items:stretch;gap:6px;min-height:58px;padding:2px 2px 6px;flex-wrap:wrap;container:queue/inline-size}
 .qempty{align-self:center}
 .node{flex:none;display:grid;gap:4px;align-content:start;min-width:112px;padding:7px 10px;border-radius:10px;background:var(--raise);
   box-shadow:inset 0 0 0 1px var(--line)}
@@ -279,6 +311,12 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .nrow code{font-weight:500}
 .wsn{font-size:11px;font-weight:500;color:var(--mut)}
 .link{flex:none;align-self:center;color:var(--mut);font-size:15px}
+@container queue (max-width:540px){
+  .node{display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .ntags:empty{display:none}
+  .queue .link{flex-basis:100%;line-height:10px;text-align:center;font-size:0}
+  .queue .link::before{content:"↓";font-size:14px}
+}
 .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .tcard{display:grid;gap:5px;justify-items:start;align-content:start;padding:8px 10px;border-radius:10px;background:var(--raise);
   box-shadow:inset 0 0 0 1px var(--line)}
@@ -291,6 +329,8 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .kvrow code{margin-right:6px;font-size:14px;font-weight:500}
 
 /* 线程池 */
+.p-options summary{display:flex;align-items:center;gap:4px;width:fit-content;min-height:32px;font-size:14px;color:var(--acc-fg)}
+.p-options[open] svg.i{transform:rotate(180deg)}
 .ctor{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--well);font:13px/2.1 var(--mono);color:var(--fg)}
 .ctor .in{padding-left:2em}
 .ctor .arg{white-space:nowrap}
@@ -325,19 +365,24 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .caller{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px}
 
 /* CompletableFuture 时间线 */
-.tl{display:grid;gap:8px}
+.tl{display:grid;gap:8px;container:timeline/inline-size}
 .tl-row{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;align-items:center}
 .tl-name{display:grid;gap:2px;justify-items:start;font:500 12px var(--mono)}
 .tl-track{position:relative;height:26px;border-radius:6px;background:var(--active);overflow:hidden}
 .tl-seg{position:absolute;top:0;bottom:0;padding:0 6px;border-radius:6px;font:500 11px/26px var(--sans);white-space:nowrap;overflow:hidden;
   text-overflow:clip;transition:width .45s var(--ease)}
-.tl-seg.run{background:var(--acc);color:#fff}
+.tl-seg.run{background:var(--acc);color:var(--on-th)}
 .tl-seg.wait{background:var(--wait-bg);color:var(--wait);box-shadow:inset 0 0 0 1px var(--wait)}
-.tl-seg.cb{background:var(--ok);color:var(--raise)}
+.tl-seg.merge{background:var(--ok);color:var(--raise)}
 .tl-now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--bad);transition:left .45s var(--ease)}
 .tl-axis{position:relative;height:16px;font:11px var(--mono);color:var(--mut)}
 .tl-axis span{position:absolute;transform:translateX(-50%)}
 .tl-axis span:first-child{transform:none}
+@container timeline (max-width:460px){
+  .tl-row{grid-template-columns:minmax(0,1fr);gap:4px}
+  .tl-name{display:flex;align-items:center;gap:6px}
+  .tl-seg{padding:0 3px}
+}
 
 /* ThreadLocal 引用图 */
 .rf-box rect{fill:var(--raise);stroke:var(--line2);stroke-width:1.3;transition:opacity .3s}
@@ -357,15 +402,21 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 
 /* 死锁 */
 .wfg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;line-height:1.9}
-.js-pre{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--well);overflow-x:auto;
+.js-pre{white-space:pre-wrap;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--well);overflow-x:auto;
   font:12px/1.6 var(--mono);color:var(--fg2)}
 
-/* 实验室页面里，演示的标题已经是页面标题 */
-.lab.bare{margin-top:28px}
-
+@container lab (max-width:480px){
+  .lab-title{font-size:17px}
+  .seg button{height:34px;padding:0 9px}
+  .btn,.btn.icon,.stepper .b-prev,.stepper .b-next{min-width:40px;height:40px}
+  .btn.sm{height:34px}
+  .btn.b-all{padding:0 7px}
+  .btn.b-play{margin-right:5px}
+  .ctor .in{padding-left:.5em}
+  .ctor input,.ctor select{font-size:16px;height:34px;max-width:100%}
+}
 @media (max-width:860px){
-  .lab{--lab-px:16px;margin-left:-16px;margin-right:-16px;border-radius:0;border-width:1px 0}
-  .lab-head:first-child{border-radius:0}
+  .lab{--lab-px:16px;margin:28px -16px;border-radius:0;border-width:1px 0;gap:12px}
 }
 @media (prefers-reduced-motion:reduce){
   .chg,tr.chg td,.narr.in{animation:none}

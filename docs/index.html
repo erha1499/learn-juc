@@ -4,18 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="claude:viewport-fit-sides" content="cover">
-<title>JUC 交互学习手册</title>
-<meta name="description" content="用看得见的方式学 Java 并发：正文、可以一步步执行的演示、面试题和自测。">
+<title>Java 并发学习手册</title>
+<meta name="description" content="从线程交错执行学 Java 并发，在正文里对照代码、锁与等待队列的变化。">
 <meta name="theme-color" content="#faf9f5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c6613f'/%3E%3Cpath d='M11 7c0 7 10 11 10 18M21 7c0 7-10 11-10 18' fill='none' stroke='%23faf9f5' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>
 document.documentElement.classList.add("js");
 try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
-<style>/* 页面骨架和正文：照 Claude 的样子，象牙白的底、墨色的字，陶土橙只用在编号、当前位置和演示里要看的地方。
-   正文无衬线，标题西文用衬线、中文用苹方（Windows 雅黑）；不加载网络字体，离线打开也是同一个样子。
-   组件的做法参考 Arc：分段控件的底板会滑动，卡片靠一条细线而不是阴影立住，徽章用同一个色调公式。
+<style>/* 教程沿用暖白底和陶土色。标题与正文使用系统字体，深浅主题共用同一套布局。
    演示内部的样式在 demo.css。 */
 :root{
   --bg:#faf9f5;--side:#f5f4ed;--raise:#fff;--soft:#f0eee6;--well:#f6f4ee;--code:#f3f1ea;
@@ -30,7 +27,7 @@ try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") 
   --serif:Charter,"Bitstream Charter","Iowan Old Style",Georgia,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",serif;
   --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
   --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  --nav:280px;--bar:52px;--bar-h:0px;--measure:42rem;--wide:920px;
+  --nav:280px;--bar:52px;--bar-h:0px;--measure:clamp(720px,58vw,860px);
   --ease:cubic-bezier(.22,1,.36,1);--ease-in:cubic-bezier(.16,1,.3,1);
   color-scheme:light;
 }
@@ -83,11 +80,11 @@ svg.i{display:block;flex:none;width:18px;height:18px;fill:none;stroke:currentCol
 
 /* ---------- 骨架：侧栏贴左，正文在剩下的宽度里居中 ---------- */
 .wrap{display:grid;grid-template-columns:var(--nav) minmax(0,1fr);min-height:100vh}
-main{min-width:0;padding:80px 56px 144px}
-article{max-width:var(--wide);margin:0 auto}
+main{min-width:0;padding:64px 56px 128px}
+article{max-width:var(--measure);margin:0 auto}
 .js article.view{display:none}
 .js article.view.on{display:block;animation:enter .4s var(--ease)}
-@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+@keyframes enter{from{opacity:0}}
 html:not(.js) article+article{margin-top:112px;padding-top:56px;border-top:1px solid var(--line)}
 
 /* ---------- 侧栏 ---------- */
@@ -104,13 +101,11 @@ nav.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;m
   transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
 #q::placeholder{color:var(--mut)}
 #q:focus{border-color:var(--line2);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
-#q::-webkit-search-cancel-button{-webkit-appearance:none}
 .toc,.results{flex:1;overflow:auto;overscroll-behavior:contain;padding:2px 12px 28px;
   scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .toc a{display:flex;gap:10px;padding:6px 10px;border-radius:8px;color:var(--fg2);
   transition:background-color .15s var(--ease),color .15s var(--ease)}
 .toc a:hover{background:var(--hover);color:var(--fg)}
-.toc .group{margin:26px 10px 6px;font-size:12px;line-height:16px;font-weight:500;color:var(--mut)}
 .toc .u .n{flex:none;width:18px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
 .toc .u.on{background:var(--active);color:var(--fg);font-weight:500}
 .toc .u.on .n{color:var(--acc-fg)}
@@ -142,12 +137,12 @@ html:not(.js) .toc .secs a.on{border-left-color:var(--acc)}
 .results .none{padding:8px 10px;color:var(--mut)}
 .topbar,.scrim{display:none}
 
-/* ---------- 正文：无衬线 17px，行距 1.8；标题西文衬线、中文苹方 ---------- */
-article{font:17px/1.8 var(--sans);color:var(--fg2)}
+/* ---------- 正文与标题 ---------- */
+article{font:16.5px/1.82 var(--sans);color:var(--fg2);overflow-wrap:anywhere}
 article p,article li,article blockquote{max-width:var(--measure)}
 h1,h2,h3{font-family:var(--serif);color:var(--fg);text-wrap:balance}
-h1{font-size:36px;line-height:1.3;font-weight:400;margin:0;letter-spacing:-.01em}
-h2{font-size:25px;line-height:1.45;font-weight:400;margin:80px 0 18px;max-width:var(--measure)}
+h1{font-size:32px;line-height:1.3;font-weight:400;margin:0;letter-spacing:-.01em}
+h2{font-size:23px;line-height:1.45;font-weight:400;margin:64px 0 18px;max-width:var(--measure)}
 h3{font-size:19px;line-height:1.55;font-weight:600;margin:40px 0 10px}
 main *{scroll-margin-top:calc(var(--bar-h) + 32px)}
 h2 .no{margin-right:.5em;color:var(--acc-fg);font-variant-numeric:tabular-nums lining-nums}
@@ -173,9 +168,6 @@ blockquote p{margin:0}
 .u-no{margin-bottom:14px;font:400 64px/1 var(--serif);letter-spacing:-.03em;color:var(--acc);font-variant-numeric:lining-nums}
 .u-no.cjk{font-size:52px;letter-spacing:0}
 .u-sub{margin:12px 0 0;font:400 19px/1.55 var(--sans);color:var(--mut);max-width:var(--measure)}
-.u-sub a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
-.u-sub a:hover{color:var(--acc-fg)}
-.u-sub svg.i{width:16px;height:16px}
 p.core{font-size:1.1em;color:var(--fg)}
 
 /* 代码块：复制按钮悬停时出现 */
@@ -281,10 +273,22 @@ html:not(.js) .pager{display:none}
 .flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%,40%{background:var(--mark)}100%{background:transparent}}
 
-/* ---------- 首页：书名、一段话，然后是单元索引（一组细线隔开的行，不用卡片墙） ---------- */
-.home-head{margin-bottom:8px}
-.home-head h1{font-size:44px;line-height:1.2;letter-spacing:-.02em}
-.units{list-style:none;margin:48px 0 24px;padding:0;border-top:1px solid var(--line);max-width:none}
+/* 导读的时间表沿用演示里的 T1、T2 配色，空白表示本步没有操作。 */
+.home-head p{display:flex;align-items:center;flex-wrap:wrap;gap:0 .7em;margin:12px 0 0;color:var(--mut);font-size:15px}
+.home-head a{color:var(--acc-fg)}
+#home-1 h2{margin-top:44px}
+#home-1 .tbl{margin:22px 0;padding:0}
+#home-1 table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:5px 4px;
+  font-variant-numeric:tabular-nums;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:6px}
+#home-1 th,#home-1 td{min-width:0;padding:5px 0;text-align:center;vertical-align:middle;border:0}
+#home-1 :is(th,td):first-child{width:14%;color:var(--mut)}
+#home-1 :is(th,td):last-child{width:19%;font:500 .98em var(--mono)}
+#home-1 :is(th,td):nth-child(2){--lane:var(--t1)}
+#home-1 :is(th,td):nth-child(3){--lane:var(--t2)}
+#home-1 :is(th,td):is(:nth-child(2),:nth-child(3)):not(:empty){color:color-mix(in srgb,var(--lane) 72%,var(--fg))}
+#home-1 td:is(:nth-child(2),:nth-child(3)):not(:empty){background:color-mix(in srgb,var(--lane) 12%,transparent);border-radius:7px}
+#home-1 tbody tr:last-child td:last-child{font-weight:700;color:var(--acc-fg)}
+.units{list-style:none;margin:20px 0 24px;padding:0;border-top:1px solid var(--line)}
 .units li{margin:0;padding:0;max-width:none}
 .units a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:baseline;gap:2px 16px;padding:16px 12px 16px 4px;
   border-bottom:1px solid var(--line);border-radius:0;color:var(--fg);text-decoration:none;
@@ -293,24 +297,11 @@ html:not(.js) .pager{display:none}
 .units .n{font:400 24px/1 var(--serif);color:var(--acc);text-align:right;font-variant-numeric:lining-nums}
 .units .t{display:grid;gap:2px;min-width:0}
 .units .t b{font-weight:500;font-size:16.5px}
-.units .meta{display:flex;align-items:baseline;gap:14px;font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.units .t>span{font-size:14.5px;line-height:1.6;color:var(--mut)}
 .um:empty{display:none}
-.um{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:var(--active);color:var(--fg2)}
+.um{font:13px var(--sans);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:var(--active);color:var(--fg2)}
 .um.full{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}
 .um svg.i{width:13px;height:13px;stroke-width:2}
-article.home h2{margin-top:72px}
-
-/* ---------- 实验室首页：按单元分组的演示索引 ---------- */
-.lab-units{margin:40px 0 0}
-.lab-units h2{margin:48px 0 4px;font-size:20px;display:flex;align-items:baseline;gap:12px}
-.lab-units h2 .no{position:static;padding:0;margin:0;font-size:20px}
-.demo-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-width:none}
-.demo-list li{margin:0;padding:0;max-width:none}
-.demo-list a{display:flex;align-items:baseline;gap:16px;padding:13px 12px 13px 4px;border-bottom:1px solid var(--line);
-  color:var(--fg);text-decoration:none;transition:background-color .15s var(--ease)}
-.demo-list a:hover{background:var(--hover);color:var(--fg)}
-.demo-list .t{flex:1;min-width:0;font-size:16px}
-.demo-list .s{flex:none;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
 
 /* ---------- 中等宽度：侧栏窄一点 ---------- */
 @media (max-width:1100px){
@@ -327,7 +318,9 @@ article.home h2{margin-top:72px}
     background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);
     backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
   .bar-title{flex:1;min-width:0;padding:0 4px;font:500 15px/1.4 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .icon{width:36px;height:36px}
+  .icon{width:40px;height:40px}
+  #q{font-size:16px;height:40px}
+  .search svg.i{top:13px}
   html:not(.js) nav.side{display:none}
   .js nav.side{position:fixed;top:0;bottom:0;left:0;z-index:40;height:auto;width:min(86vw,320px);
     transform:translateX(-100%);transition:transform .28s var(--ease);padding-top:env(safe-area-inset-top,0px)}
@@ -336,8 +329,7 @@ article.home h2{margin-top:72px}
   .nav-open nav.side{transform:none;box-shadow:var(--float)}
   .nav-open .scrim{display:block;position:fixed;inset:0;z-index:30;background:var(--scrim)}
   main{padding:32px max(16px,env(safe-area-inset-right,0px)) 96px max(16px,env(safe-area-inset-left,0px))}
-  h1{font-size:28px}
-  .home-head h1{font-size:32px}
+  h1{font-size:27px}
   .u-no{font-size:48px;margin-bottom:10px}
   .u-sub{margin-top:8px;font-size:17px}
   h2{font-size:21px;margin:56px 0 12px}
@@ -357,7 +349,8 @@ article.home h2{margin-top:72px}
   .qz-a{margin-left:0;font-size:15px}
   .units a{grid-template-columns:32px minmax(0,1fr);padding-right:4px}
   .units .n{font-size:20px}
-  .units .meta{grid-column:2}
+  .um{grid-column:2;justify-self:start;margin-top:4px}
+  #home-1 h2{margin-top:32px}
   .pager{gap:10px;margin-top:64px}
   .pager a{padding:14px 16px;font-size:14.5px}
 }
@@ -374,10 +367,11 @@ article.home h2{margin-top:72px}
   .wrap{display:block}
   main{padding:0}
   .js article.view{display:block}
+  .lab:has(.overview) :is(.lab-head,.bench){display:none}
+  .lab .overview[hidden]{display:block!important}
+  .lab .ctrl,.lab-head{position:static}
 }
-/* 演示：正文里的一张白卡。上面是标题和说明，然后是吸顶的控制条（分段控件、播放按钮、步骤点、旁白），
-   下面左边是代码、右边是这一刻的运行状态。卡里的分区是浅一档的“井”，井里的对象（线程、节点、区域）又是白的。
-   颜色只用 style.css 里的变量：线程 --t1..--t4，状态 --ok --bad --wait --idle。 */
+/* 正文中的演示。先看总览，分步时并排对照代码和状态，窄屏优先显示状态。 */
 :root{
   --ok-bg:color-mix(in srgb,var(--ok) 12%,transparent);--bad-bg:color-mix(in srgb,var(--bad) 11%,transparent);
   --wait-bg:color-mix(in srgb,var(--wait) 13%,transparent);--idle-bg:color-mix(in srgb,var(--idle) 13%,transparent);
@@ -385,18 +379,40 @@ article.home h2{margin-top:72px}
 .lab{--lab-px:22px;position:relative;display:grid;gap:16px;margin:40px 0;padding:20px var(--lab-px) 22px;
   background:var(--raise);border:1px solid var(--line);border-radius:20px;container:lab/inline-size;
   font:15px/1.7 var(--sans);color:var(--fg2);transition:border-color .2s var(--ease)}
-.lab.is-active{border-color:var(--line2)}
+.lab:focus-within{border-color:var(--line2)}
 .lab>*{min-width:0}
 .lab p,.lab li{max-width:none}
 .lab code{font-size:.9em}
-.lab-top{display:grid;gap:6px}
-.lab-title{margin:0;font:400 20px/1.45 var(--serif);color:var(--fg);letter-spacing:-.005em}
+.lab-title{display:inline-flex;align-items:baseline;gap:8px;font:500 18px/1.55 var(--sans);color:var(--fg);text-decoration:none}
+.lab-title svg.i{width:15px;height:15px;align-self:center;color:var(--mut)}
+.lab-title:hover svg.i{color:var(--acc-fg)}
+.overview .path{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:12px;align-items:center;padding:12px 0}
+.overview .path:first-child{padding-top:0}
+.overview .path:last-child{padding-bottom:0}
+.overview .path+.path{border-top:1px solid var(--line)}
+.path ol{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;align-items:center;gap:30px;list-style:none;padding:0;margin:0}
+.path li{position:relative;padding:0;margin:0;text-wrap:pretty}
+.path li+li::before{content:"→";color:var(--mut);position:absolute;left:-22px;top:50%;transform:translateY(-50%)}
+.path li:last-child{color:var(--fg);font-weight:500}
+.overview .tbl{margin:0;padding:0}
+.overview table{width:100%}
+.overview :is(th,td){white-space:normal;min-width:0;padding:6px 8px}
+@container lab (max-width:680px){
+  .overview .path{grid-template-columns:minmax(0,1fr);gap:6px}
+  .path ol{grid-auto-flow:row;gap:5px;margin-left:5px;border-left:1px solid var(--line2)}
+  .path li{padding-left:18px}
+  .path li::before,.path li+li::before{content:"";position:absolute;top:.85em;left:-.5px;transform:translate(-50%,-50%);
+    width:6px;height:6px;background:var(--line2);border-radius:50%}
+  .path li:last-child::before{background:var(--acc)}
+  .overview :is(th,td){padding:6px 4px}
+  .overview th:first-child{width:3em}
+  .overview th:last-child{width:5em}
+}
 
 /* 控制条和旁白在演示比屏幕高时吸顶，看下面的代码和状态时也能翻步；矮屏和手机上只留控制条 */
 .lab-head{position:sticky;top:var(--bar-h);z-index:4;display:grid;gap:12px;margin:0 calc(-1 * var(--lab-px));
   padding:12px var(--lab-px) 14px;background:var(--raise);border-bottom:1px solid var(--line)}
 .lab-top+.lab-head{border-top:1px solid var(--line)}
-.lab-head:first-child{margin-top:-8px;border-radius:20px 20px 0 0}
 @media (max-width:640px),(max-height:720px){
   .lab-head{display:contents}
   .lab .ctrl{position:sticky;top:var(--bar-h);z-index:4;margin:0 calc(-1 * var(--lab-px));padding:10px var(--lab-px);
@@ -435,9 +451,15 @@ article.home h2{margin-top:72px}
 
 /* 步骤点：走过的浅橙，当前这一步拉长 */
 .vars{display:flex;min-width:0}
-.stepper{flex-wrap:nowrap}
+.stepper{flex-wrap:nowrap;gap:8px}
+.btn.b-all{border-color:transparent;background:transparent;color:var(--mut);padding:0 10px}
+.btn.b-all[aria-pressed=true]{color:var(--acc-fg);background:var(--acc-soft)}
+.btn.b-play{border:0;background:var(--fg);color:var(--bg);border-radius:50%;margin-right:8px}
+.btn.b-play:hover:not(:disabled){background:var(--acc);color:var(--on-th)}
+.step-count{display:none;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stepper .prog{display:flex;flex:1;align-items:center;justify-content:center;gap:2px;min-width:0}
 .stepper .dots{justify-content:center}
+@container lab (max-width:660px){.stepper .dots{display:none}.step-count{display:block}}
 .btn.b-prev svg.i{margin-left:-5px}.btn.b-next svg.i{margin-right:-5px}
 @container lab (max-width:480px){.stepper .b-prev,.stepper .b-next{width:34px;padding:0}.stepper .b-prev span,.stepper .b-next span{display:none}.btn.b-prev svg.i,.btn.b-next svg.i{margin:0}}
 .dots{display:flex;flex-wrap:wrap;margin:0;padding:0;list-style:none}
@@ -455,20 +477,22 @@ article.home h2{margin-top:72px}
 .narr{display:grid;gap:4px;min-height:80px;align-content:start;padding:1px 0 1px 16px;border-left:2px solid var(--acc)}
 .narr.in{animation:say-in .35s var(--ease)}
 @keyframes say-in{from{opacity:0;transform:translateY(3px)}}
-.narr-k{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .narr-t{margin:0;font:500 16px/1.55 var(--sans);color:var(--fg)}
 .narr-p{margin:0;font-size:15px;line-height:1.75;color:var(--fg2)}
 .narr-p b{font-weight:600;color:var(--fg)}
 
 .bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
-.bench.stack{grid-template-columns:minmax(0,1fr)}
-@container lab (max-width:720px){.bench{grid-template-columns:minmax(0,1fr)}}
-.code-col,.stage{display:grid;gap:12px;min-width:0}
+@container lab (max-width:720px){
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .bench>.stage{grid-row:1}
+}
+.code-col,.stage{display:grid;align-content:start;gap:12px;min-width:0}
 
 /* 代码面板 */
 .code{background:var(--well);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .code{transition:opacity .25s var(--ease)}
-.code-col.multi:has(.hl) .code:not(:has(.hl)):not(:hover){opacity:.5}
+.code-col.multi:has(.hl) .code:not(:has(.hl)):not(:hover){opacity:.72}
+.code-col.multi .code:has(.hl){order:-1}
 .code-h{padding:8px 14px;border-bottom:1px solid var(--line);font:500 12.5px/1.5 var(--sans);color:var(--fg2)}
 .code-b{position:relative;max-height:360px;overflow:auto;padding:8px 0;font:12.5px/1.8 var(--mono);color:var(--fg);
   scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
@@ -490,6 +514,7 @@ article.home h2{margin-top:72px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stack-v{display:grid;gap:12px}
 @container lab (max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)!important}}
+.exception{color:var(--bad);font-size:13px}
 .kv{display:grid;gap:4px;align-content:start}
 .big{font:500 28px/1.2 var(--mono);color:var(--fg);font-variant-numeric:tabular-nums}
 .lane{display:grid;gap:8px}
@@ -523,7 +548,7 @@ tr.chg td{animation:chg-row 1.6s var(--ease)}
 /* 线程状态表 */
 .thr{width:100%;border-collapse:collapse;font-size:13px;line-height:1.5}
 .thr th{padding:4px 8px 6px 0;font:500 11.5px/1.4 var(--sans);color:var(--mut);text-align:left;border-bottom:1px solid var(--line2)}
-.thr td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.thr td{min-width:0;padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .thr tr:last-child td{border-bottom:0}
 .thr th:last-child,.thr td:last-child{padding-right:0}
 code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:var(--fg2)}
@@ -541,12 +566,12 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 /* Mark Word：分段条和 64 个比特 */
 .mw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
 .mw-head code{font-size:13px;font-weight:500}
-.strip-wrap{overflow-x:auto}
-.strip{display:flex;gap:2px;min-width:280px}
-.seg-b{display:grid;min-width:0;padding:4px 6px;border-radius:6px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
-.seg-b .sv{font:500 11.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
-.seg-b .sl{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seg-b.key{flex-shrink:0;min-width:56px;background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.strip{display:flex;flex-wrap:wrap;gap:4px}
+.seg-b{display:grid;align-content:start;flex:1 1 auto;gap:2px;padding:6px 8px;border-radius:6px;background:var(--raise);
+  box-shadow:inset 0 0 0 1px var(--line)}
+.seg-b .sv{font:500 12px var(--mono);color:var(--fg)}
+.seg-b .sl{font-size:11.5px;color:var(--mut)}
+.seg-b.key{background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .seg-b.key .sv{color:var(--acc-fg);font-size:13px}
 .bits{display:grid;gap:4px}
 .bitrow{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px}
@@ -567,17 +592,20 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 
 /* 状态机 */
 .sm-svg,.hb-svg,.rf-svg{display:block;width:100%;height:auto}
+.hb-svg,.rf-svg{max-width:380px;margin:auto}
+@container lab (max-width:599px){.sm-svg{max-width:380px;margin:auto}}
 .sm-node rect{fill:var(--raise);stroke:var(--line2);stroke-width:1.25;transition:fill .25s,stroke .25s}
 .sm-node text{fill:var(--fg);font:500 13px var(--mono)}
 .sm-node.cur rect{fill:var(--acc-soft);stroke:var(--acc);stroke-width:2}
 .sm-node.cur text{fill:var(--acc-fg)}
-.sm-edge{fill:none;stroke:var(--line2);stroke-width:1.5}
+.sm-svg{--edge:color-mix(in srgb,var(--mut) 72%,var(--line2))}
+.sm-edge{fill:none;stroke:var(--edge);stroke-width:1.5}
 .sm-edge{transition:stroke .2s var(--ease),stroke-width .2s var(--ease)}
-.sm-edge.can{stroke:color-mix(in srgb,var(--acc) 55%,var(--line2));stroke-dasharray:5 4}
+.sm-edge.can{stroke:color-mix(in srgb,var(--acc) 78%,var(--edge));stroke-dasharray:5 4}
 .sm-edge.on,.sm-edge.peek{stroke:var(--acc);stroke-width:2.5;stroke-dasharray:none}
 .sm-node.peek rect{stroke:var(--acc);stroke-dasharray:4 3}
-.sm-arrow{fill:var(--line2)}.sm-arrow-on{fill:var(--acc)}
-.sm-lbl{fill:var(--mut);font:11px var(--sans)}
+.sm-arrow{fill:var(--edge)}.sm-arrow-on{fill:var(--acc)}
+.sm-lbl{fill:var(--mut);font:12px var(--sans)}
 .sm-acts{display:flex;flex:1 1 0;flex-wrap:wrap;gap:8px;min-width:0}
 .sm-acts+.btn{align-self:flex-start}
 .sm-js{font-size:12px;color:var(--mut);background:none;padding:0}
@@ -647,7 +675,7 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .rung.on{opacity:1;background:var(--acc-soft);box-shadow:inset 0 0 0 1.5px var(--acc)}
 
 /* 队列节点、线程卡片 */
-.queue{display:flex;align-items:stretch;gap:6px;min-height:58px;padding:2px 2px 6px;overflow-x:auto}
+.queue{display:flex;align-items:stretch;gap:6px;min-height:58px;padding:2px 2px 6px;flex-wrap:wrap;container:queue/inline-size}
 .qempty{align-self:center}
 .node{flex:none;display:grid;gap:4px;align-content:start;min-width:112px;padding:7px 10px;border-radius:10px;background:var(--raise);
   box-shadow:inset 0 0 0 1px var(--line)}
@@ -656,6 +684,12 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .nrow code{font-weight:500}
 .wsn{font-size:11px;font-weight:500;color:var(--mut)}
 .link{flex:none;align-self:center;color:var(--mut);font-size:15px}
+@container queue (max-width:540px){
+  .node{display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .ntags:empty{display:none}
+  .queue .link{flex-basis:100%;line-height:10px;text-align:center;font-size:0}
+  .queue .link::before{content:"↓";font-size:14px}
+}
 .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .tcard{display:grid;gap:5px;justify-items:start;align-content:start;padding:8px 10px;border-radius:10px;background:var(--raise);
   box-shadow:inset 0 0 0 1px var(--line)}
@@ -668,6 +702,8 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .kvrow code{margin-right:6px;font-size:14px;font-weight:500}
 
 /* 线程池 */
+.p-options summary{display:flex;align-items:center;gap:4px;width:fit-content;min-height:32px;font-size:14px;color:var(--acc-fg)}
+.p-options[open] svg.i{transform:rotate(180deg)}
 .ctor{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--well);font:13px/2.1 var(--mono);color:var(--fg)}
 .ctor .in{padding-left:2em}
 .ctor .arg{white-space:nowrap}
@@ -702,19 +738,24 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 .caller{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px}
 
 /* CompletableFuture 时间线 */
-.tl{display:grid;gap:8px}
+.tl{display:grid;gap:8px;container:timeline/inline-size}
 .tl-row{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;align-items:center}
 .tl-name{display:grid;gap:2px;justify-items:start;font:500 12px var(--mono)}
 .tl-track{position:relative;height:26px;border-radius:6px;background:var(--active);overflow:hidden}
 .tl-seg{position:absolute;top:0;bottom:0;padding:0 6px;border-radius:6px;font:500 11px/26px var(--sans);white-space:nowrap;overflow:hidden;
   text-overflow:clip;transition:width .45s var(--ease)}
-.tl-seg.run{background:var(--acc);color:#fff}
+.tl-seg.run{background:var(--acc);color:var(--on-th)}
 .tl-seg.wait{background:var(--wait-bg);color:var(--wait);box-shadow:inset 0 0 0 1px var(--wait)}
-.tl-seg.cb{background:var(--ok);color:var(--raise)}
+.tl-seg.merge{background:var(--ok);color:var(--raise)}
 .tl-now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--bad);transition:left .45s var(--ease)}
 .tl-axis{position:relative;height:16px;font:11px var(--mono);color:var(--mut)}
 .tl-axis span{position:absolute;transform:translateX(-50%)}
 .tl-axis span:first-child{transform:none}
+@container timeline (max-width:460px){
+  .tl-row{grid-template-columns:minmax(0,1fr);gap:4px}
+  .tl-name{display:flex;align-items:center;gap:6px}
+  .tl-seg{padding:0 3px}
+}
 
 /* ThreadLocal 引用图 */
 .rf-box rect{fill:var(--raise);stroke:var(--line2);stroke-width:1.3;transition:opacity .3s}
@@ -734,15 +775,21 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 
 /* 死锁 */
 .wfg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;line-height:1.9}
-.js-pre{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--well);overflow-x:auto;
+.js-pre{white-space:pre-wrap;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--well);overflow-x:auto;
   font:12px/1.6 var(--mono);color:var(--fg2)}
 
-/* 实验室页面里，演示的标题已经是页面标题 */
-.lab.bare{margin-top:28px}
-
+@container lab (max-width:480px){
+  .lab-title{font-size:17px}
+  .seg button{height:34px;padding:0 9px}
+  .btn,.btn.icon,.stepper .b-prev,.stepper .b-next{min-width:40px;height:40px}
+  .btn.sm{height:34px}
+  .btn.b-all{padding:0 7px}
+  .btn.b-play{margin-right:5px}
+  .ctor .in{padding-left:.5em}
+  .ctor input,.ctor select{font-size:16px;height:34px;max-width:100%}
+}
 @media (max-width:860px){
-  .lab{--lab-px:16px;margin-left:-16px;margin-right:-16px;border-radius:0;border-width:1px 0}
-  .lab-head:first-child{border-radius:0}
+  .lab{--lab-px:16px;margin:28px -16px;border-radius:0;border-width:1px 0;gap:12px}
 }
 @media (prefers-reduced-motion:reduce){
   .chg,tr.chg td,.narr.in{animation:none}
@@ -763,25 +810,22 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L8.7 4.5a.8.8 0 0 0-1.2.7z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
-  <symbol id="i-out" viewBox="0 0 24 24"><path d="M8 16 16 8M9.5 8H16v6.5"/></symbol>
-  <symbol id="i-lab" viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6.2L5 18.3A1.8 1.8 0 0 0 6.6 21h10.8a1.8 1.8 0 0 0 1.6-2.7l-5.5-9.1V3"/><path d="M7.4 15h9.2"/></symbol>
-  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5v13.5"/><path d="M3 18.5V5a1 1 0 0 1 1-1h4.5A3.5 3.5 0 0 1 12 7.5 3.5 3.5 0 0 1 15.5 4H20a1 1 0 0 1 1 1v13.5a1 1 0 0 1-1 1h-5a3 3 0 0 0-3 3 3 3 0 0 0-3-3H4a1 1 0 0 1-1-1z"/></symbol>
-  <symbol id="i-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4.5 4.5 0 0 0 6.5.2l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6M14 11a4.5 4.5 0 0 0-6.5-.2l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/></symbol>
   <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6.5" cy="6" r="2.2"/><circle cx="6.5" cy="18" r="2.2"/><circle cx="17.5" cy="8" r="2.2"/><path d="M6.5 8.2v7.6M17.5 10.2c0 3.5-3 4.3-9 5.9"/></symbol>
 </svg>
 
 <header class="topbar">
-  <button class="icon menu" type="button" aria-label="目录" title="目录"><svg class="i"><use href="#i-menu"/></svg></button>
+  <button class="icon menu" type="button" aria-label="目录" title="目录" aria-controls="contents" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
   <span class="bar-title"></span>
   <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button>
 </header>
 <div class="wrap">
-  <nav class="side" aria-label="目录">
-    <div class="brand"><a href="#home"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7c0 7 10 11 10 18"/><path d="M21 7c0 7-10 11-10 18"/></svg></span>JUC 交互学习手册</a><button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button></div>
+  <nav class="side" id="contents" aria-label="目录">
+    <div class="brand"><a href="#home"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7c0 7 10 11 10 18"/><path d="M21 7c0 7-10 11-10 18"/></svg></span>learn-juc</a><button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button></div>
     <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"></div>
     <div class="results" hidden></div>
     <div class="toc"><a class="u" href="#home" data-view="home"><span class="n"></span>导读</a>
-<ol class="secs" data-view="home"><li><a href="#home-1"><span class="n"></span>一条主线串起整个 JUC</a></li><li><a href="#home-2"><span class="n"></span>怎么用这份文档</a></li></ol>
+<ol class="secs" data-view="home"><li><a href="#home-1"><span class="n"></span>两个线程各加一次，为什么只多了 1？</a></li><li><a href="#units"><span class="n"></span>按问题选读</a></li><li><a href="#home-2"><span class="n"></span>怎么读这份手册</a></li></ol>
 <a class="u" href="#u1" data-view="u1"><span class="n">1</span>线程基础</a>
 <ol class="secs" data-view="u1"><li><a href="#u1-1"><span class="n">1.1</span>进程与线程</a></li><li><a href="#u1-2"><span class="n">1.2</span>Java 线程和操作系统线程</a></li><li><a href="#u1-3"><span class="n">1.3</span>并发、并行与“为什么用多线程”</a></li><li><a href="#u1-4"><span class="n">1.4</span>创建线程</a></li><li><a href="#u1-5"><span class="n">1.5</span>六种状态</a></li><li><a href="#u1-6"><span class="n">1.6</span>中断与停止线程</a></li><li><a href="#u1-7"><span class="n">1.7</span>守护线程、join 与 yield</a></li><li><a href="#u1-interview"><span class="n"></span>面试这样说</a></li><li><a href="#u1-quiz"><span class="n"></span>自测</a></li></ol>
 <a class="u" href="#u2" data-view="u2"><span class="n">2</span>JMM 与 volatile</a>
@@ -806,18 +850,33 @@ code.js{font-size:11.5px;word-break:break-all;background:none;padding:0;color:va
 <ol class="secs" data-view="u11"><li><a href="#u11-1"><span class="n">11.1</span>三个线程循环打印 ABC（四种写法）</a></li><li><a href="#u11-2"><span class="n">11.2</span>两个线程交替打印奇偶数（1~100）</a></li><li><a href="#u11-3"><span class="n">11.3</span>生产者-消费者</a></li><li><a href="#u11-4"><span class="n">11.4</span>三个线程都执行完，第四个再执行</a></li><li><a href="#u11-5"><span class="n">11.5</span>手写一个简易线程池</a></li></ol>
 <a class="u" href="#u12" data-view="u12"><span class="n">附</span>高频面试题速查表</a>
 <ol class="secs" data-view="u12"><li><a href="#u12-s1"><span class="n"></span>参考来源</a></li></ol></div>
-    <div class="foot"><a href="lab/index.html"><svg class="i" aria-hidden="true"><use href="#i-lab"/></svg>实验室</a><a href="https://github.com/erha1499/learn-juc/tree/main/content" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-text"/></svg>文字版</a><a href="https://github.com/erha1499/learn-juc" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-git"/></svg>GitHub</a></div>
+    <div class="foot"><a href="https://github.com/erha1499/learn-juc" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-git"/></svg>GitHub</a></div>
   </nav>
   <div class="scrim"></div>
-  <main><article class="view home" id="home" data-label="导读"><header class="home-head"><h1>JUC 交互学习手册</h1></header><ol class="units"><li><a href="#u1"><span class="n">1</span><span class="t"><b>线程基础</b></span><span class="meta"><span class="um" data-u="u1"></span></span></a></li><li><a href="#u2"><span class="n">2</span><span class="t"><b>JMM 与 volatile</b></span><span class="meta"><span class="um" data-u="u2"></span></span></a></li><li><a href="#u3"><span class="n">3</span><span class="t"><b>synchronized</b></span><span class="meta"><span class="um" data-u="u3"></span></span></a></li><li><a href="#u4"><span class="n">4</span><span class="t"><b>CAS 与原子类</b></span><span class="meta"><span class="um" data-u="u4"></span></span></a></li><li><a href="#u5"><span class="n">5</span><span class="t"><b>ReentrantLock 与 AQS</b></span><span class="meta"><span class="um" data-u="u5"></span></span></a></li><li><a href="#u6"><span class="n">6</span><span class="t"><b>Semaphore、CountDownLatch 与读写锁</b></span><span class="meta"><span class="um" data-u="u6"></span></span></a></li><li><a href="#u7"><span class="n">7</span><span class="t"><b>线程池</b></span><span class="meta"><span class="um" data-u="u7"></span></span></a></li><li><a href="#u8"><span class="n">8</span><span class="t"><b>Future 与 CompletableFuture</b></span><span class="meta"><span class="um" data-u="u8"></span></span></a></li><li><a href="#u9"><span class="n">9</span><span class="t"><b>ThreadLocal</b></span><span class="meta"><span class="um" data-u="u9"></span></span></a></li><li><a href="#u10"><span class="n">10</span><span class="t"><b>并发容器与死锁</b></span><span class="meta"><span class="um" data-u="u10"></span></span></a></li><li><a href="#u11"><span class="n">11</span><span class="t"><b>手写实操题</b></span><span class="meta"><span class="um" data-u="u11"></span></span></a></li><li><a href="#u12"><span class="n">附</span><span class="t"><b>高频面试题速查表</b></span><span class="meta"><span class="um" data-u="u12"></span></span></a></li></ol><section id="home-1"><h2>一条主线串起整个 JUC</h2>
-<p>并发问题的根源只有三个：<strong>可见性、有序性、原子性</strong>。JUC 里几乎所有东西，都是在用不同的代价解决这三个问题。按这条主线学，比按题背更容易记住。</p>
-<p>整条主线可以这样理解：</p>
-<ol><li><strong>硬件层</strong>：CPU 有缓存、会重排序、线程会被切换 → 产生可见性、有序性、原子性问题。</li><li><strong>语言层（JMM）</strong>：Java 用 happens-before 规则给程序员承诺，用 volatile、synchronized、final 兑现。</li><li><strong>锁的两种路线</strong>：<ul><li>悲观路线：synchronized（JVM 实现，靠对象头 + monitor）。</li><li>乐观路线：CAS（CPU 指令 cmpxchg），是原子类和 AQS 的地基。</li></ul></li><li><strong>AQS</strong>：CAS + volatile state + 等待队列 + park/unpark，搭出一个通用的“排队取锁”框架；ReentrantLock、Semaphore、CountDownLatch 都只是在它上面改了“state 怎么算”。</li><li><strong>工程层</strong>：线程池管理线程，CompletableFuture 编排异步任务，ThreadLocal 隔离数据，并发容器替代手动加锁。</li></ol>
-</section><section id="home-2"><h2>怎么用这份文档</h2>
-<p>每个单元都按同一个节奏组织：</p>
-<ol><li><strong>先看现象，再学原理</strong>：能用代码复现的问题（死循环停不下来、票卖超了），先给出可运行的代码和真实结果，再解释为什么。标着「深入一层（可跳过）」的部分是源码和底层细节，第一遍可以跳过。</li><li><strong>动手</strong>：正文关键处嵌了可以一步一步执行的演示；文中的示例代码都在仓库的 <code>examples/</code> 目录里，建议亲手跑一遍。单元十一的手写题一定要在 IDE 里自己敲。</li><li><strong>检验</strong>：单元末尾的「面试这样说」是原理的口述压缩版，读懂原理后再看。最后合上文档做自测题，答不上来就回看正文。</li></ol>
-<p>源码分析以 JDK 8 为准，示例代码都在 JDK 17 上实际跑过。</p>
-</section></article>
+  <main><article class="view home" id="home" data-label="导读"><header class="home-head"><h1>Java 并发学习手册</h1><p><a href="#u1">从头读</a> · <a href="#units">按问题选读</a> · <a href="#u12">面试速查</a></p></header><section id="home-1"><h2>两个线程各加一次，为什么只多了 1？</h2>
+<p>共享计数器 <code>count</code> 从 0 开始，T1 和 T2 各执行一次 <code>count++</code>。这次，两个线程都先读到了 0。</p>
+<div class="tbl"><table><thead><tr><th>步骤</th><th>线程 T1</th><th>线程 T2</th><th>count</th></tr></thead><tbody><tr><td>1</td><td>读到 0</td><td></td><td>0</td></tr><tr><td>2</td><td></td><td>读到 0</td><td>0</td></tr><tr><td>3</td><td>写回 1</td><td></td><td>1</td></tr><tr><td>4</td><td></td><td>写回 1</td><td>1</td></tr></tbody></table></div>
+<p><strong>T2 用的是第二步读到的 0。</strong> 它算出的也是 1，写回时就覆盖了 T1 的更新。用同一把锁保护读、加一、写回这三步，后拿到锁的线程就会读到 1，最后写回 2。<a href="#demo-race">在 2.2 节对比两种执行顺序</a></p>
+<p>从第一个线程启动，到线程池处理一批任务，始终可以追问三个问题。<strong>谁读了哪个值？谁能修改它？下一个线程什么时候才能继续？</strong></p>
+</section><section id="units"><h2>按问题选读</h2>
+<ol class="units">
+<li><a href="#u1"><span class="n">1</span><span class="t"><b>线程基础</b><span>线程怎么启动、等待和停止？</span></span><span class="um" data-u="u1"></span></a></li>
+<li><a href="#u2"><span class="n">2</span><span class="t"><b>JMM 与 volatile</b><span>另一个线程能看到我的修改吗？为什么自增还会丢？</span></span><span class="um" data-u="u2"></span></a></li>
+<li><a href="#u3"><span class="n">3</span><span class="t"><b>synchronized</b><span>同一把锁怎样保护共享数据？</span></span><span class="um" data-u="u3"></span></a></li>
+<li><a href="#u4"><span class="n">4</span><span class="t"><b>CAS 与原子类</b><span>不加锁，怎样发现数值已经被别人改过？</span></span><span class="um" data-u="u4"></span></a></li>
+<li><a href="#u5"><span class="n">5</span><span class="t"><b>ReentrantLock 与 AQS</b><span>等锁的线程被唤醒，锁就归它了吗？</span></span><span class="um" data-u="u5"></span></a></li>
+<li><a href="#u6"><span class="n">6</span><span class="t"><b>Semaphore、CountDownLatch 与读写锁</b><span>怎么限制并发数、等待一组任务或允许多个线程同时读？</span></span><span class="um" data-u="u6"></span></a></li>
+<li><a href="#u7"><span class="n">7</span><span class="t"><b>线程池</b><span>提交的任务会立刻执行、排队还是被拒绝？</span></span><span class="um" data-u="u7"></span></a></li>
+<li><a href="#u8"><span class="n">8</span><span class="t"><b>Future 与 CompletableFuture</b><span>两个查询都结束后，谁来合并结果？</span></span><span class="um" data-u="u8"></span></a></li>
+<li><a href="#u9"><span class="n">9</span><span class="t"><b>ThreadLocal</b><span>线程被复用后，旧请求的数据为什么还在？</span></span><span class="um" data-u="u9"></span></a></li>
+<li><a href="#u10"><span class="n">10</span><span class="t"><b>并发容器与死锁</b><span>多个线程怎么安全地改同一张表？怎样避免死锁？</span></span><span class="um" data-u="u10"></span></a></li>
+<li><a href="#u11"><span class="n">11</span><span class="t"><b>手写实操题</b><span>怎样让三个线程轮流打印 ABC？</span></span><span class="um" data-u="u11"></span></a></li>
+</ol>
+</section><section id="home-2"><h2>怎么读这份手册</h2>
+<p>第一遍只读正文和图解就能跟上，无需安装 JDK。演示就在讲解旁边，想追踪某一步时，可以对照高亮的代码看线程状态、持锁者和队列的变化。想看源码细节，再展开「深入一层」。</p>
+<p>准备面试可以先看<a href="#u12">高频题速查表</a>，再回到相应单元用「面试这样说」和自测题复习。想动手写代码，可以从单元十一开始，示例在仓库的 <code>examples/</code> 目录里。</p>
+<p>源码分析以 JDK 8 为基准，示例在 JDK 17 上运行过。分步演示展示的是一种可能的执行过程，实际运行时线程顺序可能不同。</p>
+</section><nav class="pager" aria-label="翻页"><a class="next" href="#u1"><span class="n">1</span><span>线程基础</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u1" data-label="单元一 线程基础"><header class="u-head"><div class="u-no">1</div><h1>线程基础</h1></header>
 <p class="core">Java 线程就是操作系统线程（1:1），创建、切换、阻塞都要操作系统出手，有实实在在的成本。这是后面“锁优化”和“线程池”存在的理由。</p>
 <section id="u1-1"><h2><span class="no">1.1</span>进程与线程</h2>
@@ -859,7 +918,7 @@ executor.submit(() -&gt; 1 + 1);</code></pre></div>
 <section id="u1-5"><h2><span class="no">1.5</span>六种状态</h2>
 <p><code>Thread.State</code> 枚举定义了 6 种状态：</p>
 <ul><li><strong>NEW</strong>：new 了还没 start。</li><li><strong>RUNNABLE</strong>：包含 OS 层面的“就绪”和“运行中”。Java 不区分两者，因为时间片只有几十毫秒，区分没意义。在做阻塞 IO 的线程，Java 里也是 RUNNABLE。</li><li><strong>BLOCKED</strong>：<strong>只在等 <code>synchronized</code> 的锁时出现</strong>。</li><li><strong>WAITING</strong>：主动等别人唤醒，无超时：<code>wait()</code>、<code>join()</code>，以及单元五会用到的 <code>LockSupport.park()</code>。</li><li><strong>TIMED_WAITING</strong>：带超时的等待：<code>sleep(n)</code>、<code>wait(n)</code>、<code>join(n)</code>、<code>parkNanos</code>。</li><li><strong>TERMINATED</strong>：run 结束或抛出异常。</li></ul>
-<div class="lab-mount" data-lab="statemachine"></div>
+<figure class="lab lab-mount" id="demo-statemachine" data-lab="statemachine"><figcaption class="lab-top"><a class="lab-title" href="#demo-statemachine">线程的六种状态怎样转换？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption></figure>
 <p><strong>BLOCKED 和 WAITING 的区别</strong>：BLOCKED 是在<strong>等锁</strong>，抢 synchronized 的锁没抢到，锁一释放就自动去抢；WAITING 是在<strong>等通知</strong>，自己主动停下，必须等别的线程 notify、unpark 或中断它。单元三会看到，这两种线程分别待在 monitor 的两个不同区域。</p>
 <p><strong>wait 中的线程怎么回到 RUNNABLE</strong>：被 notify/notifyAll、超时或被中断后，它<strong>先进入 BLOCKED 重新抢锁</strong>，抢到了才是 RUNNABLE，并从 <code>wait()</code> 的下一行继续执行。</p>
 </section>
@@ -880,7 +939,7 @@ executor.submit(() -&gt; 1 + 1);</code></pre></div>
 });
 t.start();
 t.interrupt();</code></pre></div>
-<div class="lab-mount" data-lab="interruptdemo"></div>
+<figure class="lab lab-mount" id="demo-interruptdemo" data-lab="interruptdemo"><figcaption class="lab-top"><a class="lab-title" href="#demo-interruptdemo">sleep 被中断后，循环会停吗？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>恢复标志</strong><ol><li>抛出异常时标志清零</li><li>catch 重新设置标志</li><li>循环退出</li></ol></div><div class="path"><strong>忽略异常</strong><ol><li>抛出异常时标志清零</li><li>catch 什么也不做</li><li>循环继续</li></ol></div></div></figure>
 <p>也可以自己定义一个 boolean 标志位（要加 volatile，原因见单元二），但它叫不醒正在 sleep 的线程，所以 interrupt 更通用。</p>
 <p><code>Thread.stop()</code> 已经废弃：它会立刻释放线程持有的所有锁，可能让对象停在“改了一半”的状态。</p>
 </section>
@@ -958,18 +1017,17 @@ synchronized (lockObj) { }               // 锁括号里的对象</code></pre></
 <p>两段代码各暴露了一类问题，再加上指令重排带来的一类，就是常说的三大问题：</p>
 <div class="tbl"><table><thead><tr><th>问题</th><th>根源</th><th>典型现象</th><th>谁来解决</th></tr></thead><tbody><tr><td>可见性</td><td>每个 CPU 核有自己的缓存，写入先进缓存/写缓冲</td><td>线程 A 把 stop 改成 true，线程 B 一直读到 false，死循环</td><td>volatile、synchronized、Lock（单元五）</td></tr><tr><td>有序性</td><td>编译器和 CPU 为了性能重排指令</td><td>DCL 单例拿到半初始化对象（<a href="#u2-7">2.7 节</a>）</td><td>volatile、synchronized</td></tr><tr><td>原子性</td><td>线程在任意两条指令之间都可能被切走</td><td><code>count++</code> 丢失更新</td><td>synchronized、Lock、原子类（单元四）</td></tr></tbody></table></div>
 <p><strong>有序性为什么会出问题</strong>：编译器和 CPU 都会为了性能调整指令顺序，但遵守 as-if-serial 规则：不管怎么重排，<strong>单线程</strong>的执行结果不变，有数据依赖的指令也不会被重排。问题在于它只照顾单线程：你在一个线程里先后写两个没有依赖的变量，另一个线程看到的顺序可能是反的。</p>
-<p><code>count++</code> 为什么不是原子的？它在编译后是三条独立的指令：读 count、加 1、写回。线程可以在任意两条之间被切走：两个线程都读到 5，各自加 1 后都写回 6，就丢了一次更新。</p>
-<div class="lab-mount" data-lab="race"></div>
-<p><strong>场景题：两个线程各对 <code>int x = 0</code> 执行 50 次 <code>x++</code>，结果可能是多少？</strong> 最大是 100。很多人答最小是 50，其实理论最小是 <strong>2</strong>。两个线程要这样交错：</p>
-<div class="tbl"><table><thead><tr><th>步骤</th><th>线程 A</th><th>线程 B</th><th>内存里的 x</th></tr></thead><tbody><tr><td>1</td><td>读到 0，还没写回就被切走</td><td></td><td>0</td></tr><tr><td>2</td><td></td><td>一口气做完 49 次</td><td>49</td></tr><tr><td>3</td><td>用读到的 0 算出 1，写回</td><td></td><td>1</td></tr><tr><td>4</td><td></td><td>第 50 次：读到 1，还没写回就被切走</td><td>1</td></tr><tr><td>5</td><td>做完剩下的 49 次</td><td></td><td>50</td></tr><tr><td>6</td><td></td><td>用读到的 1 算出 2，写回</td><td>2</td></tr></tbody></table></div>
-<div class="lab-mount" data-lab="min2"></div>
-<p>关键在两次写回：一个线程拿着很久以前读到的旧值写回，把对方几十次的结果一次盖掉。</p>
+<p><strong>两个线程各加一次，结果可能只增加 1。</strong> 回到导读里的 <code>count++</code>。把它拆成读、加一、写回三步。T1 和 T2 都读到 0，各自算出 1，后一次写回就覆盖了前一次。用同一把锁保护这三步，第二个线程读到的是 1，最后就能得到 2。</p>
+<figure class="lab lab-mount" id="demo-race" data-lab="race"><figcaption class="lab-top"><a class="lab-title" href="#demo-race">对比 count++ 的两种执行顺序<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption></figure>
+<p><strong>如果两个线程各对同一个计数器执行 50 次 <code>x++</code> 呢？</strong> 设 <code>x</code> 初值为 0，仍按读、加一、写回三步交错执行。最多能得到 100，最少可以只有 <strong>2</strong>。关键在于线程可以保留一个早先读到的值，等另一个线程加了几十次之后才写回。</p>
+<figure class="lab lab-mount" id="demo-min2" data-lab="min2"><figcaption class="lab-top"><a class="lab-title" href="#demo-min2">各加 50 次，怎样交错会得到 2？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="tbl"><table><thead><tr><th>步骤</th><th>线程 A</th><th>线程 B</th><th>内存里的 x</th></tr></thead><tbody><tr><td>1</td><td>读到 0，还没写回就被切走</td><td></td><td>0</td></tr><tr><td>2</td><td></td><td>一口气做完 49 次</td><td>49</td></tr><tr><td>3</td><td>用读到的 0 算出 1，写回</td><td></td><td>1</td></tr><tr><td>4</td><td></td><td>第 50 次：读到 1，还没写回就被切走</td><td>1</td></tr><tr><td>5</td><td>做完剩下的 49 次</td><td></td><td>50</td></tr><tr><td>6</td><td></td><td>用读到的 1 算出 2，写回</td><td>2</td></tr></tbody></table></div></div></figure>
+<p>为什么不能更小？只有第一次自增可能读到 0。最后一次写回来自某个线程的第 50 次自增，它至少读到 1，加一后至少是 2。</p>
 </section>
 <section id="u2-3"><h2><span class="no">2.3</span>底层预备：从 CPU 缓存到 JMM</h2>
 <p>CPU 算得比内存快得多，所以每个核都有自己的缓存。各个核之间有一套缓存一致性协议（常说的 MESI），保证数据最终一致。但为了不让 CPU 干等，写操作会先放进核里的<strong>写缓冲</strong>，过一会儿才真正生效。</p>
 <p>结果有两个。A 核写了一个变量，B 核可能还在读自己缓存里的旧值，这是可见性问题。A 核先后写的两个变量，B 核看到的顺序可能是反的，这是有序性问题。</p>
-<p>CPU 提供了一种叫<strong>内存屏障</strong>的指令，强制把写缓冲刷出去、让别的核丢掉旧缓存。volatile 靠的就是它（<a href="#u2-5">2.5 节</a>）。</p>
-<div class="lab-mount" data-lab="visibility"></div>
+<p>编译器可以借助 CPU 的<strong>内存屏障</strong>约束读写顺序（见 <a href="#u2-5">2.5 节</a>）。下面用两个核来示意 <code>stop</code> 的可见性。缓存和写缓冲是帮助理解的一种模型，具体指令随平台而变。</p>
+<figure class="lab lab-mount" id="demo-visibility" data-lab="visibility"><figcaption class="lab-top"><a class="lab-title" href="#demo-visibility">A 写了 stop，B 什么时候能看见？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>普通变量</strong><ol><li>A 写入 true</li><li>B 可能一直沿用旧值</li><li>循环可能不停</li></ol></div><div class="path"><strong>volatile</strong><ol><li>A 写入 true</li><li>B 随后再读 stop</li><li>读到 true 并退出</li></ol></div></div></figure>
 <p><strong>JMM 把这些硬件细节抽象成一个简单模型</strong>：</p>
 <ul><li>JMM（Java Memory Model）是一套<strong>规范</strong>，不是 JVM 的内存区域（<a href="#u1-1">1.1 节</a>说的堆和栈），别混在一起。</li><li>它的抽象：共享变量在<strong>主内存</strong>，每个线程有自己的<strong>工作内存</strong>（对应 CPU 缓存、寄存器、写缓冲）。线程只能操作工作内存，再同步回主内存。</li><li>它的作用：屏蔽 x86、ARM 等硬件内存模型的差异，给程序员一个统一的承诺：<strong>只要你按规则写（用 volatile/锁），就能看到正确的结果</strong>。</li></ul>
 <details class="deep"><summary><span class="badge" title="第一遍可以跳过">深入一层</span><span class="deep-t">缓存层级、MESI 与写缓冲</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="deep-b">
@@ -1000,7 +1058,7 @@ if (ready) {      // ③ volatile 读
 // ② happens-before ③（volatile 规则）
 // ③ happens-before ④（程序顺序规则）
 // 传递性：① happens-before ④，所以 ④ 看得到 ① 写的 42</code></pre></div>
-<div class="lab-mount" data-lab="hb"></div>
+<figure class="lab lab-mount" id="demo-hb" data-lab="hb"><figcaption class="lab-top"><a class="lab-title" href="#demo-hb">B 读到 ready 为 true，能保证打印 42 吗？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>volatile</strong><ol><li>A 写 data 再写 ready</li><li>B 读到 ready 为 true</li><li>B 读到 42</li></ol></div><div class="path"><strong>普通变量</strong><ol><li>A 写 data 再写 ready</li><li>B 读到 ready 为 true</li><li>B 仍可能读到 0</li></ol></div></div></figure>
 </section>
 <section id="u2-5"><h2><span class="no">2.5</span>volatile 靠内存屏障</h2>
 <p><strong>可见性</strong>：写 volatile 变量时，会立刻刷出写缓冲，并让其他核里这个变量的旧缓存失效；读 volatile 变量时，一定去拿最新值。</p>
@@ -1037,7 +1095,7 @@ if (ready) {      // ③ volatile 读
 <p><code>instance = new Singleton()</code> 实际是三步：分配内存、调用构造方法初始化、把引用赋给 instance。后两步没有数据依赖，可能被重排成“先赋值、后初始化”。</p>
 <p>如果真的重排了：线程 A 刚把引用赋给 instance，还没来得及初始化，线程 B 在<strong>锁外面</strong>的第一次检查就看到 instance 不为 null，直接拿去用，用到的是一个还没初始化的对象。</p>
 <p>synchronized 只保证锁内的线程看到正确结果，第一次检查在锁外，不受它保护。给 instance 加上 volatile 后，volatile 写前面的屏障保证初始化一定在赋值之前完成。</p>
-<div class="lab-mount" data-lab="dcl"></div>
+<figure class="lab lab-mount" id="demo-dcl" data-lab="dcl"><figcaption class="lab-top"><a class="lab-title" href="#demo-dcl">双重检查锁里，另一个线程会拿到什么？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>普通引用</strong><ol><li>A 发布了引用</li><li>B 在锁外读到非空</li><li>字段可能尚未初始化</li></ol></div><div class="path"><strong>volatile</strong><ol><li>A 初始化后发布引用</li><li>B 在锁外读到非空</li><li>初始化结果可见</li></ol></div></div></figure>
 </section>
 <section id="u2-8"><h2><span class="no">2.8</span>volatile 与 synchronized 对比</h2>
 <div class="tbl"><table><thead><tr><th>对比项</th><th>volatile</th><th>synchronized</th></tr></thead><tbody><tr><td>修饰对象</td><td>只能修饰变量</td><td>方法、代码块</td></tr><tr><td>可见性</td><td>保证</td><td>保证（解锁前刷主存，加锁时清工作内存）</td></tr><tr><td>有序性</td><td>保证（禁止重排）</td><td>保证“结果有序”（临界区内仍可重排，但单线程执行，外界无感）</td></tr><tr><td>原子性</td><td><strong>不保证</strong></td><td>保证</td></tr><tr><td>是否阻塞</td><td>不阻塞</td><td>可能阻塞</td></tr><tr><td>性能</td><td>轻量，读几乎和普通变量一样</td><td>经锁优化后也不差，但重度竞争时要进内核</td></tr></tbody></table></div>
@@ -1056,7 +1114,7 @@ if (ready) {      // ③ volatile 读
 <section id="u3-1"><h2><span class="no">3.1</span>字节码层面</h2>
 <ul><li><strong>同步代码块</strong>：编译出 <code>monitorenter</code> 和 <code>monitorexit</code> 两条指令，分别对应加锁和解锁。</li><li><strong>同步方法</strong>：没有这两条指令，而是在方法上打一个 <code>ACC_SYNCHRONIZED</code> 标记。JVM 调用方法时看到它，就先去加锁。</li><li>两者最终都是去获取对象关联的 monitor（<a href="#u3-2">3.2 节</a>）。</li></ul>
 <p>同步代码块通常有<strong>两个</strong> monitorexit，一个在正常出口，一个在异常出口。编译器为同步块生成了一张异常表：块里抛出任何异常，都先跳到一段解锁代码，执行完 monitorexit 再把异常抛出去。这就是 synchronized 抛异常也会自动释放锁的原因，相当于编译器替你写好了 finally。</p>
-<div class="lab-mount" data-lab="bytecode"></div>
+<figure class="lab lab-mount" id="demo-bytecode" data-lab="bytecode"><figcaption class="lab-top"><a class="lab-title" href="#demo-bytecode">同步块有两个 monitorexit，实际执行几个？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>正常返回</strong><ol><li>进入同步块</li><li>执行正常出口的解锁</li><li>返回</li></ol></div><div class="path"><strong>发生异常</strong><ol><li>进入同步块</li><li>走异常处理路径解锁</li><li>重新抛出异常</li></ol></div></div></figure>
 </section>
 <section id="u3-2"><h2><span class="no">3.2</span>Monitor</h2>
 <p>Monitor（管程，也叫监视器）是操作系统里的经典同步机制：一把互斥锁，加上排队和等待用的队列，保证同一时刻只有一个线程在里面执行。Java 把它和对象绑在了一起：<code>synchronized(obj)</code> 就是进入 obj 的 monitor，<code>obj.wait()</code> 和 <code>obj.notify()</code> 就是在这个 monitor 的等待区里等和叫人。</p>
@@ -1064,8 +1122,8 @@ if (ready) {      // ③ volatile 读
 <ul><li><strong>它不在 Java 对象里</strong>，是 JVM 另外分配的一块内存。对象通过对象头里的 Mark Word 找到它（Mark Word 是对象头里记录锁状态的 8 个字节，<a href="#u3-4">3.4 节</a>细讲）。</li><li><strong>不是每个对象一出生就有 monitor</strong>。出现锁竞争，或者在锁内调用 <code>wait()</code> 时，JVM 才给对象分配一个，这叫“锁膨胀”。没有竞争的 synchronized 根本用不到它（<a href="#u3-5">3.5 节</a>的锁升级）。</li><li><strong>它内部分三个区域</strong>，线程待在哪个区域，决定了它在 Java 里是什么状态。</li></ul>
 <p>用一间诊室来类比这三个区域：</p>
 <div class="tbl"><table><thead><tr><th>区域</th><th>诊室类比</th><th>线程状态</th></tr></thead><tbody><tr><td>Owner</td><td>正在诊室里看病的人，同一时刻最多一个</td><td>持有锁，通常是 RUNNABLE</td></tr><tr><td>EntryList</td><td>门口排队、等着进诊室的人</td><td>BLOCKED</td></tr><tr><td>WaitSet</td><td>看到一半发现化验结果没出来，主动出门去休息室等叫号的人</td><td>WAITING 或 TIMED_WAITING</td></tr></tbody></table></div>
-<p>线程在三个区域之间流转，最关键的是最后一步：<strong>叫号（notify）只是把人从休息室叫回门口排队，不是直接请进诊室</strong>。</p>
-<div class="lab-mount" data-lab="monitordemo"></div>
+<p><strong>收到通知的线程还要重新抢锁。</strong> 比如 <code>waiter</code> 在休息室等，<code>owner</code> 在诊室里叫了号，门口还有一个等锁的线程 <code>blocked</code>。只要 <code>owner</code> 还没出来，另外两个线程都进不去。</p>
+<figure class="lab lab-mount" id="demo-monitordemo" data-lab="monitordemo"><figcaption class="lab-top"><a class="lab-title" href="#demo-monitordemo">收到 notify 后，waiter 还要等什么？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>waiter</strong><ol><li>调用 wait 释放锁</li><li>收到通知，重新排队</li><li>取得锁后才能返回</li></ol></div><div class="path"><strong>owner</strong><ol><li>拿到锁</li><li>调用 notify 后仍持锁</li><li>退出同步块时释放锁</li></ol></div><div class="path"><strong>blocked</strong><ol><li>尝试进入同步块</li><li>等 owner 释放锁</li><li>和 waiter 竞争</li></ol></div></div></figure>
 <p>线程在 monitor 里的流转：</p>
 <ol><li>抢锁：把 Owner 设成自己。这一步用的是一条叫 <strong>CAS</strong> 的原子指令：先看 Owner 是不是空的，是空的才写入，中间不会被别的线程打断，所以几个线程同时抢，只有一个能成功（单元四细讲）。</li><li>重入：如果 Owner 已经是自己，就把重入计数加一。这就是 synchronized <strong>可重入</strong>的实现：同一个线程可以再次拿到自己已经持有的锁，同步方法 A 调用同步方法 B 不会把自己堵住。</li><li>抢不到：先自旋几轮（原地循环重试，不睡下），还抢不到就进入 EntryList，然后挂起（BLOCKED）。</li><li>持锁线程调用 <code>wait()</code>：释放锁，进入 WaitSet。</li><li>其他线程调用 <code>notify()</code>：把 WaitSet 里的一个线程挪到 EntryList，它要<strong>重新抢锁</strong>。</li><li>释放锁：重入计数减到 0 后清空 Owner，并唤醒一个等锁的线程。被唤醒的线程要和刚好到来的新线程一起抢，所以 <strong>synchronized 是非公平锁</strong>。</li></ol>
 <p><strong>三个线程分别待在三个区域时，Java 里看到的状态是什么？</strong> 让 waiter 先拿到锁并调用 <code>wait()</code>，进 WaitSet；owner 再拿到锁，sleep 3 秒后 notify，再 sleep 3 秒；blocked 在 owner 持锁期间来抢锁。在 notify 前后各打印一次三个线程的状态。</p>
@@ -1111,7 +1169,7 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
     // do something
 }</code></pre></div>
 <p>“必须用 while”的原因：被叫醒只是回到 EntryList 重新排队（<a href="#u3-2">3.2 节</a>的图）。真正拿到锁时，条件可能已经被先进去的线程改掉了，也可能根本没人改过（虚假唤醒），所以醒来后要重新检查条件。</p>
-<div class="lab-mount" data-lab="notifydemo"></div>
+<figure class="lab lab-mount" id="demo-notifydemo" data-lab="notifydemo"><figcaption class="lab-top"><a class="lab-title" href="#demo-notifydemo">轮到 B 打印时，notify 恰好叫醒了 C<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>notify</strong><ol><li>C 抢到锁</li><li>发现没轮到自己，再次等待</li><li>B 可能一直等不到通知</li></ol></div><div class="path"><strong>notifyAll</strong><ol><li>B 和 C 都能竞争</li><li>C 先拿锁，又去等待</li><li>B 仍能拿锁打印</li></ol></div></div></figure>
 </section>
 <section id="u3-4"><h2><span class="no">3.4</span>对象头里的 Mark Word</h2>
 <p><a href="#u3-2">3.2 节</a>说过，monitor 是需要时才分配的。平时锁的状态直接记在对象自己身上，具体是对象头里一块叫 <strong>Mark Word</strong> 的 8 字节区域。</p>
@@ -1129,7 +1187,7 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
 7. 同一线程 wait 后  0x0000000109404962  末三位 010 → 重量级锁</code></pre></div>
 <p>逐行看：</p>
 <ul><li><strong>第 1、2 行</strong>：刚创建时 hash 位全是 0；调用 hashCode() 后，中间那段 <code>5c647e05</code> 正好等于 hashCode() 的返回值。hashCode 确实存在 Mark Word 里，而且是第一次调用时才写进去的。</li><li><strong>第 3、4 行</strong>：单线程加锁，末两位变成 00（轻量级锁），前面变成一个地址，指向当前线程栈上的 Lock Record。原来的 Mark Word 被搬到 Lock Record 里保管，释放锁时原样换回，所以第 4 行和第 2 行一模一样。</li><li><strong>第 5 行</strong>：另一个线程来抢，末两位变成 10，锁膨胀成重量级，地址指向 ObjectMonitor。抢锁线程是 BLOCKED，待在 EntryList。</li><li><strong>第 6、7 行</strong>：<strong>没有任何竞争</strong>，只是同一个线程在锁里调了一次 wait，锁也膨胀成了重量级。因为只有 ObjectMonitor 才有 WaitSet，轻量级锁没有地方放等待的线程。</li></ul>
-<div class="lab-mount" data-lab="markword"></div>
+<figure class="lab lab-mount" id="demo-markword" data-lab="markword"><figcaption class="lab-top"><a class="lab-title" href="#demo-markword">从 Mark Word 的低位辨认锁状态<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption></figure>
 <p>代码：<code>examples/MarkWordDemo.java</code></p>
 <details class="deep"><summary><span class="badge" title="第一遍可以跳过">深入一层</span><span class="deep-t">64 位具体怎么分</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="deep-b">
 <div class="tbl"><table><thead><tr><th>锁状态</th><th>其余位存什么（从高位到低位）</th><th>偏向位</th><th>锁标志位</th></tr></thead><tbody><tr><td>无锁</td><td>未使用 25 位 + hashCode 31 位 + 未使用 1 位 + GC 年龄 4 位</td><td>0</td><td>01</td></tr><tr><td>偏向锁</td><td>持有锁的线程指针 54 位（常说的“线程 ID”）+ epoch 2 位 + 未使用 1 位 + GC 年龄 4 位</td><td>1</td><td>01</td></tr><tr><td>轻量级锁</td><td>指向持锁线程栈上 Lock Record 的指针</td><td>—</td><td>00</td></tr><tr><td>重量级锁</td><td>指向 ObjectMonitor 的指针</td><td>—</td><td>10</td></tr><tr><td>GC 标记</td><td>给 GC 使用</td><td>—</td><td>11</td></tr></tbody></table></div>
@@ -1138,7 +1196,7 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
 </section>
 <section id="u3-5"><h2><span class="no">3.5</span>锁升级全过程</h2>
 <p>JDK 1.6 之前 synchronized 一上来就是重量级锁。1.6 引入了分级：<strong>无锁 → 偏向锁 → 轻量级锁 → 重量级锁</strong>，按竞争程度逐级升级，一般不降级。理解的关键是问自己：<strong>每一级针对什么场景，省掉了什么开销？</strong></p>
-<div class="lab-mount" data-lab="upgrade"></div>
+<figure class="lab lab-mount" id="demo-upgrade" data-lab="upgrade"><figcaption class="lab-top"><a class="lab-title" href="#demo-upgrade">启用偏向锁时，竞争怎样改变对象头？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>T1 再次加锁</strong><ol><li>对象已偏向 T1</li><li>T1 再次进入</li><li>比较线程标识</li></ol></div><div class="path"><strong>T2 接手</strong><ol><li>T1 已退出</li><li>撤销偏向</li><li>T2 用 CAS 加轻量级锁</li></ol></div><div class="path"><strong>T3 竞争</strong><ol><li>T2 还持有锁</li><li>锁膨胀</li><li>T3 等待 T2 释放</li></ol></div></div></figure>
 <p><strong>① 偏向锁：针对“始终只有一个线程反复加锁”</strong></p>
 <ul><li>第一次加锁时，用一次 CAS 把线程 ID 写进 Mark Word。</li><li>之后同一个线程再进入，只比较一下线程 ID，<strong>连 CAS 都不用</strong>。退出时也不主动撤销偏向。</li><li>另一个线程来加锁时，要先<strong>撤销偏向</strong>，再升级为轻量级锁。撤销要等所有 Java 线程都停下来（这叫 STW，Stop The World，GC 时也会这样停），所以很贵。</li><li>调用过 <code>hashCode()</code> 的对象进不了偏向锁：线程 ID 和 hashCode 要占 Mark Word 里同一块位置。这样的对象加锁时直接走轻量级。</li></ul>
 <p><strong>JDK 15 起偏向锁默认关闭并被废弃</strong>。撤销要 STW，而现代应用大多是线程池里多个线程竞争，偏向锁很少派得上用场，得不偿失。</p>
@@ -1148,7 +1206,7 @@ waiter 被唤醒并重新拿到了锁</code></pre></div>
 <p><strong>③ 重量级锁：针对“真正的激烈竞争”</strong></p>
 <ul><li>Mark Word 指向 ObjectMonitor，抓不到锁的线程进队列并挂起（<a href="#u3-2">3.2 节</a>）。</li><li>挂起虽然贵，但竞争激烈时比一直自旋空转 CPU 更划算。</li></ul>
 <p>一句话串起来：偏向锁连 CAS 都省了，轻量级锁用 CAS 代替了内核互斥量，重量级锁才真的让线程睡觉。</p>
-<div class="lab-mount" data-lab="lifecycle"></div>
+<figure class="lab lab-mount" id="demo-lifecycle" data-lab="lifecycle"><figcaption class="lab-top"><a class="lab-title" href="#demo-lifecycle">一次 synchronized 竞争中，谁持有锁？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>A 等条件</strong><ol><li>A 持锁，B 等锁</li><li>A 调用 wait</li><li>B 取得锁</li></ol></div><div class="path"><strong>B 发通知</strong><ol><li>B 修改条件并通知</li><li>B 退出同步块</li><li>A 重新拿锁检查条件</li></ol></div></div></figure>
 </section>
 <section id="u3-6"><h2><span class="no">3.6</span>JVM 对 synchronized 的其他优化</h2>
 <ul><li><strong>自适应自旋</strong>：自旋次数不固定，由上次在同一把锁上的自旋结果决定。上次自旋成功就多转几圈，否则少转或不转。</li><li><strong>锁消除</strong>：JIT 发现一个锁对象只会在一个线程里用（这种分析叫逃逸分析），就把锁直接去掉。例如方法里 new 出来、用完就丢的 <code>StringBuffer</code>，它的 <code>append()</code> 虽然带 synchronized，也不会真的加锁。</li><li><strong>锁粗化</strong>：循环里反复加解同一把锁，合并成一次大范围的加锁。</li></ul>
@@ -1205,7 +1263,7 @@ public final int getAndAddInt(Object o, long offset, int delta) {
     } while (!compareAndSwapInt(o, offset, v, v + delta)); // 失败就自旋重试
     return v;
 }</code></pre></div>
-<div class="lab-mount" data-lab="cas"></div>
+<figure class="lab lab-mount" id="demo-cas" data-lab="cas"><figcaption class="lab-top"><a class="lab-title" href="#demo-cas">两个线程都读到 5，CAS 怎样避免丢掉一次更新？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>第一次</strong><ol><li>T1 把 5 改成 6</li><li>T2 还以为是 5</li><li>T2 更新失败</li></ol></div><div class="path"><strong>重试</strong><ol><li>T2 重读得到 6</li><li>比较并写入 7</li><li>两次自增都生效</li></ol></div></div></figure>
 <p><strong>记住这个组合：volatile（可见性）+ CAS（原子性）+ 自旋（失败重试）</strong>。单元五的锁也是同一套。</p>
 </section>
 <section id="u4-3"><h2><span class="no">4.3</span>CAS 的三个问题</h2>
@@ -1216,7 +1274,7 @@ public final int getAndAddInt(Object o, long offset, int delta) {
 <div class="cb"><pre data-lang="java"><code>AtomicStampedReference&lt;Integer&gt; ref = new AtomicStampedReference&lt;&gt;(100, 0);
 int stamp = ref.getStamp();
 ref.compareAndSet(100, 101, stamp, stamp + 1);  // 值和版本号都对才成功</code></pre></div>
-<div class="lab-mount" data-lab="aba"></div>
+<figure class="lab lab-mount" id="demo-aba" data-lab="aba"><figcaption class="lab-top"><a class="lab-title" href="#demo-aba">ABA 问题中，栈顶又变回 A，下一项还是 B 吗？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>只比较引用</strong><ol><li>栈顶又是 A</li><li>T1 沿用旧的下一项 B</li><li>把已移走的 B 放回栈顶</li></ol></div><div class="path"><strong>加上版本号</strong><ol><li>版本从 0 变成 3</li><li>T1 重读 A 的下一项</li><li>弹出 A 后栈顶是 C</li></ol></div></div></figure>
 <p><strong>自旋开销大</strong>：竞争激烈时，大量线程 CAS 失败、反复空转，CPU 飙高。<a href="#u4-1">4.1 节</a>的实验里，失败的次数已经比成功还多。解决办法是分散热点（<a href="#u4-5">4.5 节</a>的 LongAdder），或者竞争太激烈时干脆换成锁。</p>
 <p><strong>只能保证一个变量的原子性</strong>：要同时改两个变量，可以把它们封装成一个不可变对象，用 <code>AtomicReference</code> 整体替换；或者直接用锁。</p>
 <p><strong>为什么不能所有锁都用 CAS？</strong></p>
@@ -1387,7 +1445,8 @@ public final boolean release(int arg) {
     return false;
 }</code></pre></div>
 <ol><li><strong>先试</strong>：调子类的 tryAcquire。成功就直接返回，完全不碰队列（第①步）。</li><li><strong>排队</strong>：失败就把当前线程包成一个节点，用 CAS 接到队尾（第②、④步）。</li><li><strong>睡下</strong>：给前一个节点做记号，然后 park（第③、④步）。</li><li><strong>被叫醒再试</strong>：醒来后如果排在 head 后面，就再试一次。成功就成为新的 head，失败就回到第 3 步（第⑥步）。</li></ol>
-<div class="lab-mount" data-lab="aqs"></div>
+<p>再加入一个线程 T4。假设 T1 连续加锁两次，第二次解锁才真正释放。T2 刚被唤醒，T4 恰好赶来调用 <code>lock()</code>，谁能先拿到锁？</p>
+<figure class="lab lab-mount" id="demo-aqs" data-lab="aqs"><figcaption class="lab-top"><a class="lab-title" href="#demo-aqs">AQS 排队时，新来的 T4 能插队吗？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>非公平锁</strong><ol><li>T2 被唤醒</li><li>T4 可能抢先拿到锁</li><li>T2 重新等待</li></ol></div><div class="path"><strong>公平锁</strong><ol><li>T2 被唤醒</li><li>T4 看到有人排队，转到队尾</li><li>T2 先拿到锁</li></ol></div></div></figure>
 <details class="deep"><summary><span class="badge" title="第一遍可以跳过">深入一层</span><span class="deep-t">acquire 和 release 的源码细节</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="deep-b">
 <ul><li><strong>addWaiter</strong>：把当前线程包成 Node，先设 <code>node.prev = tail</code>，再 CAS 把 tail 指向自己，成功后才设 <code>前驱.next = node</code>。队列为空时先用 CAS 放一个虚拟 head。</li><li><strong>acquireQueued</strong>：一个死循环。前驱是 head 就 tryAcquire，成功则 <code>setHead(node)</code>（把节点的 thread 置空），旧 head 出队。否则调 <code>shouldParkAfterFailedAcquire</code>，把前驱的 waitStatus 设为 SIGNAL，顺便跳过已取消的前驱。第一次做完记号不会立刻睡，而是回到循环开头再试一次，还失败才 <code>parkAndCheckInterrupt()</code>。</li><li><strong>waitStatus 的取值</strong>：0 是初始值；<code>SIGNAL(-1)</code> 就是上面的记号；<code>CANCELLED(1)</code> 表示等待超时或被中断、已经放弃排队；<code>CONDITION(-2)</code> 表示在条件队列里（<a href="#u5-6">5.6 节</a>）；<code>PROPAGATE(-3)</code> 用于共享模式（单元六）。</li><li><strong>中断</strong>：<code>acquire</code> 不响应中断，排队时被 interrupt 只记一笔，拿到锁后用 <code>selfInterrupt()</code> 把中断标志补上。<code>lockInterruptibly()</code> 走的是 <code>acquireInterruptibly</code>，被中断就抛异常并取消节点。</li><li><strong>唤醒时为什么从 tail 往前找</strong>：<code>unparkSuccessor</code> 发现 head.next 为 null 或已取消时，会从 tail 往前找离 head 最近的有效节点。因为 addWaiter 是先设 prev、再 CAS tail、最后才设 next，任何时刻 prev 链都是完整的，而 next 链可能暂时断开。这也是队列要做成<strong>双向链表</strong>的原因：取消节点、判断“前驱是不是 head”都要往前看。</li><li><strong>CLH</strong>：这个队列是 CLH 锁（一种经典的自旋锁队列）的变体。CLH 里每个线程自旋盯着前驱的状态，“记号做在前驱上”就是从这里来的。AQS 把自旋改成了 park，又加了 next 指针。</li></ul>
 </div></details>
@@ -1424,7 +1483,7 @@ notEmpty.signal();                                // 只叫醒消费者</code></
 <p><strong>原理</strong>：每个 Condition 有自己的一条<strong>条件队列</strong>（单向链表），和 <a href="#u5-4">5.4 节</a>那条等锁的队列（下面叫<strong>同步队列</strong>）是两条不同的队。</p>
 <ul><li><code>await()</code>：把当前线程包成节点放进条件队列，<strong>完全释放锁</strong>（重入了几次就释放几次，并记下这个数，以后恢复），然后 park。</li><li><code>signal()</code>：把条件队列的第一个节点<strong>挪到同步队列的队尾</strong>。</li><li>被挪过去的线程像普通排队者一样，等着被叫醒、重新抢锁，抢到后从 <code>await()</code> 返回。</li></ul>
 <p>这和 monitor 里线程从 WaitSet 回到 EntryList（<a href="#u3-2">3.2 节</a>的图）完全对应：被 signal 不等于马上能执行，还要重新排队抢锁。</p>
-<div class="lab-mount" data-lab="cond"></div>
+<figure class="lab lab-mount" id="demo-cond" data-lab="cond"><figcaption class="lab-top"><a class="lab-title" href="#demo-cond">Condition 的 signal 把消费者移到哪里？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>等待数据</strong><ol><li>C1、C2 先后 await</li><li>进入条件队列</li><li>等生产者放入数据</li></ol></div><div class="path"><strong>收到通知</strong><ol><li>生产者 signal</li><li>C1 转入同步队列</li><li>重新拿到锁后检查数据</li></ol></div></div></figure>
 </section>
 <section id="u5-7"><h2><span class="no">5.7</span>synchronized 还是 ReentrantLock</h2>
 <p>两种锁都学完了，放在一起对比。表的上半部分是原理（AQS 就像一个用 Java 代码写的 monitor），下半部分是用法：</p>
@@ -1494,7 +1553,7 @@ System.out.println("三个任务都完成了");</code></pre></div>
 <p><strong>共享模式的“传播”在这里起作用</strong>。假设有 3 个线程 A、B、C 在 await，它们在队列里排成一串。state 归零时：</p>
 <ol><li>最后一次 countDown 叫醒排在最前面的 A。</li><li>A 醒来，tryAcquireShared 返回 1（正数，表示还有剩余），A 拿到之后<strong>接着叫醒</strong>后面的 B。</li><li>B 同理叫醒 C。</li></ol>
 <p>像推倒一排多米诺骨牌，一次 countDown 让所有 await 的线程都醒过来。如果是独占模式，A 拿到之后就不管后面的人了。</p>
-<div class="lab-mount" data-lab="latch"></div>
+<figure class="lab lab-mount" id="demo-latch" data-lab="latch"><figcaption class="lab-top"><a class="lab-title" href="#demo-latch">CountDownLatch 归零后，谁叫醒 B 和 C？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>共享传播</strong><ol><li>计数归零，唤醒 A</li><li>A 继续唤醒 B</li><li>B 再唤醒 C</li></ol></div><div class="path"><strong>假设不传播</strong><ol><li>计数归零，唤醒 A</li><li>A 直接返回</li><li>B 和 C 可能继续等待</li></ol></div></div></figure>
 <p>CountDownLatch 是<strong>一次性</strong>的：计数减到 0 之后不能重置，之后再 await 会直接返回。</p>
 </section>
 <section id="u6-3"><h2><span class="no">6.3</span>CyclicBarrier</h2>
@@ -1604,7 +1663,8 @@ if (!sl.validate(stamp)) {             // 期间有人写过
 <section id="u7-3"><h2><span class="no">7.3</span>提交一个任务时发生了什么</h2>
 <p><code>execute(task)</code> 的判断顺序：</p>
 <ol><li>当前线程数 &lt; corePoolSize → <strong>创建核心线程</strong>执行它（即使有核心线程空闲，也会新建）。</li><li>否则，尝试<strong>放入队列</strong>。</li><li>队列满了 → 线程数 &lt; maximumPoolSize 时<strong>创建非核心线程</strong>执行这个新任务。</li><li>线程数也到了 max → <strong>执行拒绝策略</strong>。</li></ol>
-<div class="lab-mount" data-lab="pool"></div>
+<p>假设核心线程数为 2，最多开 4 个线程，队列能放 3 个任务。一次提交 5 个长任务，前 2 个在执行，后 3 个排队。<strong>如果还没有任务完成，第 6、7 个任务会各自新建线程执行，第 8 个触发拒绝策略。</strong></p>
+<figure class="lab lab-mount" id="demo-pool" data-lab="pool"><figcaption class="lab-top"><a class="lab-title" href="#demo-pool">线程池模拟器<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption></figure>
 <p>反直觉的点：<strong>是先进队列，队列满了才扩到 max 线程</strong>。所以用无界队列时，maximumPoolSize 完全不起作用。这个设计偏向 CPU 密集型任务。有些 Web 服务器的线程池为了 IO 密集型请求，改成了“先扩线程到 max，再进队列”。</p>
 <details class="deep"><summary><span class="badge" title="第一遍可以跳过">深入一层</span><span class="deep-t">入队后的二次检查</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="deep-b">
 <p>任务放进队列后，execute 还会再检查一次：线程池如果已经关闭（调过 shutdown，<a href="#u7-7">7.7 节</a>），就把任务移出队列并拒绝；线程数如果是 0，就补一个线程。</p>
@@ -1694,8 +1754,8 @@ log.info("全部 {} 页导入完成", pages);</code></pre></div>
 <div class="qz-meter"><div class="qz-track"><i></i></div></div><ol class="quizlist"><li class="qz" data-qid="u7-q1"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>不看图，说出 execute 的 4 步判断。</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>① 线程数 < corePoolSize：新建核心线程执行这个任务；② 否则放进队列（成功后还会二次检查线程池状态和线程数）；③ 队列满了，线程数 < maximumPoolSize：新建非核心线程执行这个新任务；④ 线程数也到了 max：执行拒绝策略。关键是<b>先排队，队列满了才加线程</b>，所以无界队列下 max 不起作用。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q2"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>线程池的线程是怎么做到复用的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>线程池里的线程被包成 Worker，线程启动后执行 <code>runWorker</code>，里面是一个循环：<code>while (task != null || (task = getTask()) != null)</code>，取到任务就直接调用 <code>task.run()</code>（不是 start），执行完再回去取下一个。所以一个线程会不停地执行不同的任务，直到 getTask 返回 null 才退出。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q3"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>keepAliveTime 是怎么实现的？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>在 <code>getTask()</code> 里：当前线程数超过 corePoolSize（或开启了 allowCoreThreadTimeOut）时，用 <code>workQueue.poll(keepAliveTime, unit)</code> 取任务，超时返回 null，runWorker 的循环结束，线程退出；否则用 <code>take()</code> 一直阻塞等。核心线程和非核心线程在代码里没有标记，只看当前数量。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q4"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>execute 和 submit 的任务抛异常，线程分别会怎样？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>execute：异常抛出 runWorker，<b>这个线程销毁</b>，线程池再新建一个补上，异常堆栈会打印出来。submit：任务被包成 FutureTask，异常被捕获存进 Future，<b>线程继续复用</b>；不调用 <code>get()</code> 就看不到这个异常，调用时抛 <code>ExecutionException</code>。线上建议在任务里 try-catch，或重写 afterExecute、设置 UncaughtExceptionHandler。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q5"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>为什么不让用 Executors？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div>FixedThreadPool 和 SingleThreadExecutor 用的是容量为 <code>Integer.MAX_VALUE</code> 的 LinkedBlockingQueue，任务堆积会 OOM；CachedThreadPool 的 maximumPoolSize 是 <code>Integer.MAX_VALUE</code>，任务多时无限创建线程，也会 OOM；ScheduledThreadPool 的队列同样无界。应该直接 <code>new ThreadPoolExecutor(...)</code>，用有界队列，明确拒绝策略，并给线程命名。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li><li class="qz" data-qid="u7-q6"><details class="qz-d"><summary><span class="qz-no"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span><span>核心线程 2、最大线程 4、队列容量 3，连续提交 10 个执行很久的任务，从第几个开始被拒绝？</span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary><div class="qz-a"><div><b>第 8 个</b>。第 1、2 个新建核心线程执行；第 3 到 5 个进队列，排满 3 个位置；第 6、7 个队列放不下，新建 2 个非核心线程，线程数到了最大值 4；第 8 到 10 个线程和队列都满了，被拒绝。JDK 17 实测：最后 4 个线程在跑、3 个任务在排队，被拒绝的是 8、9、10。</div><label class="qz-ok" title="记在这台设备的浏览器里"><input type="checkbox" class="qz-cb"><span class="ck"></span>我会了</label></div></details></li></ol>
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u6"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">6</span><span>Semaphore、CountDownLatch 与读写锁</span></a><a class="next" href="#u8"><span class="n">8</span><span>Future 与 CompletableFuture</span><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></a></nav></article>
 <article class="view unit" id="u8" data-label="单元八 Future 与 CompletableFuture"><header class="u-head"><div class="u-no">8</div><h1>Future 与 CompletableFuture</h1></header>
-<p class="core">Future 只能干等一个结果；CompletableFuture 让你提前登记“结果出来后做什么”，把多个异步任务串起来、并起来，全程不阻塞。</p>
-<p>单元七里，用 submit 把任务交给线程池，拿回的是一个 Future；想要结果，只能调 get 干等。本单元看 Future 缺了什么，以及 CompletableFuture 怎么补上。</p>
+<p class="core">用 CompletableFuture 可以提前安排好“结果出来后做什么”。主线程能先做自己的事，直到需要结果时才等待。</p>
+<p>单元七里，调用 <code>submit</code> 提交任务会拿到一个 Future。现在要同时发起两个查询，等它们都完成后合并结果。如果主线程还有别的工作，什么时候调用 <code>get()</code> 合适？</p>
 <section id="u8-1"><h2><span class="no">8.1</span>Future 与 FutureTask</h2>
 <ul><li><code>Callable</code> 是“有返回值的任务”，<code>Future</code> 是“拿结果的凭证”。提交 Callable 到线程池就拿到一个 Future。</li><li>Future 的方法：<code>get()</code>（阻塞等结果）、<code>get(timeout)</code>、<code>isDone()</code>、<code>cancel(mayInterrupt)</code>、<code>isCancelled()</code>。</li><li><strong>FutureTask</strong> 同时实现了 Runnable 和 Future，所以既能交给线程执行，又能拿结果。</li></ul>
 <p><strong>Future 的不足</strong>：</p>
@@ -1723,7 +1783,8 @@ Page page = pageF.join();
 // 更多个任务时用 allOf
 CompletableFuture.allOf(f1, f2, f3).join();   // allOf 本身返回 Void，结果要各自 join</code></pre></div>
 <p><code>supplyAsync</code> 把查询提交到线程池，立刻返回一个 CompletableFuture，不等结果。<code>thenCombine</code> 登记“两个都完成后做什么”，<code>exceptionally</code> 登记“出错了返回什么”。直到最后 <code>join</code>，主线程才真正停下来等。</p>
-<div class="lab-mount" data-lab="cf"></div>
+<p>假设两次查询并行执行，较慢的那次用时 1.4 秒，合并结果还需要 0.1 秒。主线程另有 0.6 秒的独立工作。让它在查询期间做完这件事，示例里的总耗时就从 2.1 秒缩短到 1.5 秒。<strong>省下的时间来自工作重叠。</strong> 用 Future 也可以先做这件事，再调用 <code>get()</code>。</p>
+<figure class="lab lab-mount" id="demo-cf" data-lab="cf"><figcaption class="lab-top"><a class="lab-title" href="#demo-cf">两个查询都在跑，主线程在做什么？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>立即 get</strong><ol><li>等待查询 1.4 秒</li><li>合并后再做其他工作</li><li>2.1 秒完成</li></ol></div><div class="path"><strong>登记回调</strong><ol><li>先做其他工作</li><li>等待查询和合并完成</li><li>1.5 秒完成</li></ol></div></div></figure>
 </section>
 <section id="u8-3"><h2><span class="no">8.3</span>常用 API</h2>
 <p>上面用到的方法，和其他常用的放在一起。CompletableFuture 同时实现了 <code>Future</code> 和 <code>CompletionStage</code>，后者就是定义这些“完成后做什么”方法的接口。创建方式：<code>supplyAsync(supplier, executor)</code>（有返回值）、<code>runAsync(runnable, executor)</code>（无返回值）、<code>completedFuture(value)</code>。</p>
@@ -1792,14 +1853,14 @@ static class Entry extends WeakReference&lt;ThreadLocal&lt;?&gt;&gt; {
 <ul><li><strong>key 是什么</strong>：ThreadLocal 对象本身，而且是<strong>弱引用</strong>。<strong>value 是什么</strong>：你 set 进去的值，<strong>强引用</strong>。</li><li>为什么 Map 放在 Thread 里，而不是 ThreadLocal 里放一个 <code>Map&lt;Thread, T&gt;</code>？这样线程结束时它的 Map 自然随之回收；且每个线程只访问自己的 Map，天然无竞争，不用加锁。</li><li><strong>哈希冲突怎么解决</strong>：ThreadLocalMap 不是 HashMap，没有链表，用的是<strong>开放地址法（线性探测）</strong>，冲突了就往后找下一个空位。</li></ul>
 </section>
 <section id="u9-3"><h2><span class="no">9.3</span>内存泄漏</h2>
-<p>先补一个前置知识。普通的引用（<code>Object o = new Object()</code>）是<strong>强引用</strong>：只要还有强引用指着，对象就绝不会被 GC 回收。<strong>弱引用</strong>（<code>WeakReference</code>）不一样：一个对象如果只剩弱引用指着，下一次 GC 就会被回收。</p>
+<p>从一个仍在运行的线程出发，如果沿着<strong>强引用</strong>能找到某个对象，GC 就不能回收它。只剩<strong>弱引用</strong>（<code>WeakReference</code>）指向的对象则可以被回收。</p>
 <p>引用链有两条。<code>Thread → ThreadLocalMap → Entry → value</code>，全是强引用；Entry 指向 ThreadLocal 对象（也就是 key）的那一条，是弱引用。</p>
-<ol><li>外部对 ThreadLocal 的强引用没了（比如局部变量出了作用域），下次 GC 时 key 被回收，Entry 变成 <code>key = null, value = 大对象</code>。</li><li>这个 value 还被 Thread 强引用着。只要线程不死，它就回收不了，而且再也没有 key 能访问到它。</li><li>普通线程结束后整张 Map 会被回收，问题不大。但<strong>线程池里的线程永远不死</strong>，泄漏就一直累积。</li></ol>
-<div class="lab-mount" data-lab="tlref"></div>
+<ol><li>假设局部变量离开作用域后，ThreadLocal 对象只剩弱引用。一次 GC 回收了它，Entry 变成 <code>key = null, value = 大对象</code>。</li><li>只要线程还活着、这个 Entry 还没清掉，value 就仍然能从线程访问到，GC 无法回收它。</li><li>线程池会复用工作线程。即使请求已经结束，线程也可能继续存活很久，导致旧值滞留。</li></ol>
 <p><strong>为什么 key 要用弱引用</strong>：如果 key 是强引用，外部不用这个 ThreadLocal 了，它也因为被 Entry 强引用着而回收不了，key 和 value 一起泄漏。</p>
 <p>用弱引用，至少 key 能被回收。ThreadLocalMap 在 get、set、remove 时，还会顺手清理 key 为 null 的条目。但这是被动清理，不再调用就不会发生，所以弱引用只是<strong>降低</strong>了泄漏，没有消除。</p>
 <p><strong>线程池场景的另一个风险：脏数据</strong>。线程被复用，上一个请求 set 的用户信息没清掉，下一个请求 get 到的就是别人的数据。这在线上是安全事故，比泄漏更严重。</p>
 <p><strong>解决办法只有一个：用完在 finally 里 <code>remove()</code></strong>。</p>
+<figure class="lab lab-mount" id="demo-tlref" data-lab="tlref"><figcaption class="lab-top"><a class="lab-title" href="#demo-tlref">ThreadLocal 的 key 被回收后，谁还引用着 value？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>忘记清理</strong><ol><li>局部变量离开作用域</li><li>GC 回收弱引用指向的 key</li><li>Entry 仍引用 value</li></ol></div><div class="path"><strong>finally 清理</strong><ol><li>调用 remove</li><li>从线程的 Map 删掉 Entry</li><li>切断这条强引用链</li></ol></div></div></figure>
 <p>ThreadLocal 一般声明为 <code>static final</code>，避免重复创建。这时 static 字段一直强引用着它，key 永远不会被 GC，弱引用的自动清理也就不生效了，所以更要手动 remove。</p>
 </section>
 <section id="u9-4"><h2><span class="no">9.4</span>父子线程传递</h2>
@@ -1887,7 +1948,7 @@ new Thread(() -&gt; {
         }
     }
 }</code></pre></div>
-<div class="lab-mount" data-lab="deadlock"></div>
+<figure class="lab lab-mount" id="demo-deadlock" data-lab="deadlock"><figcaption class="lab-top"><a class="lab-title" href="#demo-deadlock">同样两把锁，怎样避免循环等待？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>顺序相反</strong><ol><li>T1 持有 a，T2 持有 b</li><li>各等对方手里的锁</li><li>形成死锁</li></ol></div><div class="path"><strong>都先拿 a</strong><ol><li>T1 持有 a，T2 空手等待</li><li>T1 可以拿到 b</li><li>T1 释放后 T2 继续</li></ol></div></div></figure>
 <p><strong>排查</strong>：</p>
 <ol><li><code>jps</code> 找到进程 ID。</li><li><code>jstack &lt;pid&gt;</code>，输出末尾会直接写 <code>Found one Java-level deadlock</code>，并列出每个线程持有和等待的锁。</li><li>图形化工具：JConsole、VisualVM 的“检测死锁”按钮。</li><li>代码里自检：<code>ManagementFactory.getThreadMXBean().findDeadlockedThreads()</code>。</li></ol>
 </section>
@@ -1966,7 +2027,7 @@ public class PrintABCCondition {
         }
     }
 }</code></pre></div>
-<div class="lab-mount" data-lab="abc"></div>
+<figure class="lab lab-mount" id="demo-abc" data-lab="abc"><figcaption class="lab-top"><a class="lab-title" href="#demo-abc">轮流打印 ABC，怎样只叫醒下一个线程？<svg class="i" aria-hidden="true"><use href="#i-link"/></svg></a></figcaption><div class="overview"><div class="path"><strong>notifyAll</strong><ol><li>A 打印后通知 B 和 C</li><li>C 可能白抢一次锁</li><li>B 打印</li></ol></div><div class="path"><strong>三个 Condition</strong><ol><li>A 打印后只通知 B</li><li>C 留在自己的条件队列</li><li>B 打印</li></ol></div></div></figure>
 <p><strong>Semaphore</strong>（最简洁：许可证像接力棒一样传递）</p>
 <p>每个线程一个信号量，只有 A 的初始许可是 1，B、C 是 0。线程先拿自己的许可，打印完把许可交给下一个线程，不需要状态变量。每个线程循环执行的核心三行：</p>
 <div class="cb"><pre data-lang="java"><code>mine.acquire();          // 拿到自己的许可才能打印（A 用 sA，B 用 sB，C 用 sC）
@@ -2170,8 +2231,7 @@ CompletableFuture.allOf(fs).join();
 </section><nav class="pager" aria-label="翻页"><a class="prev" href="#u11"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg><span class="n">11</span><span>手写实操题</span></a></nav></article></main>
 </div>
 <script>(() => {
-/* 演示引擎：手册和实验室共用。build.py 把 engine.js、demos.js 和页面自己的脚本按顺序拼进同一个函数作用域。
-   这里放所有演示都要用的东西：转义与 Java 高亮、线程标记、状态徽章、FLIP 动画、代码面板、分段控件、逐步播放器和键盘。 */
+/* 正文演示共用的图形、代码面板和播放控件。 */
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -2257,10 +2317,6 @@ function thrTable(names, tmap, st) {
 const TS = (st, js, note) => ({st, js: js || '', note: note || ''});
 
 /* ===================== 控件 ===================== */
-function labTop(cfg) {
-  if (cfg.bare) return '';
-  return '<div class="lab-top"><h3 class="lab-title">' + cfg.title + '</h3></div>';
-}
 function iconBtn(cls, id, label) {
   return '<button type="button" class="btn icon ghost ' + cls + '" title="' + label + '" aria-label="' + label + '">' + icon(id) + '</button>';
 }
@@ -2298,89 +2354,126 @@ function say(el) {
   el.classList.add('in');
 }
 
-/* ===================== 键盘：最近操作过的演示响应 ← → 空格 ===================== */
-let ACTIVE = null;
-const STOPPERS = [];
-function setActive(l) { if (ACTIVE === l) return; if (ACTIVE) ACTIVE.classList.remove('is-active'); ACTIVE = l; l.classList.add('is-active'); }
-document.addEventListener('pointerdown', e => { const l = e.target.closest('.lab'); if (l) setActive(l); }, true);
-document.addEventListener('focusin', e => { const l = e.target.closest('.lab'); if (l) setActive(l); });
+/* 键盘只控制正在操作的图。离开图或切走页面时暂停，保留读到的那一步。 */
+let activeDemo = null;
+function selectDemo(e) { activeDemo = e.target.closest('.lab'); }
+document.addEventListener('pointerdown', selectDemo, true);
+document.addEventListener('focusin', selectDemo);
 document.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || !ACTIVE || !ACTIVE.offsetParent || !ACTIVE._key) return;
-  const tg = e.target, tag = tg && tg.tagName;
-  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-  if (e.key === ' ' && tag === 'BUTTON') return;
-  if (ACTIVE._key(e)) e.preventDefault();
+  if (e.metaKey || e.ctrlKey || e.altKey || !activeDemo?._key || !activeDemo.offsetParent) return;
+  if (e.target.closest('input,select,textarea,summary') || (e.key === ' ' && e.target.closest('button,a'))) return;
+  if (activeDemo._key(e)) e.preventDefault();
 });
-/* 演示所在的视图被切走时，停掉正在自动播放的演示 */
-const stopAll = () => STOPPERS.forEach(f => f());
+function leaveDemo(el) {
+  if (activeDemo === el) activeDemo = null;
+  el._stop?.();
+}
+const stopAll = () => $$('.lab').forEach(leaveDemo);
+const inView = window.IntersectionObserver && new IntersectionObserver(entries => {
+  for (const entry of entries) if (!entry.isIntersecting) leaveDemo(entry.target);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+addEventListener('pagehide', stopAll);
 
-/* ===================== 逐步演示 ===================== */
+/* 默认读 Markdown 里的总览。按下一步或播放才展开逐步执行的代码和状态。 */
 function stepLab(root, cfg) {
-  const vars = cfg.variants ? '<div class="vars">' + segHtml(cfg.variantLabel, cfg.variants.map(v => ['v', v.key, v.label])) + '</div>' : '';
-  root.innerHTML = labTop(cfg) +
-    '<div class="lab-head">' + vars + '<div class="ctrl stepper">' +
-      '<button type="button" class="btn b-prev" title="上一步（←）">' + icon('prev') + '<span>上一步</span></button>' +
-      '<div class="prog"><button type="button" class="btn icon ghost b-play"></button><ol class="dots"></ol></div>' +
-      '<button type="button" class="btn b-next" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div>' +
-    '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
-    '<div class="bench' + (cfg.stack ? ' stack' : '') + '">' + (cfg.code ? '<div class="code-col"></div>' : '') + '<div class="stage"></div></div>';
   const q = s => $(s, root);
-  const codeCol = q('.code-col'), stage = q('.stage'), T = q('.narr-t'), P = q('.narr-p'), dots = q('.dots'), narr = q('.narr');
-  const bPrev = q('.b-prev'), bNext = q('.b-next'), bPlay = q('.b-play');
-  const S = {v: cfg.variants ? cfg.variants[0].key : null, i: 0, timer: null, shown: -1};
-  let steps = cfg.steps(S.v);
-  function render() {
-    const st = steps[S.i];
-    if (codeCol) { const ps = cfg.code(S.v); codeCol.classList.toggle('multi', ps.length > 1); codeCol.innerHTML = ps.map(p => codePanel(p, st.hl)).join(''); scrollHl(codeCol); }
-    flip(stage, () => { stage.innerHTML = cfg.stage(st.s, st, S.v); });
-    if (S.shown !== S.v + ':' + S.i) { S.shown = S.v + ':' + S.i; say(narr); }
-    T.textContent = st.t;
-    P.innerHTML = st.d;
-    dots.innerHTML = steps.map((s, i) => '<li><button type="button" data-i="' + i + '" class="' + (i === S.i ? 'cur' : i < S.i ? 'done' : '') + '" aria-label="第 ' + (i + 1) + ' 步：' + esc(s.t) + '"' + (i === S.i ? ' aria-current="step"' : '') + '></button></li>').join('');
-    bPrev.disabled = S.i === 0;
-    bNext.disabled = S.i === steps.length - 1;
-    const end = S.i === steps.length - 1;
-    const pl = S.timer ? ['pause', '暂停（空格）'] : end ? ['reset', '重播（空格）'] : ['play', '自动播放（空格）'];
-    bPlay.innerHTML = icon(pl[0]);
-    bPlay.title = pl[1];
-    bPlay.setAttribute('aria-label', pl[1]);
-    pressSeg(root, b => b.dataset.v === S.v);
+  const overview = q('.overview');
+  const vars = cfg.variants ? '<div class="vars">' + segHtml(cfg.variantLabel, cfg.variants.map(v => ['v', v.key, v.label])) + '</div>' : '';
+  overview.insertAdjacentHTML('beforebegin',
+    '<div class="lab-head">' + vars + '<div class="ctrl stepper">' +
+      '<button type="button" class="btn b-all" title="返回全图">全图</button>' +
+      '<button type="button" class="btn b-prev" aria-label="上一步" title="上一步（←）">' + icon('prev') + '<span>上一步</span></button>' +
+      '<div class="prog"><button type="button" class="btn icon b-play"></button><ol class="dots"></ol><span class="step-count"></span></div>' +
+      '<button type="button" class="btn b-next" aria-label="下一步" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div>' +
+    '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>');
+  root.insertAdjacentHTML('beforeend', '<div class="bench"><div class="code-col"></div><div class="stage"></div></div>');
+  const codeCol = q('.code-col'), stage = q('.stage'), bench = q('.bench'), narr = q('.narr');
+  const dots = q('.dots'), count = q('.step-count');
+  const bAll = q('.b-all'), bPrev = q('.b-prev'), bNext = q('.b-next'), bPlay = q('.b-play');
+  let variant = cfg.variants?.[0].key, steps, i = -1, timer = null;
+
+  function setVariant(key) {
+    variant = key;
+    steps = cfg.steps(key);
+    dots.innerHTML = steps.map((s, j) => '<li><button type="button" data-i="' + j + '" aria-label="第 ' + (j + 1) + ' 步，' + esc(s.t) + '"></button></li>').join('');
+    pressSeg(root, b => b.dataset.v === key);
   }
-  const go = i => { S.i = Math.max(0, Math.min(steps.length - 1, i)); render(); };
-  const stop = () => { if (S.timer) { clearInterval(S.timer); S.timer = null; } };
+  function playLabel() {
+    const atEnd = i === steps.length - 1;
+    bPlay.innerHTML = icon(timer ? 'pause' : atEnd ? 'reset' : 'play');
+    bPlay.title = timer ? '暂停' : atEnd ? '重播' : '播放';
+    bPlay.setAttribute('aria-label', bPlay.title);
+  }
+  function stop() {
+    if (!timer) return;
+    clearInterval(timer);
+    timer = null;
+    playLabel();
+  }
+  function showStep(next) {
+    i = Math.max(-1, Math.min(next, steps.length - 1));
+    if (i === steps.length - 1) stop();
+    overview.hidden = i >= 0;
+    bench.hidden = narr.hidden = i < 0;
+    bAll.setAttribute('aria-pressed', String(i < 0));
+    bPrev.disabled = i < 0;
+    bNext.disabled = i === steps.length - 1;
+    count.textContent = i < 0 ? '共 ' + steps.length + ' 步' : (i + 1) + ' / ' + steps.length;
+    $$('button', dots).forEach((btn, j) => {
+      btn.className = j === i ? 'cur' : j < i ? 'done' : '';
+      if (j === i) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+    });
+    playLabel();
+    if (i < 0) return;
+    const st = steps[i], panels = cfg.code(variant);
+    codeCol.classList.toggle('multi', panels.length > 1);
+    codeCol.innerHTML = panels.map(p => codePanel(p, st.hl)).join('');
+    scrollHl(codeCol);
+    flip(stage, () => { stage.innerHTML = cfg.stage(st.s, st, variant); });
+    q('.narr-t').textContent = st.t;
+    q('.narr-p').innerHTML = st.d;
+    say(narr);
+  }
   function play() {
-    if (S.timer) { stop(); render(); return; }
-    if (S.i === steps.length - 1) S.i = 0;
-    S.timer = setInterval(() => { if (S.i >= steps.length - 1) { stop(); render(); return; } go(S.i + 1); }, 3600);
-    render();
+    if (timer) { stop(); return; }
+    timer = setInterval(() => showStep(i + 1), 3600);
+    if (i < 0 || i === steps.length - 1) showStep(0);
+    else playLabel();
   }
-  bPrev.onclick = () => { stop(); go(S.i - 1); };
-  bNext.onclick = () => { stop(); go(S.i + 1); };
+  const jump = n => { stop(); showStep(n); };
+  bAll.onclick = () => jump(-1);
+  bPrev.onclick = () => jump(i - 1);
+  bNext.onclick = () => jump(i + 1);
   bPlay.onclick = play;
-  dots.onclick = e => { const b = e.target.closest('button'); if (b) { stop(); go(+b.dataset.i); } };
-  $$('.seg button', root).forEach(b => { b.onclick = () => { stop(); S.v = b.dataset.v; steps = cfg.steps(S.v); S.i = Math.min(S.i, steps.length - 1); render(); }; });
+  dots.onclick = e => { const b = e.target.closest('button'); if (b) jump(+b.dataset.i); };
+  $$('.seg button', root).forEach(b => {
+    b.onclick = () => { setVariant(b.dataset.v); jump(Math.max(i, 0)); };
+  });
   root._key = e => {
-    if (e.key === 'ArrowRight') { stop(); go(S.i + 1); return true; }
-    if (e.key === 'ArrowLeft') { stop(); go(S.i - 1); return true; }
+    if (e.key === 'ArrowRight') { jump(i + 1); return true; }
+    if (e.key === 'ArrowLeft') { jump(i - 1); return true; }
     if (e.key === ' ') { play(); return true; }
     return false;
   };
-  STOPPERS.push(() => { if (S.timer) { stop(); render(); } });
-  render();
+  root._stop = stop;
+  setVariant(variant);
+  showStep(-1);
 }
 
-/* 挂载：手册正文里的挂载点和实验室页面都走这里 */
-function mountDemo(el, id, opt) {
-  const d = DEMOS[id];
-  if (!d) { el.innerHTML = '<p class="none">没有这个演示：' + esc(id) + '</p>'; return; }
-  const cfg = Object.assign({}, d, opt || {});
-  el.classList.add('lab');
-  el.classList.toggle('bare', !!cfg.bare);
-  el.dataset.lab = id;
-  try { (d.run || stepLab)(el, cfg); } catch (err) { el.innerHTML = '<p class="none">这个演示加载失败：' + esc(err.message) + '</p>'; if (window.console) console.error(err); }
+function mountDemo(el) {
+  const cfg = DEMOS[el.dataset.lab];
+  try {
+    (cfg.run || stepLab)(el, cfg);
+    inView?.observe(el);
+  } catch (err) {
+    el.insertAdjacentHTML('beforeend', '<p class="none">无法加载演示，请刷新页面重试。</p>');
+    console.error(el.id, err);
+  }
 }
 
-/* ===================== 1.5 MonitorStateDemo 逐步执行 ===================== */
+/* ===================== MonitorStateDemo 逐步执行 ===================== */
 const ADDR = '<0x0000000697c1c210>';
 const MD_CODE = [
   {id: 'waiter', title: '线程 waiter', lines: ['synchronized (lock) {', '    lock.wait();', '    System.out.println("waiter 被唤醒…");', '}']},
@@ -2415,7 +2508,7 @@ function mdSteps() {
   ];
 }
 
-/* ===================== 1.6 线程状态机 ===================== */
+/* ===================== 线程状态机 ===================== */
 const SMN = {NEW: [115, 54, 150], RUNNABLE: [380, 54, 150], TERMINATED: [645, 54, 150], BLOCKED: [140, 236, 150], WAITING: [380, 236, 150], TIMED_WAITING: [620, 236, 170]};
 const SME = {
   NR: 'M190 54 H305', RX: 'M455 54 H570',
@@ -2423,6 +2516,15 @@ const SME = {
   RW: 'M370 78 V212', WR: 'M390 212 V78',
   RT: 'M410 78 L585 212', TR: 'M610 212 L432 78',
   WB: 'M305 244 H215', TB: 'M620 260 C620 292 140 292 140 260'
+};
+// 窄屏把三种等待状态放在 RUNNABLE 的周围，节点和边仍用同一组状态名。
+const SMN_SMALL = {NEW: [52, 30, 92], RUNNABLE: [160, 110, 106], TERMINATED: [251, 30, 124], BLOCKED: [160, 300, 102], WAITING: [56, 203, 104], TIMED_WAITING: [245, 203, 142]};
+const SME_SMALL = {
+  NR: 'M52 54 L118 86', RX: 'M202 86 L251 54',
+  RB: 'M149 134 V276', BR: 'M171 276 V134',
+  RW: 'M107 120 L48 179', WR: 'M70 179 L117 134',
+  RT: 'M213 120 L268 179', TR: 'M247 179 L207 134',
+  WB: 'M56 227 Q56 300 109 300', TB: 'M245 227 Q245 300 211 300'
 };
 const SM_JS = {NEW: '', RUNNABLE: 'java.lang.Thread.State: RUNNABLE', BLOCKED: 'BLOCKED (on object monitor)', TERMINATED: ''};
 function smJs(st, via) {
@@ -2453,26 +2555,35 @@ function smActions(st, via) {
   }
   return [];
 }
-function stateMachine(root, cfg) {
+function stateMachine(root) {
   const S = {st: 'NEW', via: null, edge: null, msg: '线程对象刚 new 出来，还没调用 start()。', hist: ['NEW']};
-  root.innerHTML = labTop(cfg) +
+  root.insertAdjacentHTML('beforeend',
     '<div class="sm-wrap"></div><div class="ctrl"><div class="sm-acts"></div>' + iconBtn('sm-reset', 'reset', '重来') + '</div>' +
-    '<div class="narr" aria-live="polite"><ol class="sm-hist" aria-label="走过的状态"></ol><p class="narr-t"></p><p class="narr-p"></p></div>';
+    '<div class="narr" aria-live="polite"><ol class="sm-hist" aria-label="走过的状态"></ol><p class="narr-t"></p><p class="narr-p"></p></div>');
+  const wrap = $('.sm-wrap', root);
+  let small = wrap.clientWidth < 600;
   const svgEl = () => {
     const can = new Set(smActions(S.st, S.via).map(a => a[3]).filter(Boolean));
-    const nodes = Object.entries(SMN).map(([k, [cx, cy, w]]) => '<g class="sm-node' + (k === S.st ? ' cur' : '') + '" data-n="' + k + '"><rect x="' + (cx - w / 2) + '" y="' + (cy - 24) + '" width="' + w + '" height="48" rx="10"/><text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">' + k + '</text></g>').join('');
-    const edges = Object.entries(SME).map(([k, d]) => '<path class="sm-edge' + (k === S.edge ? ' on' : can.has(k) ? ' can' : '') + '" data-e="' + k + '" d="' + d + '" marker-end="url(#' + (k === S.edge ? 'sm-a-on' : 'sm-a') + ')"/>').join('');
-    return '<svg class="sm-svg" viewBox="0 0 760 316" role="img" aria-label="线程状态转换图，当前状态 ' + S.st + '"><defs><marker id="sm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sm-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sm-a-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="sm-arrow-on" d="M0 0L10 5L0 10z"/></marker></defs>' + edges + nodes +
-      '<text class="sm-lbl" x="247" y="44" text-anchor="middle">start()</text><text class="sm-lbl" x="512" y="44" text-anchor="middle">run 结束</text><text class="sm-lbl" x="260" y="236" text-anchor="middle">notify</text><text class="sm-lbl" x="380" y="306" text-anchor="middle">wait(n) 超时 / notify</text></svg>';
+    const nodes = Object.entries(small ? SMN_SMALL : SMN).map(([k, [cx, cy, w]]) => '<g class="sm-node' + (k === S.st ? ' cur' : '') + '" data-n="' + k + '"><rect x="' + (cx - w / 2) + '" y="' + (cy - 24) + '" width="' + w + '" height="48" rx="10"/><text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">' + k + '</text></g>').join('');
+    const edges = Object.entries(small ? SME_SMALL : SME).map(([k, d]) => '<path class="sm-edge' + (k === S.edge ? ' on' : can.has(k) ? ' can' : '') + '" data-e="' + k + '" d="' + d + '" marker-end="url(#' + (k === S.edge ? 'sm-a-on' : 'sm-a') + ')"/>').join('');
+    return '<svg class="sm-svg" viewBox="0 0 ' + (small ? '320 330' : '760 316') + '" role="img" aria-label="线程状态转换图，当前状态 ' + S.st + '"><defs><marker id="sm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sm-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sm-a-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="sm-arrow-on" d="M0 0L10 5L0 10z"/></marker></defs>' + edges + nodes +
+      (small ? '<text class="sm-lbl" x="103" y="67" text-anchor="middle">start()</text><text class="sm-lbl" x="193" y="67" text-anchor="middle">run 结束</text><text class="sm-lbl" x="28" y="265" text-anchor="middle">notify</text><text class="sm-lbl" x="285" y="259" text-anchor="middle">超时或</text><text class="sm-lbl" x="285" y="275" text-anchor="middle">notify</text>' :
+      '<text class="sm-lbl" x="247" y="44" text-anchor="middle">start()</text><text class="sm-lbl" x="512" y="44" text-anchor="middle">run 结束</text><text class="sm-lbl" x="260" y="236" text-anchor="middle">notify</text><text class="sm-lbl" x="380" y="306" text-anchor="middle">wait(n) 超时 / notify</text>') + '</svg>';
   };
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    if (!wrap.clientWidth || small === (wrap.clientWidth < 600)) return;
+    small = wrap.clientWidth < 600;
+    wrap.innerHTML = svgEl();
+  }).observe(wrap);
   const render = () => {
-    $('.sm-wrap', root).innerHTML = svgEl();
+    wrap.innerHTML = svgEl();
     const js = smJs(S.st, S.via);
     $('.narr-t', root).innerHTML = pill(S.st) + (js ? ' <code class="sm-js">' + esc(js) + '</code>' : '');
     $('.narr-p', root).innerHTML = S.msg;
     say($('.narr', root));
     $('.sm-acts', root).innerHTML = smActions(S.st, S.via).map((a, i) => '<button type="button" class="btn" data-i="' + i + '">' + esc(a[0]) + '</button>').join('');
     $('.sm-hist', root).innerHTML = S.hist.map((h, i) => '<li' + (i === S.hist.length - 1 ? ' class="now"' : '') + '>' + esc(h) + '</li>').join('');
+    $('.sm-hist', root).hidden = S.hist.length === 1;
   };
   const peek = (e, on) => {
     const b = e.target.closest && e.target.closest('.sm-acts button');
@@ -2491,17 +2602,18 @@ function stateMachine(root, cfg) {
     const b = e.target.closest('.sm-acts button');
     if (!b) return;
     const a = smActions(S.st, S.via)[+b.dataset.i];
-    if (a[1] === 'NEW') { S.st = 'NEW'; S.via = null; S.edge = null; S.msg = a[4]; S.hist = ['NEW']; render(); return; }
+    if (a[1] === 'NEW') { $('.sm-reset', root).click(); return; }
     const was = S.st;
     S.st = a[1]; S.via = a[2] || (a[1] === 'WAITING' || a[1] === 'TIMED_WAITING' ? S.via : null); S.edge = a[3]; S.msg = a[4];
     if (was !== S.st) S.hist.push(S.st); else S.hist.push('(' + S.st + ')');
     if (S.hist.length > 9) S.hist = ['…'].concat(S.hist.slice(-8));
     render();
+    if (!e.detail) $('.sm-acts button', root).focus({preventScroll: true});
   });
   render();
 }
 
-/* ===================== 1.8 notify vs notifyAll ===================== */
+/* ===================== notify vs notifyAll ===================== */
 const NT_CODE = v => [{id: 'X', title: 'A / B / C · myTurn = 0 / 1 / 2', lines: [
   'synchronized (lock) {',
   '    while (state != myTurn) {',
@@ -2548,7 +2660,7 @@ function ntSteps(v) {
   ]);
 }
 
-/* ===================== 1.9 中断标志 ===================== */
+/* ===================== 中断标志 ===================== */
 const IT_CODE = v => [
   {id: 't', title: '线程 t', lines: [
     'while (!Thread.currentThread().isInterrupted()) {',
@@ -2589,7 +2701,7 @@ function itSteps(v) {
   ]);
 }
 
-/* ===================== 2.1 count++ 竞态（你来当调度器） ===================== */
+/* ===================== count++ 竞态（你来当调度器） ===================== */
 const PROG = {
   plain: [{op: 'getfield count', k: 'read', h: '读'}, {op: 'iconst_1 + iadd', k: 'add', h: '加'}, {op: 'putfield count', k: 'write', h: '写回'}],
   sync: [{op: 'monitorenter', k: 'enter', h: '加锁'}, {op: 'getfield count', k: 'read', h: '读'}, {op: 'iconst_1 + iadd', k: 'add', h: '加'}, {op: 'putfield count', k: 'write', h: '写回'}, {op: 'monitorexit', k: 'exit', h: '解锁'}]
@@ -2598,19 +2710,24 @@ const RACE_SRC = {
   plain: {id: 'J', title: 'Counter.java', lines: ['class Counter {', '    int count = 0;', '    void inc() {', '        count++;', '    }', '}']},
   sync: {id: 'J', title: 'Counter.java', lines: ['class Counter {', '    int count = 0;', '    void inc() {', '        synchronized (this) {', '            count++;', '        }', '    }', '}']}
 };
-function raceLab(root, cfg) {
-  root.innerHTML = labTop(cfg) +
+function raceLab(root) {
+  root.insertAdjacentHTML('beforeend',
     '<div class="lab-head"><div class="ctrl">' + segHtml('代码版本', [['v', 'plain', '普通 count++'], ['v', 'sync', '加 synchronized']]) +
     '<div class="btns"><button type="button" class="btn r-serial">' + icon('play') + '<span>先后执行</span></button><button type="button" class="btn r-lost">' + icon('play') + '<span>交错执行</span></button>' + iconBtn('r-reset', 'reset', '重来') + '</div></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
-    '<div class="bench"><div class="code-col"><div class="r-src"></div><div class="box"><div class="box-h">执行记录</div><ol class="log r-log"></ol></div></div><div class="stage"></div></div>';
+    '<div class="bench"><div class="code-col"><div class="r-src"></div><div class="box"><div class="box-h">执行记录</div><ol class="log r-log"></ol></div></div><div class="stage"></div></div>');
   const stage = $('.stage', root), src = $('.r-src', root), logEl = $('.r-log', root), T = $('.narr-t', root), P = $('.narr-p', root);
+  const orders = [
+    {button: $('.r-serial', root), label: '先后执行', plain: '111222', sync: '1111122222'},
+    {button: $('.r-lost', root), label: '交错执行', plain: '121212', sync: '12111122222'}
+  ];
   let R, auto = null;
   const stopAuto = () => { if (auto) { clearInterval(auto); auto = null; } };
   function reset(mode) {
     stopAuto();
-    R = {mode: mode || (R && R.mode) || 'plain', count: 0, owner: null, th: {T1: {pc: 0, stack: null, blocked: false}, T2: {pc: 0, stack: null, blocked: false}}, log: [], n: 0,
+    R = {mode, order: null, next: 0, count: 0, owner: null, th: {T1: {pc: 0, stack: null, blocked: false}, T2: {pc: 0, stack: null, blocked: false}}, log: [], n: 0,
       lastT: '两个线程各执行一次 count++', lastD: ''};
+    R.lastD = R.mode === 'plain' ? '先后执行得到 2。如果两个线程都读到 0，交错写回后只剩 1。' : '两个线程用同一把锁，后一个线程读到 1，最后写回 2。';
     render();
   }
   const push = text => { R.n++; R.log.unshift({n: R.n, text}); };
@@ -2648,7 +2765,12 @@ function raceLab(root, cfg) {
   }
   function render() {
     pressSeg(root, b => b.dataset.v === R.mode);
-    $('.r-serial', root).disabled = $('.r-lost', root).disabled = !!auto;
+    for (const order of orders) {
+      const selected = R.order === order;
+      order.button.disabled = !!auto && !selected;
+      order.button.innerHTML = icon(selected && auto ? 'pause' : 'play') +
+        '<span>' + (selected ? (auto ? '暂停' : '继续') : order.label) + '</span>';
+    }
     src.innerHTML = codePanel(RACE_SRC[R.mode], [{p: 'J', f: 'count++', t: 'T1'}]).replace('>T1<', '>T1 · T2<');
     if (T.textContent !== R.lastT) say(T.parentNode);
     T.textContent = R.lastT; P.textContent = R.lastD;
@@ -2662,17 +2784,37 @@ function raceLab(root, cfg) {
     });
     logEl.innerHTML = R.log.length ? R.log.slice(0, 14).map(x => '<li><span class="tm">' + x.n + '</span><span>' + esc(x.text) + '</span></li>').join('') : '';
   }
-  stage.addEventListener('click', e => { const b = e.target.closest('.r-run'); if (b && !auto) step(b.dataset.t); });
+  stage.addEventListener('click', e => {
+    const b = e.target.closest('.r-run');
+    if (!b || auto) return;
+    R.order = null;
+    step(b.dataset.t);
+    if (!e.detail) {
+      const next = $('.r-run[data-t="' + b.dataset.t + '"]:enabled', stage) || $('.r-run:enabled', stage);
+      (next || $('.r-reset', root)).focus({preventScroll: true});
+    }
+  });
   $$('.seg button', root).forEach(b => { b.onclick = () => reset(b.dataset.v); });
-  const runSeq = seq => { reset(R.mode); let i = 0; auto = setInterval(() => { step(seq[i++]); if (i >= seq.length) { stopAuto(); render(); } }, RM ? 400 : 1300); };
-  $('.r-lost', root).onclick = () => runSeq(R.mode === 'plain' ? ['T1', 'T2', 'T1', 'T2', 'T1', 'T2'] : ['T1', 'T2', 'T1', 'T1', 'T1', 'T1', 'T2', 'T2', 'T2', 'T2', 'T2']);
-  $('.r-serial', root).onclick = () => runSeq(R.mode === 'plain' ? ['T1', 'T1', 'T1', 'T2', 'T2', 'T2'] : ['T1', 'T1', 'T1', 'T1', 'T1', 'T2', 'T2', 'T2', 'T2', 'T2']);
+  // 序列中的每位代表下一条指令由 T1 或 T2 执行。暂停时保留下一位。
+  for (const order of orders) {
+    order.button.onclick = () => {
+      if (auto) { root._stop(); return; }
+      if (R.order !== order) { reset(R.mode); R.order = order; }
+      const sequence = order[R.mode];
+      auto = setInterval(() => {
+        const thread = 'T' + sequence[R.next++];
+        if (R.next === sequence.length) { stopAuto(); R.order = null; }
+        step(thread);
+      }, RM ? 400 : 1300);
+      render();
+    };
+  }
   $('.r-reset', root).onclick = () => reset(R.mode);
-  STOPPERS.push(stopAuto);
+  root._stop = () => { if (auto) { stopAuto(); render(); } };
   reset('plain');
 }
 
-/* ===================== 2.1 最小结果是 2 ===================== */
+/* ===================== 最小结果是 2 ===================== */
 function m2Stage(s, st) {
   const lane = (t, x) => '<div class="box lane"><div class="lane-h">' + th(t) + '<span class="reg" style="margin-left:auto">寄存器：' + (x.reg == null ? '—' : x.reg) + '</span></div><div class="bar"><i style="width:' + (x.done * 2) + '%"></i></div><span class="note">' + x.done + ' / 50</span></div>';
   return '<div class="stack-v"><div class="box lane-h' + chg(st, 'x') + '"><span class="rk">内存里的 x</span><b class="big">' + s.x + '</b></div>' + lane('A', s.A) + lane('B', s.B) + (s.v ? '<div class="verdict bad">' + s.v + '</div>' : '') + '</div>';
@@ -2692,7 +2834,7 @@ const M2_STEPS = [
     s: {x: 2, A: {reg: null, done: 50, what: '全部完成'}, B: {reg: 2, done: 50, what: '全部完成'}, v: '两个线程各加了 50 次，最终 x = 2。关键是两次“读到旧值、挂起很久、再写回覆盖别人”。'}}
 ];
 
-/* ===================== 2.2 可见性 ===================== */
+/* ===================== 可见性 ===================== */
 const MESI_L = {M: 'M 已修改：只有这个核有最新值，和内存不一致', E: 'E 独占：只有这个核有，和内存一致', S: 'S 共享：多个核都有，和内存一致', I: 'I 失效：这一行不能再用，要重新读'};
 const C = (sb, st, v, iq) => ({sb, cache: {st, v}, iq});
 function visStage(s, st) {
@@ -2734,19 +2876,17 @@ function visSteps(v) {
       s: {c0: C([], 'S', 'true', []), c1: C([], 'S', 'true', []), msg: [], mem: 'true', bsees: '每一圈都真的读 stop：读到 true，退出循环', loop: 'exit'}}];
 }
 
-/* ===================== 2.4 happens-before 推导 ===================== */
+/* ===================== happens-before 推导 ===================== */
 function hbStage(s) {
-  const box = (id, x, y, main, sub) => '<g class="hb-box' + (s.on.includes(id) ? ' on' : '') + '"><rect x="' + x + '" y="' + y + '" width="240" height="52" rx="10"/><text x="' + (x + 14) + '" y="' + (y + 23) + '">' + main + '</text><text class="sub" x="' + (x + 14) + '" y="' + (y + 42) + '">' + sub + '</text></g>';
-  const e = s.edges;
-  const has = k => e.includes(k);
-  return '<svg class="hb-svg" viewBox="0 0 660 300" role="img" aria-label="happens-before 推导图"><defs><marker id="hb-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="hb-m-ok" d="M0 0L10 5L0 10z"/></marker><marker id="hb-der" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="hb-m-der" d="M0 0L10 5L0 10z"/></marker></defs>' +
-    '<text class="hb-col" x="40" y="20">线程 A</text><text class="hb-col" x="360" y="20">线程 B</text>' +
-    box('1', 40, 30, '① data = 42', '普通写') + box('2', 40, 130, '② ready = true', s.vol ? 'volatile 写' : '普通写') + box('3', 360, 130, '③ if (ready)', s.vol ? 'volatile 读，读到 true' : '普通读，读到 true') + box('4', 360, 230, '④ print(data)', s.res || '打印 data') +
-    (has('12') ? '<path class="hb-e ok" d="M160 82 V128" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="170" y="110">程序顺序规则</text>' : '') +
-    (has('23') ? '<path class="hb-e ok" d="M280 156 H358" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="284" y="148">volatile 规则</text>' : '') +
-    (has('x23') ? '<path class="hb-e no" d="M280 156 H358"/><text class="hb-l no" x="290" y="148">没有规则</text><text class="hb-l no" x="312" y="178" font-size="16">✕</text>' : '') +
-    (has('34') ? '<path class="hb-e ok" d="M480 182 V228" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="490" y="210">程序顺序规则</text>' : '') +
-    (has('14') ? '<path class="hb-e der" d="M280 44 H630 V256 H602" marker-end="url(#hb-der)"/><text class="hb-l der" x="330" y="36">传递性：① happens-before ④</text>' : '') +
+  const box = (id, y, main, sub) => '<g class="hb-box' + (s.on.includes(id) ? ' on' : '') + '"><rect x="52" y="' + y + '" width="172" height="52" rx="9"/><text x="66" y="' + (y + 22) + '">' + main + '</text><text class="sub" x="66" y="' + (y + 41) + '">' + sub + '</text></g>';
+  const arrow = (key, y, label) => s.edges.includes(key) ? '<path class="hb-e ok" d="M84 ' + y + ' v38" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="100" y="' + (y + 24) + '">' + label + '</text>' : '';
+  return '<svg class="hb-svg" viewBox="0 0 304 334" role="img" aria-label="happens-before 推导图"><defs><marker id="hb-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="hb-m-ok" d="M0 0L10 5L0 10z"/></marker><marker id="hb-der" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="hb-m-der" d="M0 0L10 5L0 10z"/></marker></defs>' +
+    '<text class="hb-col" x="0" y="35">线程 A</text><text class="hb-col" x="0" y="219">线程 B</text>' +
+    box('1', 4, '① data = 42', '普通写') + box('2', 96, '② ready = true', s.vol ? 'volatile 写' : '普通写') +
+    box('3', 188, '③ if (ready)', s.vol ? 'volatile 读，读到 true' : '普通读，读到 true') + box('4', 280, '④ print(data)', s.res || '打印 data') +
+    arrow('12', 56, '程序顺序规则') + arrow('23', 148, 'volatile 规则') + arrow('34', 240, '程序顺序规则') +
+    (s.edges.includes('x23') ? '<path class="hb-e no" d="M84 148 v40"/><text class="hb-l no" x="100" y="172">✕ 没有顺序保证</text>' : '') +
+    (s.edges.includes('14') ? '<path class="hb-e der" d="M224 30 H296 V306 H226" marker-end="url(#hb-der)"/><text class="hb-l der" x="241" y="160">传递性</text><text class="hb-l der" x="238" y="180">① → ④</text>' : '') +
     '</svg>' + (s.v ? '<div class="verdict ' + s.v[0] + '" style="margin-top:8px">' + s.v[1] + '</div>' : '');
 }
 const HB_CODE = v => [
@@ -2769,7 +2909,7 @@ function hbSteps(v) {
   ];
 }
 
-/* ===================== 2.7 DCL ===================== */
+/* ===================== DCL ===================== */
 const DCL_CODE = v => [
   {id: 'G', title: 'getInstance()', lines: [
     v === 'vol' ? 'private static volatile Singleton instance;' : 'private static Singleton instance;   // 没加 volatile',
@@ -2805,13 +2945,13 @@ function dclSteps(v) {
   ];
 }
 
-/* ===================== 3.2 字节码与异常表 ===================== */
+/* ===================== 字节码与异常表 ===================== */
 const BC_LINES = ['monitorenter', 'aload_0', 'dup', 'getfield      count', 'iconst_1', 'iadd', 'putfield      count', 'aload_1', 'monitorexit', 'goto          27', 'astore_2', 'aload_1', 'monitorexit', 'aload_2', 'athrow', 'return', '', 'Exception table:', '  from  to  target  type', '     7  19      22   any', '    22  25      22   any'];
 const BC_NUMS = ['6:', '7:', '8:', '9:', '12:', '13:', '14:', '17:', '18:', '19:', '22:', '23:', '24:', '25:', '26:', '27:', '', '', '', '', ''];
 const BC_CODE = () => [{id: 'J', title: 'javap -c · block()', lines: BC_LINES, nums: BC_NUMS, plain: true}];
 function bcStage(s) {
   return '<div class="stack-v"><div class="grid2"><div class="box kv"><span class="rk">lock</span><span>' + (s.lock ? th('main') : '<span class="pill idle">空闲</span>') + '</span></div>' +
-    '<div class="box kv"><span class="rk">异常</span><span>' + (s.ex ? '<span class="pill bad">' + s.ex + '</span>' : '<span class="none">—</span>') + '</span></div></div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
+    '<div class="box kv"><span class="rk">异常</span><span>' + (s.ex ? '<span class="exception">' + s.ex + '</span>' : '<span class="none">—</span>') + '</span></div></div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
 }
 function bcSteps(v) {
   const J = 'J', t = 'main';
@@ -2829,7 +2969,7 @@ function bcSteps(v) {
   ];
 }
 
-/* ===================== 3.3 Mark Word 比特查看器 ===================== */
+/* ===================== Mark Word 比特查看器 ===================== */
 const SEGDEF = {
   unlocked: [[63, 39, '未使用', 'u'], [38, 8, 'hashCode', 'h'], [7, 7, '未使用', 'u'], [6, 3, 'GC 年龄', 'a'], [2, 2, '偏向位', 'b'], [1, 0, '锁标志', 'l']],
   biased: [[63, 10, '线程指针', 't'], [9, 8, 'epoch', 'e'], [7, 7, '未使用', 'u'], [6, 3, 'GC 年龄', 'a'], [2, 2, '偏向位', 'b'], [1, 0, '锁标志', 'l']],
@@ -2857,10 +2997,10 @@ const MW_STATES = [
   {k: 'thin', label: '轻量级锁 00', hex: '0x000000016bddaad0', note: '除了最低两位，其余都是指向持锁线程栈上 Lock Record 的地址；原来的 hashCode 被搬进了 Lock Record。'},
   {k: 'heavy', label: '重量级锁 10', hex: '0x000000012693e942', note: '其余位是 ObjectMonitor 的地址（最低两位补 0 后是 0x12693e940）。'}
 ];
-function markWordLab(root, cfg) {
+function markWordLab(root) {
   let cur = 0;
-  root.innerHTML = labTop(cfg) +
-    '<div class="ctrl">' + segHtml('锁状态', MW_STATES.map((m, i) => ['i', i, m.label])) + '</div><div class="mw-body"></div>';
+  root.insertAdjacentHTML('beforeend',
+    '<div class="ctrl">' + segHtml('锁状态', MW_STATES.map((m, i) => ['i', i, m.label])) + '</div><div class="mw-body"></div>');
   const render = () => {
     const m = MW_STATES[cur];
     $('.mw-body', root).innerHTML = '<div class="box"><div class="mw-head"><span class="rk">Mark Word</span><code>' + m.hex + '</code></div>' + bitGrid(m.hex, m.k) + '<p class="narr-p" style="margin-top:8px">' + m.note + '</p></div>';
@@ -2875,7 +3015,7 @@ function markWordLab(root, cfg) {
   render();
 }
 
-/* ===================== 3.4 synchronized 的一生 ===================== */
+/* ===================== synchronized 的一生 ===================== */
 const MK = {
   fresh: {kind: 'unlocked', hex: '0x0000000000000001', hash: '0', label: '无锁 · 001'},
   hashed: {kind: 'unlocked', hex: '0x0000005c647e0501', hash: '0x5c647e05', label: '无锁 · 001'},
@@ -2887,7 +3027,7 @@ function markStrip(m) {
   if (m.kind === 'unlocked') segs = [[25, '未使用', '0'], [31, 'hashCode', m.hash], [1, '未用', '0'], [4, 'GC 年龄', '0000'], [1, '偏向', '0'], [2, '锁标志', '01', 1]];
   else if (m.kind === 'thin') segs = [[62, '指向 A 栈上 Lock Record 的指针', '0x16bddaad0'], [2, '锁标志', '00', 1]];
   else segs = [[62, '指向 ObjectMonitor 的指针', '0x12693e940'], [2, '锁标志', '10', 1]];
-  return '<div class="strip-wrap"><div class="strip">' + segs.map(x => '<div class="seg-b' + (x[3] ? ' key' : '') + '" style="flex:' + x[0] + ' 1 0" title="' + x[1] + '，' + x[0] + ' 位"><span class="sv">' + x[2] + '</span><span class="sl">' + x[1] + ' · ' + x[0] + '</span></div>').join('') + '</div></div>';
+  return '<div class="strip">' + segs.map(x => '<div class="seg-b' + (x[3] ? ' key' : '') + '" title="' + x[1] + '，' + x[0] + ' 位"><span class="sv">' + x[2] + '</span><span class="sl">' + x[1] + ' · ' + x[0] + ' 位</span></div>').join('') + '</div>';
 }
 function lcStage(s, st) {
   const m = s.mark;
@@ -2921,7 +3061,7 @@ function lcSteps() {
   ];
 }
 
-/* ===================== 3.5 锁升级 ===================== */
+/* ===================== 锁升级 ===================== */
 const RUNGS = [['无锁', '001'], ['偏向锁', '101 · 比较线程指针'], ['轻量级锁', '00 · 一次 CAS'], ['重量级锁', '10 · 抢不到就 park']];
 const UP_CODE = () => [
   {id: 'main', title: 'main 线程', lines: ['Object lock = new Object();']},
@@ -2978,7 +3118,7 @@ function zone(k, list, cls, key) {
   return '<div class="zone ' + (cls || '') + '"><div class="zk">' + k + '</div><div class="toks">' + list.map(t => th(t, (key || 'z') + '-' + t)).join('') + '</div></div>';
 }
 
-/* ===================== 4.2 CAS 自旋 ===================== */
+/* ===================== CAS 自旋 ===================== */
 const CAS_CODE = [{id: 'U', title: 'Unsafe.getAndAddInt', lines: [
   'public final int getAndAddInt(Object o, long offset, int delta) {',
   '    int v;',
@@ -3013,7 +3153,7 @@ const CAS_STEPS = [
     s: {mem: 7, T1: {v: 5, r: '成功'}, T2: {v: 6, r: '成功'}, v: ['ok', '两次自增都生效了，全程没有加锁，也没有线程睡下。代价是失败的线程要重试：竞争越激烈，空转的圈数越多。']}}
 ];
 
-/* ===================== 4.3 ABA ===================== */
+/* ===================== ABA ===================== */
 const ABA_CODE = v => [{id: 'P', title: v === 'stamp' ? '无锁栈的 pop · AtomicStampedReference' : '无锁栈的 pop · AtomicReference', lines: v === 'stamp' ? [
   'Node pop() {',
   '    int[] stamp = new int[1];',
@@ -3071,7 +3211,7 @@ function abaSteps(v) {
   ]);
 }
 
-/* ===================== 5.4 AQS 排队（与可视化实验室同一份步骤） ===================== */
+/* ===================== AQS 排队 ===================== */
 const AQS_SYNC = {
   nonfair: {id: 'S', title: 'ReentrantLock.NonfairSync', lines: [
     'final void lock() {',
@@ -3188,7 +3328,7 @@ function aqsSteps(v) {
   ]);
 }
 
-/* ===================== 5.6 Condition：两条队列 ===================== */
+/* ===================== Condition：两条队列 ===================== */
 const COND_CODE = [
   {id: 'C', title: '消费者 C1、C2：take()', lines: ['lock.lock();', 'try {', '    while (count == 0)', '        notEmpty.await();     // 空了就等', '    x = items[takeIdx]; count--;', '    notFull.signal();', '} finally {', '    lock.unlock();', '}']},
   {id: 'P', title: '生产者 P：put()', lines: ['lock.lock();', 'try {', '    while (count == items.length)', '        notFull.await();      // 满了就等', '    items[putIdx] = x; count++;', '    notEmpty.signal();        // 只叫醒消费者', '} finally {', '    lock.unlock();', '}']}
@@ -3226,7 +3366,7 @@ const COND_STEPS = (() => {
   ];
 })();
 
-/* ===================== 6.2 CountDownLatch：共享模式的传播 ===================== */
+/* ===================== CountDownLatch：共享模式的传播 ===================== */
 const LATCH_CODE = v => [
   {id: 'S', title: 'CountDownLatch.Sync', lines: [
     'protected int tryAcquireShared(int acquires) {   // await 调它',
@@ -3291,24 +3431,24 @@ function latchSteps(v) {
   ]);
 }
 
-/* ===================== 7.3 线程池模拟器 ===================== */
-function poolLab(root, cfg) {
+/* ===================== 线程池模拟器 ===================== */
+function poolLab(root) {
   const ih = s => '<span class="ih">' + s + '</span>';
   const num = (c, v, lo, hi, lbl) => '<input class="' + c + '" type="number" min="' + lo + '" max="' + hi + '" value="' + v + '" aria-label="' + (lbl || c.slice(2)) + '">';
-  root.innerHTML = labTop(cfg) +
+  root.insertAdjacentHTML('beforeend',
     '<div class="lab-head"><div class="ctrl"><div class="btns"><button type="button" class="btn primary p-one">提交 1 个</button><button type="button" class="btn p-burst">提交 6 个</button></div>' +
-    '<div class="btns"><span class="clock p-k" title="模拟时间"></span><button type="button" class="btn p-run" title="运行（空格）"></button>' +
+    '<div class="btns"><span class="clock p-k" title="模拟时间"></span><button type="button" class="btn p-run"></button>' +
     segHtml('速度', [['sp', 1, '1×'], ['sp', 2, '2×'], ['sp', 4, '4×']]) + iconBtn('p-reset', 'reset', '重置') + '</div></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t p-t"></p><p class="narr-p p-d"></p></div></div>' +
-    '<div class="ctor">' +
+    '<details class="p-options"><summary>调整参数' + icon('down') + '</summary><div class="ctor">' +
       '<div><span class="c-kw">new</span> <span class="c-ty">ThreadPoolExecutor</span>(</div>' +
       '<div class="in">' + '<span class="arg">' + ih('corePoolSize') + num('p-core', 2, 0, 4) + '</span>' + ', ' + '<span class="arg">' + ih('maximumPoolSize') + num('p-max', 4, 1, 6) + '</span>' + ',</div>' +
       '<div class="in">' + '<span class="arg">' + ih('keepAliveTime') + num('p-keep', 3, 1, 10) + '</span>' + ', SECONDS,</div>' +
       '<div class="in"><span class="c-kw">new</span> <span class="c-ty">ArrayBlockingQueue</span>&lt;&gt;(' + num('p-cap', 3, 1, 8, '队列容量') + '),</div>' +
       '<div class="in"><span class="c-kw">new</span> <select class="p-pol" aria-label="拒绝策略"><option value="abort">AbortPolicy</option><option value="caller">CallerRunsPolicy</option><option value="discard">DiscardPolicy</option><option value="oldest">DiscardOldestPolicy</option></select>());</div>' +
       '<div><span class="c-com">// 每个任务耗时</span> ' + num('p-dur', 4, 1, 10, '任务耗时（秒）') + ' <span class="c-com">秒</span></div>' +
-    '</div>' +
-    '<div class="bench"><div class="code-col"><div class="box"><div class="box-h p-pathh"></div><ol class="flow p-flow"></ol></div><div class="box"><div class="box-h">事件记录</div><ol class="log p-log"></ol></div></div><div class="stage"></div></div>';
+    '</div></details>' +
+    '<div class="bench"><div class="code-col"><div class="box"><div class="box-h p-pathh"></div><ol class="flow p-flow"></ol></div><div class="box"><div class="box-h">事件记录</div><ol class="log p-log"></ol></div></div><div class="stage"></div></div>');
   const q = s => $(s, root);
   const stage = q('.stage'), flowEl = q('.p-flow'), logEl = q('.p-log'), pathH = q('.p-pathh');
   const bOne = q('.p-one'), bBurst = q('.p-burst'), bRun = q('.p-run');
@@ -3379,8 +3519,10 @@ function poolLab(root, cfg) {
     const pre = PRM.core + PRM.cap;
     for (let i = 0; i < pre; i++) execute({id: POOL.nextId++, left: PRM.dur, dur: PRM.dur});
     POOL.lastT = '已预先提交 ' + pre + ' 个任务';
-    POOL.lastD = '前 ' + PRM.core + ' 个任务各新建了一个核心线程，后 ' + PRM.cap + ' 个进了队列，现在队列已满。再提交一个任务会走到哪一步？';
-    log('预提交 ' + pre + ' 个任务：核心线程 ' + PRM.core + ' 个已建好，队列 ' + PRM.cap + '/' + PRM.cap + '。');
+    const n = POOL.workers.length;
+    POOL.lastD = (PRM.core ? '前 ' + n + ' 个任务各占一个线程。' : '没有核心线程，已补建一个线程来取任务。') +
+      '队列已满。此时再提交一个任务，' + (n < PRM.max ? '会新建线程 W' + (n + 1) + ' 直接执行。' : '会触发拒绝策略。');
+    log('预提交 ' + pre + ' 个任务，工作线程 ' + n + ' 个，队列 ' + PRM.cap + '/' + PRM.cap + '。');
     render();
   }
   function toggleRun() {
@@ -3436,17 +3578,17 @@ function poolLab(root, cfg) {
   bRun.onclick = toggleRun;
   q('.p-reset').onclick = reset;
   ['.p-core', '.p-max', '.p-cap', '.p-keep', '.p-dur'].forEach(c => q(c).addEventListener('change', reset));
-  q('.p-pol').addEventListener('change', render);
+  q('.p-pol').addEventListener('change', reset);
   $$('.seg button', root).forEach(b => { b.onclick = () => { speed = +b.dataset.sp; render(); }; });
   root._key = e => {
     if (e.key === ' ') { toggleRun(); render(); return true; }
     return false;
   };
-  STOPPERS.push(() => { if (timer) { stopRun(); render(); } });
+  root._stop = stopRun;
   reset();
 }
 
-/* ===================== 8.3 CompletableFuture：谁在等 ===================== */
+/* ===================== CompletableFuture：谁在等 ===================== */
 const CF_CODE = {
   future: [{id: 'M', title: 'main 线程 · Future', lines: [
     'Future<User> uf = pool.submit(() -> userService.get(id));',
@@ -3463,10 +3605,10 @@ const CF_CODE = {
     'Page page = pf.join();               // 真要用结果时才等']}]
 };
 const CF_SEG = {
-  future: {main: [[0, 1.4, 'get() 阻塞', 'wait'], [1.4, 1.5, '合并', 'cb'], [1.5, 2.1, 'doOtherWork', 'run']],
+  future: {main: [[0, 1.4, 'get() 阻塞', 'wait'], [1.4, 1.5, '合并', 'merge'], [1.5, 2.1, '其他工作', 'run']],
     'pool-1': [[0, 1.0, '用户服务', 'run']], 'pool-2': [[0, 1.4, '订单服务', 'run']]},
-  cf: {main: [[0, 0.6, 'doOtherWork', 'run'], [0.6, 1.5, 'join() 等', 'wait']],
-    'pool-1': [[0, 1.0, '用户服务', 'run']], 'pool-2': [[0, 1.4, '订单服务', 'run'], [1.4, 1.5, '合并', 'cb']]}
+  cf: {main: [[0, 0.6, '其他工作', 'run'], [0.6, 1.5, 'join() 等待', 'wait']],
+    'pool-1': [[0, 1.0, '用户服务', 'run']], 'pool-2': [[0, 1.4, '订单服务', 'run'], [1.4, 1.5, '合并', 'merge']]}
 };
 function cfStage(s, st, v) {
   const T = 2.2, pc = x => (x / T * 100).toFixed(2) + '%';
@@ -3484,7 +3626,7 @@ function cfStage(s, st, v) {
     '<div class="box kv' + chg(st, 'res') + '"><span class="rk">结果</span><span>' + s.res + '</span></div>' + verdictHtml(s) + '</div>';
 }
 function cfSteps(v) {
-  const R = 'RUNNABLE', W = 'WAITING', E = 'TERMINATED';
+  const R = 'RUNNABLE', W = 'WAITING', E = '任务完成';
   const th3 = (m, a, b) => ({main: m, 'pool-1': a, 'pool-2': b});
   if (v === 'future') return [
     {t: 't = 0：两个任务提交到线程池', d: '用户服务要 1.0 秒，订单服务要 1.4 秒，两个线程池线程同时开始。', hl: [{p: 'M', i: 0, t: 'main'}, {p: 'M', i: 1, t: 'main'}],
@@ -3493,14 +3635,14 @@ function cfSteps(v) {
       s: {now: 0.5, th: th3(W, R, R), res: '—'}},
     {t: 't = 1.0：用户返回，接着等订单', d: 'uf.get() 返回了，main 马上又卡在 of.get() 上。', hl: [{p: 'M', i: 3, t: 'main'}],
       s: {now: 1.0, th: th3(W, E, R), res: '—'}},
-    {t: 't = 1.4：订单返回，main 醒来合并', d: '两个结果都拿到了，main 在自己的线程里拼出页面。', hl: [{p: 'M', i: 4, t: 'main'}], chg: ['res'],
+    {t: 't = 1.5：main 已经合并完结果', d: '1.4 秒时两个结果都拿到了，main 又用 0.1 秒拼出页面。', hl: [{p: 'M', i: 4, t: 'main'}], chg: ['res'],
       s: {now: 1.5, th: th3(R, E, E), res: 'Page(user, orders)'}},
-    {t: 't = 2.1：main 做完其他工作', d: 'doOtherWork 只能排在最后做。', hl: [{p: 'M', i: 5, t: 'main'}],
+    {t: 't = 2.1：main 做完其他工作', d: '这段代码把 doOtherWork 放在了 get() 和合并之后，额外花了 0.6 秒。', hl: [{p: 'M', i: 5, t: 'main'}],
       s: {now: 2.1, th: th3(E, E, E), res: 'Page(user, orders)',
         v: ['bad', '总耗时 2.1 秒，main 有 1.4 秒在干等。两个调用是并行的，可 main 被 get() 拴住了，没法同时做别的事。']}}
   ];
   return [
-    {t: 't = 0：两个任务提交到线程池', d: '和左边的 Future 写法一样，两个服务同时开始。', hl: [{p: 'M', i: 0, t: 'main'}, {p: 'M', i: 1, t: 'main'}],
+    {t: 't = 0：两个任务提交到线程池', d: '和立即调用 get() 的写法一样，两个服务同时开始。', hl: [{p: 'M', i: 0, t: 'main'}, {p: 'M', i: 1, t: 'main'}],
       s: {now: 0, th: th3(R, R, R), res: '—'}},
     {t: 'thenCombine 只登记，立刻返回', d: '“两个都完成后合并”这个动作被登记到 uf 和 of 上，main 不等，直接去做别的事。', hl: [{p: 'M', i: 2, t: 'main'}, {p: 'M', i: 3, t: 'main'}],
       s: {now: 0.3, th: th3(R, R, R), res: '—'}},
@@ -3508,15 +3650,15 @@ function cfSteps(v) {
       s: {now: 0.6, th: th3(W, R, R), res: '—'}},
     {t: 't = 1.0：用户返回', d: 'uf 完成时检查登记在它上面的动作：of 还没完成，合并先不执行。', hl: [],
       s: {now: 1.0, th: th3(W, E, R), res: '—'}},
-    {t: 't = 1.4：订单返回，pool-2 顺手合并', d: 'of 完成时发现两个都齐了，<b>由刚完成任务的 pool-2 线程直接执行合并</b>（不带 Async 的回调，由完成上一步的线程执行）。', hl: [], chg: ['res'],
+    {t: 't = 1.4：订单返回，pool-2 顺手合并', d: '两个结果都齐了。这个例子里，<b>刚完成订单查询的 pool-2 线程接着合并结果</b>。', hl: [], chg: ['res'],
       s: {now: 1.45, th: th3(W, E, R), res: '合并中'}},
     {t: 't = 1.5：合并完成，join 返回', d: 'pf 有了结果，main 从 join 返回。', hl: [{p: 'M', i: 4, t: 'main'}], chg: ['res'],
       s: {now: 1.5, th: th3(E, E, E), res: 'Page(user, orders)',
-        v: ['ok', '总耗时 1.5 秒。区别不在“并行”，而在 main 不用一直守着：结果出来后要做什么，提前登记好，由线程池里的线程接着做。']}}
+        v: ['ok', '总耗时 1.5 秒。两个查询进行时，main 已经做完了 0.6 秒的独立工作。']}}
   ];
 }
 
-/* ===================== 9.3 ThreadLocal 引用链与 GC ===================== */
+/* ===================== ThreadLocal 引用链与 GC ===================== */
 const TL_CODE = {
   leak: [{id: 'H', title: '线程池里的线程 W 执行一个请求', lines: [
     'void handle(Request req) {',
@@ -3540,25 +3682,24 @@ const TL_CODE = {
 };
 function tlStage(s) {
   const box = (x, y, w, h, title, sub, cls) => '<g class="rf-box ' + (cls || '') + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9"/><text x="' + (x + w / 2) + '" y="' + (y + h / 2 - (sub ? 4 : -4)) + '" text-anchor="middle">' + title + '</text>' + (sub ? '<text class="sub" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 14) + '" text-anchor="middle">' + sub + '</text>' : '') + '</g>';
-  const edge = (d, cls, label, lx, ly) => '<path class="rf-e ' + cls + '" d="' + d + '" marker-end="url(#rf-a)"/>' + (label ? '<text class="rf-l" x="' + lx + '" y="' + ly + '" text-anchor="middle">' + label + '</text>' : '');
+  const edge = (d, cls) => '<path class="rf-e ' + cls + '" d="' + d + '" marker-end="url(#rf-a)"/>';
   const tlCls = s.tl ? '' : 'gone', valCls = s.val === 'gone' ? 'gone' : s.val === 'leak' ? 'leak' : '';
-  let svg = '<svg class="rf-svg" viewBox="0 0 680 290" role="img" aria-label="ThreadLocal 引用链"><defs><marker id="rf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="rf-m" d="M0 0L10 5L0 10z"/></marker></defs>';
-  svg += box(20, 24, 170, 54, '局部变量 tl', '', s.stack ? '' : 'gone');
-  svg += box(440, 24, 220, 54, 'ThreadLocal 对象', '', tlCls);
-  svg += box(20, 196, 130, 54, '线程 W', '');
-  svg += box(175, 196, 130, 54, 'ThreadLocalMap', 'W.threadLocals');
+  let svg = '<svg class="rf-svg" viewBox="0 0 300 274" role="img" aria-label="ThreadLocal 引用链"><defs><marker id="rf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="rf-m" d="M0 0L10 5L0 10z"/></marker></defs>';
+  svg += box(2, 4, 96, 50, '局部变量 tl', '', s.stack ? '' : 'gone');
+  svg += box(128, 4, 148, 50, 'ThreadLocal 对象', '', tlCls);
+  svg += box(2, 96, 96, 50, '线程 W', '');
+  svg += box(128, 96, 148, 50, 'ThreadLocalMap', 'W.threadLocals');
   if (s.entry) {
-    svg += '<g class="rf-box ' + (s.val === 'leak' ? 'leak' : '') + '"><rect x="335" y="176" width="150" height="94" rx="9"/><text x="410" y="196" text-anchor="middle">Entry</text>' +
-      '<text class="sub" x="350" y="224">key  = ' + (s.tl ? 'ThreadLocal' : 'null') + '</text><text class="sub" x="350" y="254">value = User</text></g>';
+    svg += '<g class="rf-box ' + (s.val === 'leak' ? 'leak' : '') + '"><rect x="128" y="188" width="148" height="82" rx="9"/><text x="202" y="210" text-anchor="middle">Entry</text>' +
+      '<text class="sub" x="140" y="232">key = ' + (s.tl ? 'ThreadLocal' : 'null') + '</text><text class="sub" x="140" y="254">value = User</text></g>';
   } else {
-    svg += '<g class="rf-box gone"><rect x="335" y="176" width="150" height="94" rx="9"/><text x="410" y="228" text-anchor="middle">Entry</text></g>';
+    svg += box(128, 188, 148, 82, 'Entry', '', 'gone');
   }
-  svg += box(510, 196, 150, 54, 'User 对象', '', valCls);
-  if (s.stack) svg += edge('M190 51 H436', 'strong');
-  if (s.entry && s.tl) svg += edge('M485 214 C 520 190, 548 130, 550 82', 'weak');
-  svg += edge('M150 223 H171', 'strong');
-  if (s.entry) svg += edge('M305 223 H331', 'strong');
-  if (s.entry) svg += edge('M485 248 H506', 'strong');
+  svg += box(2, 220, 96, 50, 'User 对象', '', valCls);
+  if (s.stack) svg += edge('M98 29 H126', 'strong');
+  if (s.entry && s.tl) svg += edge('M276 228 H296 V29 H278', 'weak');
+  svg += edge('M98 121 H126', 'strong');
+  if (s.entry) svg += edge('M202 146 V186', 'strong') + edge('M128 249 H100', 'strong');
   svg += '</svg>';
   return '<div class="stack-v"><div class="box">' + svg + '<div class="rf-key"><span><i class="rf-sw"></i>强引用</span><span><i class="rf-sw weak"></i>弱引用</span></div></div>' + verdictHtml(s) + '</div>';
 }
@@ -3568,9 +3709,9 @@ function tlSteps(v) {
   if (v === 'leak') return [first,
     {t: '方法返回：栈上的 tl 没了', d: '现在 ThreadLocal 对象只剩 Entry.key 这一条<b>弱引用</b>。', hl: [{p: 'H', i: 4, t: 'W'}],
       s: {stack: false, tl: true, entry: true, val: 'alive'}},
-    {t: 'GC：ThreadLocal 对象被回收，key 变成 null', d: '只剩弱引用的对象，下一次 GC 就会被回收。但 User 对象还被 W → Map → Entry 这条强引用链拴着，回收不了。', hl: [{p: 'H', i: 5, t: 'W'}],
+    {t: '这次 GC 清除了弱引用，key 变成 null', d: '这里假设 GC 已经回收了只剩弱引用的 ThreadLocal 对象。W → Map → Entry 仍然强引用着 User 对象，所以 value 还在。', hl: [{p: 'H', i: 5, t: 'W'}],
       s: {stack: false, tl: false, entry: true, val: 'leak'}},
-    {t: 'W 回到线程池，Entry 一直挂在它身上', d: 'W 不会结束，Map 一直在。这个 Entry 的 key 是 null，没有任何代码能再 get 到它，GC 也回收不了它的 value。', hl: [{p: 'H', i: 6, t: 'W'}],
+    {t: 'W 回到线程池，Entry 还没被清理', d: 'W 不会结束，Map 一直在。这个 Entry 的 key 是 null，线程仍通过 Map 引用着 value。', hl: [{p: 'H', i: 6, t: 'W'}],
       s: {stack: false, tl: false, entry: true, val: 'leak',
         v: ['bad', '泄漏的是 value。W 以后调用 get、set、remove 时，可能顺手清理掉 key 为 null 的条目，但不保证会发生。ThreadLocal 若是 static 的，key 永远不会被回收，连这点清理也指望不上。']}}
   ];
@@ -3585,7 +3726,7 @@ function tlSteps(v) {
   ];
 }
 
-/* ===================== 10.4 死锁：环形等待 ===================== */
+/* ===================== 死锁：环形等待 ===================== */
 const DL_A = '<0x0000000697c1aca8>', DL_B = '<0x0000000697c1acb8>';
 const DL_CODE = v => [
   {id: 'T1', title: '线程 T1', lines: ['synchronized (a) {', '    sleep(100);', '    synchronized (b) {', '        // 用 a 和 b', '    }', '}']},
@@ -3630,7 +3771,7 @@ function dlSteps(v) {
   ];
 }
 
-/* ===================== 11.1 循环打印 ABC：notifyAll 与 Condition ===================== */
+/* ===================== 循环打印 ABC：notifyAll 与 Condition ===================== */
 const ABC_CODE = {
   all: [{id: 'X', title: 'A / B / C · myTurn = 0 / 1 / 2', lines: [
     'synchronized (LOCK) {',
@@ -3693,35 +3834,34 @@ function abcSteps(v) {
 
 /* ===================== 注册表 =====================
    逐步演示只写配置（code / steps / stage），交给 stepLab；自己管交互的演示用 run 指定挂载函数。
-   键名就是正文里挂载点的 data-lab，也是实验室页面的地址（lab/index.html#键名）。 */
+   每个键对应正文中唯一的 #demo-键名，标题与总览直接取自该处的 Markdown。 */
 const DEMOS = {
-  monitordemo: {title: '跟着 MonitorStateDemo 走一遍', code: () => MD_CODE, steps: mdSteps, stage: mdStage},
-  statemachine: {title: '线程的 6 种状态是怎么转换的', run: stateMachine},
-  notifydemo: {title: '三个线程轮流打印：notify 为什么会卡死', variants: [{key: 'one', label: 'notify()'}, {key: 'all', label: 'notifyAll()'}], variantLabel: '唤醒方式', code: NT_CODE, steps: ntSteps, stage: ntStage},
-  interruptdemo: {title: '中断标志是怎么被“吞掉”的', variants: [{key: 'keep', label: 'catch 里恢复标志'}, {key: 'drop', label: 'catch 里什么都不做'}], variantLabel: 'catch 写法', code: IT_CODE, steps: itSteps, stage: itStage},
-  race: {title: 'count++ 为什么会丢', run: raceLab},
-  min2: {title: '各加 50 次，最小为什么是 2', code: () => [{id: 'X', title: '两个线程都执行', lines: ['for (int i = 0; i < 50; i++) {', '    x++;   // 读 x → 加 1 → 写回 x', '}']}], steps: () => M2_STEPS, stage: m2Stage},
-  visibility: {title: '一个核写的值，另一个核为什么看不到', variants: [{key: 'plain', label: '普通变量'}, {key: 'vol', label: 'volatile'}], variantLabel: '变量类型', code: v => VIS_CODE[v], steps: visSteps, stage: visStage},
-  hb: {title: '用 happens-before 推出 ④ 一定打印 42', variants: [{key: 'vol', label: 'ready 是 volatile'}, {key: 'plain', label: 'ready 是普通变量'}], variantLabel: 'ready 的类型', code: HB_CODE, steps: hbSteps, stage: hbStage},
-  dcl: {title: '没有 volatile 的 DCL 怎么拿到“半个对象”', variants: [{key: 'plain', label: '没有 volatile'}, {key: 'vol', label: '加上 volatile'}], variantLabel: 'instance 的声明', code: DCL_CODE, steps: dclSteps, stage: dclStage},
-  bytecode: {title: '沿着字节码走一遍：正常出口和异常出口', variants: [{key: 'ok', label: '正常执行'}, {key: 'ex', label: '抛出异常'}], variantLabel: '执行路径', code: BC_CODE, steps: bcSteps, stage: bcStage},
-  markword: {title: '把 Mark Word 的 64 位摊开看', run: markWordLab},
-  lifecycle: {title: 'synchronized 的一生', code: LC_CODE, steps: lcSteps, stage: lcStage},
-  upgrade: {title: '锁升级：每一级省掉了什么', code: UP_CODE, steps: upSteps, stage: upStage},
-  cas: {title: '两个线程同时自增：CAS 失败了就重来', code: () => CAS_CODE, steps: () => CAS_STEPS, stage: casStage},
-  aba: {title: 'ABA：栈顶还是 A，栈却已经变了', variants: [{key: 'plain', label: 'AtomicReference'}, {key: 'stamp', label: 'AtomicStampedReference'}], variantLabel: '栈顶引用', code: ABA_CODE, steps: abaSteps, stage: abaStage},
-  aqs: {title: '四个线程抢一把 ReentrantLock', variants: [{key: 'nonfair', label: '非公平'}, {key: 'fair', label: '公平'}], variantLabel: '锁类型', code: v => [AQS_SYNC[v], AQS_Q], steps: aqsSteps, stage: aqsStage},
-  cond: {title: '一把锁、两条队列：await 和 signal 在挪什么', code: () => COND_CODE, steps: () => COND_STEPS, stage: condStage},
-  latch: {title: 'CountDownLatch 归零：唤醒一个接一个传下去', variants: [{key: 'share', label: '共享模式'}, {key: 'excl', label: '假如不传播'}], variantLabel: '唤醒方式', code: LATCH_CODE, steps: latchSteps, stage: latchStage},
-  pool: {title: '线程池模拟器：任务会走到哪一步', run: poolLab},
-  cf: {title: '同样是并行调用，main 线程在干什么', variants: [{key: 'future', label: 'Future + get()'}, {key: 'cf', label: 'CompletableFuture'}], variantLabel: '写法', code: v => CF_CODE[v], steps: cfSteps, stage: cfStage},
-  tlref: {title: '顺着引用链看：泄漏的是 key 还是 value', variants: [{key: 'leak', label: '忘了 remove'}, {key: 'remove', label: 'finally 里 remove'}], variantLabel: '写法', code: v => TL_CODE[v], steps: tlSteps, stage: tlStage},
-  deadlock: {title: '两把锁、两个线程：环是怎么形成的', variants: [{key: 'cross', label: '顺序相反'}, {key: 'order', label: '固定顺序'}], variantLabel: '加锁顺序', code: DL_CODE, steps: dlSteps, stage: dlStage},
-  abc: {title: 'notifyAll 和 Condition：每次叫醒了谁', variants: [{key: 'all', label: 'synchronized + notifyAll'}, {key: 'cond', label: '三个 Condition'}], variantLabel: '写法', code: v => ABC_CODE[v], steps: abcSteps, stage: abcStage}
+  monitordemo: {code: () => MD_CODE, steps: mdSteps, stage: mdStage},
+  statemachine: {run: stateMachine},
+  notifydemo: {variants: [{key: 'one', label: 'notify()'}, {key: 'all', label: 'notifyAll()'}], variantLabel: '唤醒方式', code: NT_CODE, steps: ntSteps, stage: ntStage},
+  interruptdemo: {variants: [{key: 'keep', label: 'catch 里恢复标志'}, {key: 'drop', label: 'catch 里什么都不做'}], variantLabel: 'catch 写法', code: IT_CODE, steps: itSteps, stage: itStage},
+  race: {run: raceLab},
+  min2: {code: () => [{id: 'X', title: '两个线程都执行', lines: ['for (int i = 0; i < 50; i++) {', '    x++;   // 读 x → 加 1 → 写回 x', '}']}], steps: () => M2_STEPS, stage: m2Stage},
+  visibility: {variants: [{key: 'plain', label: '普通变量'}, {key: 'vol', label: 'volatile'}], variantLabel: '变量类型', code: v => VIS_CODE[v], steps: visSteps, stage: visStage},
+  hb: {variants: [{key: 'vol', label: 'ready 是 volatile'}, {key: 'plain', label: 'ready 是普通变量'}], variantLabel: 'ready 的类型', code: HB_CODE, steps: hbSteps, stage: hbStage},
+  dcl: {variants: [{key: 'plain', label: '没有 volatile'}, {key: 'vol', label: '加上 volatile'}], variantLabel: 'instance 的声明', code: DCL_CODE, steps: dclSteps, stage: dclStage},
+  bytecode: {variants: [{key: 'ok', label: '正常执行'}, {key: 'ex', label: '抛出异常'}], variantLabel: '执行路径', code: BC_CODE, steps: bcSteps, stage: bcStage},
+  markword: {run: markWordLab},
+  lifecycle: {code: LC_CODE, steps: lcSteps, stage: lcStage},
+  upgrade: {code: UP_CODE, steps: upSteps, stage: upStage},
+  cas: {code: () => CAS_CODE, steps: () => CAS_STEPS, stage: casStage},
+  aba: {variants: [{key: 'plain', label: 'AtomicReference'}, {key: 'stamp', label: 'AtomicStampedReference'}], variantLabel: '栈顶引用', code: ABA_CODE, steps: abaSteps, stage: abaStage},
+  aqs: {variants: [{key: 'nonfair', label: '非公平'}, {key: 'fair', label: '公平'}], variantLabel: '锁类型', code: v => [AQS_SYNC[v], AQS_Q], steps: aqsSteps, stage: aqsStage},
+  cond: {code: () => COND_CODE, steps: () => COND_STEPS, stage: condStage},
+  latch: {variants: [{key: 'share', label: '共享模式'}, {key: 'excl', label: '假如不传播'}], variantLabel: '唤醒方式', code: LATCH_CODE, steps: latchSteps, stage: latchStage},
+  pool: {run: poolLab},
+  cf: {variants: [{key: 'future', label: 'Future + get()'}, {key: 'cf', label: 'CompletableFuture'}], variantLabel: '写法', code: v => CF_CODE[v], steps: cfSteps, stage: cfStage},
+  tlref: {variants: [{key: 'leak', label: '忘了 remove'}, {key: 'remove', label: 'finally 里 remove'}], variantLabel: '写法', code: v => TL_CODE[v], steps: tlSteps, stage: tlStage},
+  deadlock: {variants: [{key: 'cross', label: '顺序相反'}, {key: 'order', label: '固定顺序'}], variantLabel: '加锁顺序', code: DL_CODE, steps: dlSteps, stage: dlStage},
+  abc: {variants: [{key: 'all', label: 'synchronized + notifyAll'}, {key: 'cond', label: '三个 Condition'}], variantLabel: '写法', code: v => ABC_CODE[v], steps: abcSteps, stage: abcStage}
 };
 
-/* 两个页面共用的骨架：深浅色、手机抽屉、一次只显示一个视图（article.view），地址栏的 #id 决定显示哪个、滚到哪。
-   页面自己的脚本（app.js、lab.js）实现 target(hash) 和 show(el)，这里的点击和前进后退只负责调用它们。 */
+/* 教程的深浅色、目录、单元切换与浏览历史。 */
 const root = document.documentElement;
 const body = document.body;
 const views = $$('article.view');
@@ -3751,18 +3891,32 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBar);
 syncBar();
 
 /* 手机抽屉 */
-const toc = $('.toc');
-function closeNav() { body.classList.remove('nav-open'); }
+const toc = $('.toc'), side = $('.side'), menu = $('.menu');
+const mobile = matchMedia('(max-width: 860px)');
+function setNav(open) {
+  body.classList.toggle('nav-open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  side.inert = mobile.matches && !open;
+  $('main').inert = $('.topbar').inert = open;
+  if (open) {
+    revealInNav();
+    ($('.hit', side) || $('.toc .u.on') || $('.brand a')).focus({preventScroll: true});
+  }
+}
+function closeNav() {
+  if (!body.classList.contains('nav-open')) return;
+  setNav(false);
+  menu.focus({preventScroll: true});
+}
 function revealInNav() {
   const a = $('.toc .u.on');
   if (!a || !toc || toc.hidden) return;
   const r = a.getBoundingClientRect(), box = toc.getBoundingClientRect();
   if (r.top < box.top || r.bottom > box.bottom - 120) toc.scrollTop += r.top - box.top - 80;
 }
-$('.menu').addEventListener('click', () => {
-  body.classList.toggle('nav-open');
-  if (body.classList.contains('nav-open')) revealInNav();
-});
+setNav(false);
+mobile.addEventListener('change', () => setNav(false));
+menu.addEventListener('click', () => setNav(true));
 $('.scrim').addEventListener('click', closeNav);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && body.classList.contains('nav-open')) closeNav(); });
 
@@ -3777,15 +3931,15 @@ function switchView(art) {
   $$('.toc .u').forEach(a => a.classList.toggle('on', a.dataset.view === art.id));
   $$('.toc .secs').forEach(o => o.classList.toggle('on', o.dataset.view === art.id));
   document.title = first ? SITE : art.dataset.label + ' · ' + SITE;
-  barTitle.textContent = first ? SITE : art.dataset.label;
+  barTitle.textContent = first ? 'learn-juc' : art.dataset.label;
   revealInNav();
   return true;
 }
 
 function go(hash, el) {
   if (decode(location.hash) !== decode(hash)) history.pushState(null, '', hash);
-  show(el || target(hash));
   closeNav();
+  show(el || target(hash));
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]');
@@ -3795,7 +3949,7 @@ document.addEventListener('click', e => {
   go(a.getAttribute('href'), el);
   if (el) flash(el);
 });
-addEventListener('popstate', () => { show(target(location.hash)); closeNav(); });
+addEventListener('popstate', () => { closeNav(); show(target(location.hash)); });
 
 function flash(el) {
   el.classList.remove('flash');
@@ -3820,7 +3974,8 @@ function show(el) {
   for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
   if (el === art) scrollTo(0, 0);
   else el.scrollIntoView();
-  pin = el.tagName === 'SECTION' && el.id ? {el, y: scrollY} : null;
+  const sec = el.closest('section[id]');
+  pin = sec ? {sec, demo: el.closest('.lab'), y: scrollY} : null;
   spyId = null;
   spy();
   rail();
@@ -3832,14 +3987,16 @@ function spy() {
   if (!current) return;
   const secs = $$('section[id]', current);
   let k = -1;
-  if (pin && Math.abs(scrollY - pin.y) < 4) k = secs.indexOf(pin.el);
+  // 分享演示时保留精确地址，左侧仍高亮所属小节。
+  const rect = pin?.demo?.getBoundingClientRect();
+  if (pin && (Math.abs(scrollY - pin.y) < 4 || (rect && rect.top <= SPY && rect.bottom > SPY))) k = secs.indexOf(pin.sec);
   else {
     pin = null;
     while (k + 1 < secs.length && secs[k + 1].getBoundingClientRect().top <= SPY) k++;
     if (k >= 0 && innerHeight + scrollY >= root.scrollHeight - 2) k = secs.length - 1;   // 到底了：最后一节太短滚不到顶部
   }
   const sec = secs[k];
-  const id = sec ? sec.id : current.id;
+  const id = pin?.demo?.id || sec?.id || current.id;
   if (id === spyId) return;
   spyId = id;
   history.replaceState(null, '', '#' + id);
@@ -3882,7 +4039,7 @@ addEventListener('scroll', () => {
   requestAnimationFrame(() => { ticking = false; spy(); rail(); });
 }, {passive: true});
 
-/* 搜索：全书按段落建索引，几个词都要出现；演示里的文字不算 */
+/* 演示按标题和所在小节检索，跳过播放时不断变化的代码与状态。 */
 let index = null;
 const textOf = el => {                // 小节号是单独的 span，拼回去时补一个空格
   const no = el.tagName === 'H2' && $('.no', el);
@@ -3892,7 +4049,13 @@ function buildIndex() {
   index = [];
   for (const art of views) {
     let sec = null;
-    for (const el of art.querySelectorAll('h1,h2,p,li,th,td,pre,blockquote,summary,.ans,.qz-a>div')) {
+    for (const el of art.querySelectorAll('h1,h2,p,li,th,td,pre,blockquote,summary,.ans,.qz-a>div,.lab')) {
+      if (el.matches('.lab')) {
+        const text = '演示 · ' + textOf($('.lab-title', el));
+        const low = [text, textOf(sec), art.dataset.label, el.dataset.lab].join(' ').toLowerCase();
+        index.push({el, art, sec, text, low, head: true, demo: true});
+        continue;
+      }
       if (el.closest('.lab,.units') || el.matches('ol.quizlist>li')) continue;
       if (el.tagName === 'H2') sec = el;
       const text = textOf(el);
@@ -3926,8 +4089,8 @@ function search() {
     const a = document.createElement('a');
     const secEl = it.sec && it.sec.parentElement;
     a.className = 'hit';
-    a.href = '#' + (secEl && secEl.id ? secEl.id : it.art.id);
-    const where = it.art.dataset.label + (it.sec && !it.head ? ' · ' + textOf(it.sec) : '');
+    a.href = '#' + (it.demo ? it.el.id : secEl?.id || it.art.id);
+    const where = it.art.dataset.label + (it.sec && (!it.head || it.demo) ? ' · ' + textOf(it.sec) : '');
     a.innerHTML = '<div class="where">' + esc(where) + '</div><div class="snip">' + snippet(it.text, terms) + '</div>';
     hitTarget.set(a, it.el);
     return a;
@@ -3939,12 +4102,17 @@ let timer;
 q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 120); });
 q.addEventListener('keydown', e => {
   if (e.key === 'Escape') { q.value = ''; search(); q.blur(); }
-  if (e.key === 'Enter') { clearTimeout(timer); search(); const a = $('.hit', results); if (a) a.click(); }
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();  // 关闭手机目录后，回车不应再次触发已获得焦点的菜单按钮
+    clearTimeout(timer);
+    search();
+    $('.hit', results)?.click();
+  }
 });
 document.addEventListener('keydown', e => {
   if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   e.preventDefault();
-  if (matchMedia('(max-width: 860px)').matches) body.classList.add('nav-open');
+  if (mobile.matches) setNav(true);
   q.focus();
   q.select();
 });
@@ -4016,7 +4184,7 @@ $$('section.quiz').forEach(sec => {
 unitMarks();
 
 /* 演示 */
-$$('.lab-mount').forEach(el => mountDemo(el, el.dataset.lab));
+$$('.lab').forEach(mountDemo);
 
 show(target(location.hash));
 

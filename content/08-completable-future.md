@@ -1,8 +1,8 @@
 # 单元八 Future 与 CompletableFuture
 
-Future 只能干等一个结果；CompletableFuture 让你提前登记“结果出来后做什么”，把多个异步任务串起来、并起来，全程不阻塞。
+用 CompletableFuture 可以提前安排好“结果出来后做什么”。主线程能先做自己的事，直到需要结果时才等待。
 
-单元七里，用 submit 把任务交给线程池，拿回的是一个 Future；想要结果，只能调 get 干等。本单元看 Future 缺了什么，以及 CompletableFuture 怎么补上。
+单元七里，调用 `submit` 提交任务会拿到一个 Future。现在要同时发起两个查询，等它们都完成后合并结果。如果主线程还有别的工作，什么时候调用 `get()` 合适？
 
 ## 8.1 Future 与 FutureTask
 
@@ -44,6 +44,13 @@ CompletableFuture.allOf(f1, f2, f3).join();   // allOf 本身返回 Void，结�
 ```
 
 `supplyAsync` 把查询提交到线程池，立刻返回一个 CompletableFuture，不等结果。`thenCombine` 登记“两个都完成后做什么”，`exceptionally` 登记“出错了返回什么”。直到最后 `join`，主线程才真正停下来等。
+
+假设两次查询并行执行，较慢的那次用时 1.4 秒，合并结果还需要 0.1 秒。主线程另有 0.6 秒的独立工作。让它在查询期间做完这件事，示例里的总耗时就从 2.1 秒缩短到 1.5 秒。**省下的时间来自工作重叠。** 用 Future 也可以先做这件事，再调用 `get()`。
+
+[演示 · 两个查询都在跑，主线程在做什么？](https://erha1499.github.io/learn-juc/#demo-cf)
+
+> - **立即 get** 等待查询 1.4 秒 → 合并后再做其他工作 → 2.1 秒完成
+> - **登记回调** 先做其他工作 → 等待查询和合并完成 → 1.5 秒完成
 
 ## 8.3 常用 API
 

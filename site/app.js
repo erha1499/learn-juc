@@ -15,7 +15,8 @@ function show(el) {
   for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
   if (el === art) scrollTo(0, 0);
   else el.scrollIntoView();
-  pin = el.tagName === 'SECTION' && el.id ? {el, y: scrollY} : null;
+  const sec = el.closest('section[id]');
+  pin = sec ? {sec, demo: el.closest('.lab'), y: scrollY} : null;
   spyId = null;
   spy();
   rail();
@@ -27,14 +28,16 @@ function spy() {
   if (!current) return;
   const secs = $$('section[id]', current);
   let k = -1;
-  if (pin && Math.abs(scrollY - pin.y) < 4) k = secs.indexOf(pin.el);
+  // 分享演示时保留精确地址，左侧仍高亮所属小节。
+  const rect = pin?.demo?.getBoundingClientRect();
+  if (pin && (Math.abs(scrollY - pin.y) < 4 || (rect && rect.top <= SPY && rect.bottom > SPY))) k = secs.indexOf(pin.sec);
   else {
     pin = null;
     while (k + 1 < secs.length && secs[k + 1].getBoundingClientRect().top <= SPY) k++;
     if (k >= 0 && innerHeight + scrollY >= root.scrollHeight - 2) k = secs.length - 1;   // 到底了：最后一节太短滚不到顶部
   }
   const sec = secs[k];
-  const id = sec ? sec.id : current.id;
+  const id = pin?.demo?.id || sec?.id || current.id;
   if (id === spyId) return;
   spyId = id;
   history.replaceState(null, '', '#' + id);
@@ -77,7 +80,7 @@ addEventListener('scroll', () => {
   requestAnimationFrame(() => { ticking = false; spy(); rail(); });
 }, {passive: true});
 
-/* 搜索：全书按段落建索引，几个词都要出现；演示里的文字不算 */
+/* 演示按标题和所在小节检索，跳过播放时不断变化的代码与状态。 */
 let index = null;
 const textOf = el => {                // 小节号是单独的 span，拼回去时补一个空格
   const no = el.tagName === 'H2' && $('.no', el);
@@ -87,7 +90,13 @@ function buildIndex() {
   index = [];
   for (const art of views) {
     let sec = null;
-    for (const el of art.querySelectorAll('h1,h2,p,li,th,td,pre,blockquote,summary,.ans,.qz-a>div')) {
+    for (const el of art.querySelectorAll('h1,h2,p,li,th,td,pre,blockquote,summary,.ans,.qz-a>div,.lab')) {
+      if (el.matches('.lab')) {
+        const text = '演示 · ' + textOf($('.lab-title', el));
+        const low = [text, textOf(sec), art.dataset.label, el.dataset.lab].join(' ').toLowerCase();
+        index.push({el, art, sec, text, low, head: true, demo: true});
+        continue;
+      }
       if (el.closest('.lab,.units') || el.matches('ol.quizlist>li')) continue;
       if (el.tagName === 'H2') sec = el;
       const text = textOf(el);
@@ -121,8 +130,8 @@ function search() {
     const a = document.createElement('a');
     const secEl = it.sec && it.sec.parentElement;
     a.className = 'hit';
-    a.href = '#' + (secEl && secEl.id ? secEl.id : it.art.id);
-    const where = it.art.dataset.label + (it.sec && !it.head ? ' · ' + textOf(it.sec) : '');
+    a.href = '#' + (it.demo ? it.el.id : secEl?.id || it.art.id);
+    const where = it.art.dataset.label + (it.sec && (!it.head || it.demo) ? ' · ' + textOf(it.sec) : '');
     a.innerHTML = '<div class="where">' + esc(where) + '</div><div class="snip">' + snippet(it.text, terms) + '</div>';
     hitTarget.set(a, it.el);
     return a;
@@ -134,12 +143,17 @@ let timer;
 q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 120); });
 q.addEventListener('keydown', e => {
   if (e.key === 'Escape') { q.value = ''; search(); q.blur(); }
-  if (e.key === 'Enter') { clearTimeout(timer); search(); const a = $('.hit', results); if (a) a.click(); }
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();  // 关闭手机目录后，回车不应再次触发已获得焦点的菜单按钮
+    clearTimeout(timer);
+    search();
+    $('.hit', results)?.click();
+  }
 });
 document.addEventListener('keydown', e => {
   if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   e.preventDefault();
-  if (matchMedia('(max-width: 860px)').matches) body.classList.add('nav-open');
+  if (mobile.matches) setNav(true);
   q.focus();
   q.select();
 });
@@ -211,6 +225,6 @@ $$('section.quiz').forEach(sec => {
 unitMarks();
 
 /* 演示 */
-$$('.lab-mount').forEach(el => mountDemo(el, el.dataset.lab));
+$$('.lab').forEach(mountDemo);
 
 show(target(location.hash));

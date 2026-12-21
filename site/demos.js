@@ -1,4 +1,4 @@
-/* ===================== 1.5 MonitorStateDemo 逐步执行 ===================== */
+/* ===================== MonitorStateDemo 逐步执行 ===================== */
 const ADDR = '<0x0000000697c1c210>';
 const MD_CODE = [
   {id: 'waiter', title: '线程 waiter', lines: ['synchronized (lock) {', '    lock.wait();', '    System.out.println("waiter 被唤醒…");', '}']},
@@ -33,7 +33,7 @@ function mdSteps() {
   ];
 }
 
-/* ===================== 1.6 线程状态机 ===================== */
+/* ===================== 线程状态机 ===================== */
 const SMN = {NEW: [115, 54, 150], RUNNABLE: [380, 54, 150], TERMINATED: [645, 54, 150], BLOCKED: [140, 236, 150], WAITING: [380, 236, 150], TIMED_WAITING: [620, 236, 170]};
 const SME = {
   NR: 'M190 54 H305', RX: 'M455 54 H570',
@@ -41,6 +41,15 @@ const SME = {
   RW: 'M370 78 V212', WR: 'M390 212 V78',
   RT: 'M410 78 L585 212', TR: 'M610 212 L432 78',
   WB: 'M305 244 H215', TB: 'M620 260 C620 292 140 292 140 260'
+};
+// 窄屏把三种等待状态放在 RUNNABLE 的周围，节点和边仍用同一组状态名。
+const SMN_SMALL = {NEW: [52, 30, 92], RUNNABLE: [160, 110, 106], TERMINATED: [251, 30, 124], BLOCKED: [160, 300, 102], WAITING: [56, 203, 104], TIMED_WAITING: [245, 203, 142]};
+const SME_SMALL = {
+  NR: 'M52 54 L118 86', RX: 'M202 86 L251 54',
+  RB: 'M149 134 V276', BR: 'M171 276 V134',
+  RW: 'M107 120 L48 179', WR: 'M70 179 L117 134',
+  RT: 'M213 120 L268 179', TR: 'M247 179 L207 134',
+  WB: 'M56 227 Q56 300 109 300', TB: 'M245 227 Q245 300 211 300'
 };
 const SM_JS = {NEW: '', RUNNABLE: 'java.lang.Thread.State: RUNNABLE', BLOCKED: 'BLOCKED (on object monitor)', TERMINATED: ''};
 function smJs(st, via) {
@@ -71,26 +80,35 @@ function smActions(st, via) {
   }
   return [];
 }
-function stateMachine(root, cfg) {
+function stateMachine(root) {
   const S = {st: 'NEW', via: null, edge: null, msg: '线程对象刚 new 出来，还没调用 start()。', hist: ['NEW']};
-  root.innerHTML = labTop(cfg) +
+  root.insertAdjacentHTML('beforeend',
     '<div class="sm-wrap"></div><div class="ctrl"><div class="sm-acts"></div>' + iconBtn('sm-reset', 'reset', '重来') + '</div>' +
-    '<div class="narr" aria-live="polite"><ol class="sm-hist" aria-label="走过的状态"></ol><p class="narr-t"></p><p class="narr-p"></p></div>';
+    '<div class="narr" aria-live="polite"><ol class="sm-hist" aria-label="走过的状态"></ol><p class="narr-t"></p><p class="narr-p"></p></div>');
+  const wrap = $('.sm-wrap', root);
+  let small = wrap.clientWidth < 600;
   const svgEl = () => {
     const can = new Set(smActions(S.st, S.via).map(a => a[3]).filter(Boolean));
-    const nodes = Object.entries(SMN).map(([k, [cx, cy, w]]) => '<g class="sm-node' + (k === S.st ? ' cur' : '') + '" data-n="' + k + '"><rect x="' + (cx - w / 2) + '" y="' + (cy - 24) + '" width="' + w + '" height="48" rx="10"/><text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">' + k + '</text></g>').join('');
-    const edges = Object.entries(SME).map(([k, d]) => '<path class="sm-edge' + (k === S.edge ? ' on' : can.has(k) ? ' can' : '') + '" data-e="' + k + '" d="' + d + '" marker-end="url(#' + (k === S.edge ? 'sm-a-on' : 'sm-a') + ')"/>').join('');
-    return '<svg class="sm-svg" viewBox="0 0 760 316" role="img" aria-label="线程状态转换图，当前状态 ' + S.st + '"><defs><marker id="sm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sm-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sm-a-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="sm-arrow-on" d="M0 0L10 5L0 10z"/></marker></defs>' + edges + nodes +
-      '<text class="sm-lbl" x="247" y="44" text-anchor="middle">start()</text><text class="sm-lbl" x="512" y="44" text-anchor="middle">run 结束</text><text class="sm-lbl" x="260" y="236" text-anchor="middle">notify</text><text class="sm-lbl" x="380" y="306" text-anchor="middle">wait(n) 超时 / notify</text></svg>';
+    const nodes = Object.entries(small ? SMN_SMALL : SMN).map(([k, [cx, cy, w]]) => '<g class="sm-node' + (k === S.st ? ' cur' : '') + '" data-n="' + k + '"><rect x="' + (cx - w / 2) + '" y="' + (cy - 24) + '" width="' + w + '" height="48" rx="10"/><text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle">' + k + '</text></g>').join('');
+    const edges = Object.entries(small ? SME_SMALL : SME).map(([k, d]) => '<path class="sm-edge' + (k === S.edge ? ' on' : can.has(k) ? ' can' : '') + '" data-e="' + k + '" d="' + d + '" marker-end="url(#' + (k === S.edge ? 'sm-a-on' : 'sm-a') + ')"/>').join('');
+    return '<svg class="sm-svg" viewBox="0 0 ' + (small ? '320 330' : '760 316') + '" role="img" aria-label="线程状态转换图，当前状态 ' + S.st + '"><defs><marker id="sm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sm-arrow" d="M0 0L10 5L0 10z"/></marker><marker id="sm-a-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="sm-arrow-on" d="M0 0L10 5L0 10z"/></marker></defs>' + edges + nodes +
+      (small ? '<text class="sm-lbl" x="103" y="67" text-anchor="middle">start()</text><text class="sm-lbl" x="193" y="67" text-anchor="middle">run 结束</text><text class="sm-lbl" x="28" y="265" text-anchor="middle">notify</text><text class="sm-lbl" x="285" y="259" text-anchor="middle">超时或</text><text class="sm-lbl" x="285" y="275" text-anchor="middle">notify</text>' :
+      '<text class="sm-lbl" x="247" y="44" text-anchor="middle">start()</text><text class="sm-lbl" x="512" y="44" text-anchor="middle">run 结束</text><text class="sm-lbl" x="260" y="236" text-anchor="middle">notify</text><text class="sm-lbl" x="380" y="306" text-anchor="middle">wait(n) 超时 / notify</text>') + '</svg>';
   };
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    if (!wrap.clientWidth || small === (wrap.clientWidth < 600)) return;
+    small = wrap.clientWidth < 600;
+    wrap.innerHTML = svgEl();
+  }).observe(wrap);
   const render = () => {
-    $('.sm-wrap', root).innerHTML = svgEl();
+    wrap.innerHTML = svgEl();
     const js = smJs(S.st, S.via);
     $('.narr-t', root).innerHTML = pill(S.st) + (js ? ' <code class="sm-js">' + esc(js) + '</code>' : '');
     $('.narr-p', root).innerHTML = S.msg;
     say($('.narr', root));
     $('.sm-acts', root).innerHTML = smActions(S.st, S.via).map((a, i) => '<button type="button" class="btn" data-i="' + i + '">' + esc(a[0]) + '</button>').join('');
     $('.sm-hist', root).innerHTML = S.hist.map((h, i) => '<li' + (i === S.hist.length - 1 ? ' class="now"' : '') + '>' + esc(h) + '</li>').join('');
+    $('.sm-hist', root).hidden = S.hist.length === 1;
   };
   const peek = (e, on) => {
     const b = e.target.closest && e.target.closest('.sm-acts button');
@@ -109,17 +127,18 @@ function stateMachine(root, cfg) {
     const b = e.target.closest('.sm-acts button');
     if (!b) return;
     const a = smActions(S.st, S.via)[+b.dataset.i];
-    if (a[1] === 'NEW') { S.st = 'NEW'; S.via = null; S.edge = null; S.msg = a[4]; S.hist = ['NEW']; render(); return; }
+    if (a[1] === 'NEW') { $('.sm-reset', root).click(); return; }
     const was = S.st;
     S.st = a[1]; S.via = a[2] || (a[1] === 'WAITING' || a[1] === 'TIMED_WAITING' ? S.via : null); S.edge = a[3]; S.msg = a[4];
     if (was !== S.st) S.hist.push(S.st); else S.hist.push('(' + S.st + ')');
     if (S.hist.length > 9) S.hist = ['…'].concat(S.hist.slice(-8));
     render();
+    if (!e.detail) $('.sm-acts button', root).focus({preventScroll: true});
   });
   render();
 }
 
-/* ===================== 1.8 notify vs notifyAll ===================== */
+/* ===================== notify vs notifyAll ===================== */
 const NT_CODE = v => [{id: 'X', title: 'A / B / C · myTurn = 0 / 1 / 2', lines: [
   'synchronized (lock) {',
   '    while (state != myTurn) {',
@@ -166,7 +185,7 @@ function ntSteps(v) {
   ]);
 }
 
-/* ===================== 1.9 中断标志 ===================== */
+/* ===================== 中断标志 ===================== */
 const IT_CODE = v => [
   {id: 't', title: '线程 t', lines: [
     'while (!Thread.currentThread().isInterrupted()) {',
@@ -207,7 +226,7 @@ function itSteps(v) {
   ]);
 }
 
-/* ===================== 2.1 count++ 竞态（你来当调度器） ===================== */
+/* ===================== count++ 竞态（你来当调度器） ===================== */
 const PROG = {
   plain: [{op: 'getfield count', k: 'read', h: '读'}, {op: 'iconst_1 + iadd', k: 'add', h: '加'}, {op: 'putfield count', k: 'write', h: '写回'}],
   sync: [{op: 'monitorenter', k: 'enter', h: '加锁'}, {op: 'getfield count', k: 'read', h: '读'}, {op: 'iconst_1 + iadd', k: 'add', h: '加'}, {op: 'putfield count', k: 'write', h: '写回'}, {op: 'monitorexit', k: 'exit', h: '解锁'}]
@@ -216,19 +235,24 @@ const RACE_SRC = {
   plain: {id: 'J', title: 'Counter.java', lines: ['class Counter {', '    int count = 0;', '    void inc() {', '        count++;', '    }', '}']},
   sync: {id: 'J', title: 'Counter.java', lines: ['class Counter {', '    int count = 0;', '    void inc() {', '        synchronized (this) {', '            count++;', '        }', '    }', '}']}
 };
-function raceLab(root, cfg) {
-  root.innerHTML = labTop(cfg) +
+function raceLab(root) {
+  root.insertAdjacentHTML('beforeend',
     '<div class="lab-head"><div class="ctrl">' + segHtml('代码版本', [['v', 'plain', '普通 count++'], ['v', 'sync', '加 synchronized']]) +
     '<div class="btns"><button type="button" class="btn r-serial">' + icon('play') + '<span>先后执行</span></button><button type="button" class="btn r-lost">' + icon('play') + '<span>交错执行</span></button>' + iconBtn('r-reset', 'reset', '重来') + '</div></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
-    '<div class="bench"><div class="code-col"><div class="r-src"></div><div class="box"><div class="box-h">执行记录</div><ol class="log r-log"></ol></div></div><div class="stage"></div></div>';
+    '<div class="bench"><div class="code-col"><div class="r-src"></div><div class="box"><div class="box-h">执行记录</div><ol class="log r-log"></ol></div></div><div class="stage"></div></div>');
   const stage = $('.stage', root), src = $('.r-src', root), logEl = $('.r-log', root), T = $('.narr-t', root), P = $('.narr-p', root);
+  const orders = [
+    {button: $('.r-serial', root), label: '先后执行', plain: '111222', sync: '1111122222'},
+    {button: $('.r-lost', root), label: '交错执行', plain: '121212', sync: '12111122222'}
+  ];
   let R, auto = null;
   const stopAuto = () => { if (auto) { clearInterval(auto); auto = null; } };
   function reset(mode) {
     stopAuto();
-    R = {mode: mode || (R && R.mode) || 'plain', count: 0, owner: null, th: {T1: {pc: 0, stack: null, blocked: false}, T2: {pc: 0, stack: null, blocked: false}}, log: [], n: 0,
+    R = {mode, order: null, next: 0, count: 0, owner: null, th: {T1: {pc: 0, stack: null, blocked: false}, T2: {pc: 0, stack: null, blocked: false}}, log: [], n: 0,
       lastT: '两个线程各执行一次 count++', lastD: ''};
+    R.lastD = R.mode === 'plain' ? '先后执行得到 2。如果两个线程都读到 0，交错写回后只剩 1。' : '两个线程用同一把锁，后一个线程读到 1，最后写回 2。';
     render();
   }
   const push = text => { R.n++; R.log.unshift({n: R.n, text}); };
@@ -266,7 +290,12 @@ function raceLab(root, cfg) {
   }
   function render() {
     pressSeg(root, b => b.dataset.v === R.mode);
-    $('.r-serial', root).disabled = $('.r-lost', root).disabled = !!auto;
+    for (const order of orders) {
+      const selected = R.order === order;
+      order.button.disabled = !!auto && !selected;
+      order.button.innerHTML = icon(selected && auto ? 'pause' : 'play') +
+        '<span>' + (selected ? (auto ? '暂停' : '继续') : order.label) + '</span>';
+    }
     src.innerHTML = codePanel(RACE_SRC[R.mode], [{p: 'J', f: 'count++', t: 'T1'}]).replace('>T1<', '>T1 · T2<');
     if (T.textContent !== R.lastT) say(T.parentNode);
     T.textContent = R.lastT; P.textContent = R.lastD;
@@ -280,17 +309,37 @@ function raceLab(root, cfg) {
     });
     logEl.innerHTML = R.log.length ? R.log.slice(0, 14).map(x => '<li><span class="tm">' + x.n + '</span><span>' + esc(x.text) + '</span></li>').join('') : '';
   }
-  stage.addEventListener('click', e => { const b = e.target.closest('.r-run'); if (b && !auto) step(b.dataset.t); });
+  stage.addEventListener('click', e => {
+    const b = e.target.closest('.r-run');
+    if (!b || auto) return;
+    R.order = null;
+    step(b.dataset.t);
+    if (!e.detail) {
+      const next = $('.r-run[data-t="' + b.dataset.t + '"]:enabled', stage) || $('.r-run:enabled', stage);
+      (next || $('.r-reset', root)).focus({preventScroll: true});
+    }
+  });
   $$('.seg button', root).forEach(b => { b.onclick = () => reset(b.dataset.v); });
-  const runSeq = seq => { reset(R.mode); let i = 0; auto = setInterval(() => { step(seq[i++]); if (i >= seq.length) { stopAuto(); render(); } }, RM ? 400 : 1300); };
-  $('.r-lost', root).onclick = () => runSeq(R.mode === 'plain' ? ['T1', 'T2', 'T1', 'T2', 'T1', 'T2'] : ['T1', 'T2', 'T1', 'T1', 'T1', 'T1', 'T2', 'T2', 'T2', 'T2', 'T2']);
-  $('.r-serial', root).onclick = () => runSeq(R.mode === 'plain' ? ['T1', 'T1', 'T1', 'T2', 'T2', 'T2'] : ['T1', 'T1', 'T1', 'T1', 'T1', 'T2', 'T2', 'T2', 'T2', 'T2']);
+  // 序列中的每位代表下一条指令由 T1 或 T2 执行。暂停时保留下一位。
+  for (const order of orders) {
+    order.button.onclick = () => {
+      if (auto) { root._stop(); return; }
+      if (R.order !== order) { reset(R.mode); R.order = order; }
+      const sequence = order[R.mode];
+      auto = setInterval(() => {
+        const thread = 'T' + sequence[R.next++];
+        if (R.next === sequence.length) { stopAuto(); R.order = null; }
+        step(thread);
+      }, RM ? 400 : 1300);
+      render();
+    };
+  }
   $('.r-reset', root).onclick = () => reset(R.mode);
-  STOPPERS.push(stopAuto);
+  root._stop = () => { if (auto) { stopAuto(); render(); } };
   reset('plain');
 }
 
-/* ===================== 2.1 最小结果是 2 ===================== */
+/* ===================== 最小结果是 2 ===================== */
 function m2Stage(s, st) {
   const lane = (t, x) => '<div class="box lane"><div class="lane-h">' + th(t) + '<span class="reg" style="margin-left:auto">寄存器：' + (x.reg == null ? '—' : x.reg) + '</span></div><div class="bar"><i style="width:' + (x.done * 2) + '%"></i></div><span class="note">' + x.done + ' / 50</span></div>';
   return '<div class="stack-v"><div class="box lane-h' + chg(st, 'x') + '"><span class="rk">内存里的 x</span><b class="big">' + s.x + '</b></div>' + lane('A', s.A) + lane('B', s.B) + (s.v ? '<div class="verdict bad">' + s.v + '</div>' : '') + '</div>';
@@ -310,7 +359,7 @@ const M2_STEPS = [
     s: {x: 2, A: {reg: null, done: 50, what: '全部完成'}, B: {reg: 2, done: 50, what: '全部完成'}, v: '两个线程各加了 50 次，最终 x = 2。关键是两次“读到旧值、挂起很久、再写回覆盖别人”。'}}
 ];
 
-/* ===================== 2.2 可见性 ===================== */
+/* ===================== 可见性 ===================== */
 const MESI_L = {M: 'M 已修改：只有这个核有最新值，和内存不一致', E: 'E 独占：只有这个核有，和内存一致', S: 'S 共享：多个核都有，和内存一致', I: 'I 失效：这一行不能再用，要重新读'};
 const C = (sb, st, v, iq) => ({sb, cache: {st, v}, iq});
 function visStage(s, st) {
@@ -352,19 +401,17 @@ function visSteps(v) {
       s: {c0: C([], 'S', 'true', []), c1: C([], 'S', 'true', []), msg: [], mem: 'true', bsees: '每一圈都真的读 stop：读到 true，退出循环', loop: 'exit'}}];
 }
 
-/* ===================== 2.4 happens-before 推导 ===================== */
+/* ===================== happens-before 推导 ===================== */
 function hbStage(s) {
-  const box = (id, x, y, main, sub) => '<g class="hb-box' + (s.on.includes(id) ? ' on' : '') + '"><rect x="' + x + '" y="' + y + '" width="240" height="52" rx="10"/><text x="' + (x + 14) + '" y="' + (y + 23) + '">' + main + '</text><text class="sub" x="' + (x + 14) + '" y="' + (y + 42) + '">' + sub + '</text></g>';
-  const e = s.edges;
-  const has = k => e.includes(k);
-  return '<svg class="hb-svg" viewBox="0 0 660 300" role="img" aria-label="happens-before 推导图"><defs><marker id="hb-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="hb-m-ok" d="M0 0L10 5L0 10z"/></marker><marker id="hb-der" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="hb-m-der" d="M0 0L10 5L0 10z"/></marker></defs>' +
-    '<text class="hb-col" x="40" y="20">线程 A</text><text class="hb-col" x="360" y="20">线程 B</text>' +
-    box('1', 40, 30, '① data = 42', '普通写') + box('2', 40, 130, '② ready = true', s.vol ? 'volatile 写' : '普通写') + box('3', 360, 130, '③ if (ready)', s.vol ? 'volatile 读，读到 true' : '普通读，读到 true') + box('4', 360, 230, '④ print(data)', s.res || '打印 data') +
-    (has('12') ? '<path class="hb-e ok" d="M160 82 V128" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="170" y="110">程序顺序规则</text>' : '') +
-    (has('23') ? '<path class="hb-e ok" d="M280 156 H358" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="284" y="148">volatile 规则</text>' : '') +
-    (has('x23') ? '<path class="hb-e no" d="M280 156 H358"/><text class="hb-l no" x="290" y="148">没有规则</text><text class="hb-l no" x="312" y="178" font-size="16">✕</text>' : '') +
-    (has('34') ? '<path class="hb-e ok" d="M480 182 V228" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="490" y="210">程序顺序规则</text>' : '') +
-    (has('14') ? '<path class="hb-e der" d="M280 44 H630 V256 H602" marker-end="url(#hb-der)"/><text class="hb-l der" x="330" y="36">传递性：① happens-before ④</text>' : '') +
+  const box = (id, y, main, sub) => '<g class="hb-box' + (s.on.includes(id) ? ' on' : '') + '"><rect x="52" y="' + y + '" width="172" height="52" rx="9"/><text x="66" y="' + (y + 22) + '">' + main + '</text><text class="sub" x="66" y="' + (y + 41) + '">' + sub + '</text></g>';
+  const arrow = (key, y, label) => s.edges.includes(key) ? '<path class="hb-e ok" d="M84 ' + y + ' v38" marker-end="url(#hb-ok)"/><text class="hb-l ok" x="100" y="' + (y + 24) + '">' + label + '</text>' : '';
+  return '<svg class="hb-svg" viewBox="0 0 304 334" role="img" aria-label="happens-before 推导图"><defs><marker id="hb-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="hb-m-ok" d="M0 0L10 5L0 10z"/></marker><marker id="hb-der" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="hb-m-der" d="M0 0L10 5L0 10z"/></marker></defs>' +
+    '<text class="hb-col" x="0" y="35">线程 A</text><text class="hb-col" x="0" y="219">线程 B</text>' +
+    box('1', 4, '① data = 42', '普通写') + box('2', 96, '② ready = true', s.vol ? 'volatile 写' : '普通写') +
+    box('3', 188, '③ if (ready)', s.vol ? 'volatile 读，读到 true' : '普通读，读到 true') + box('4', 280, '④ print(data)', s.res || '打印 data') +
+    arrow('12', 56, '程序顺序规则') + arrow('23', 148, 'volatile 规则') + arrow('34', 240, '程序顺序规则') +
+    (s.edges.includes('x23') ? '<path class="hb-e no" d="M84 148 v40"/><text class="hb-l no" x="100" y="172">✕ 没有顺序保证</text>' : '') +
+    (s.edges.includes('14') ? '<path class="hb-e der" d="M224 30 H296 V306 H226" marker-end="url(#hb-der)"/><text class="hb-l der" x="241" y="160">传递性</text><text class="hb-l der" x="238" y="180">① → ④</text>' : '') +
     '</svg>' + (s.v ? '<div class="verdict ' + s.v[0] + '" style="margin-top:8px">' + s.v[1] + '</div>' : '');
 }
 const HB_CODE = v => [
@@ -387,7 +434,7 @@ function hbSteps(v) {
   ];
 }
 
-/* ===================== 2.7 DCL ===================== */
+/* ===================== DCL ===================== */
 const DCL_CODE = v => [
   {id: 'G', title: 'getInstance()', lines: [
     v === 'vol' ? 'private static volatile Singleton instance;' : 'private static Singleton instance;   // 没加 volatile',
@@ -423,13 +470,13 @@ function dclSteps(v) {
   ];
 }
 
-/* ===================== 3.2 字节码与异常表 ===================== */
+/* ===================== 字节码与异常表 ===================== */
 const BC_LINES = ['monitorenter', 'aload_0', 'dup', 'getfield      count', 'iconst_1', 'iadd', 'putfield      count', 'aload_1', 'monitorexit', 'goto          27', 'astore_2', 'aload_1', 'monitorexit', 'aload_2', 'athrow', 'return', '', 'Exception table:', '  from  to  target  type', '     7  19      22   any', '    22  25      22   any'];
 const BC_NUMS = ['6:', '7:', '8:', '9:', '12:', '13:', '14:', '17:', '18:', '19:', '22:', '23:', '24:', '25:', '26:', '27:', '', '', '', '', ''];
 const BC_CODE = () => [{id: 'J', title: 'javap -c · block()', lines: BC_LINES, nums: BC_NUMS, plain: true}];
 function bcStage(s) {
   return '<div class="stack-v"><div class="grid2"><div class="box kv"><span class="rk">lock</span><span>' + (s.lock ? th('main') : '<span class="pill idle">空闲</span>') + '</span></div>' +
-    '<div class="box kv"><span class="rk">异常</span><span>' + (s.ex ? '<span class="pill bad">' + s.ex + '</span>' : '<span class="none">—</span>') + '</span></div></div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
+    '<div class="box kv"><span class="rk">异常</span><span>' + (s.ex ? '<span class="exception">' + s.ex + '</span>' : '<span class="none">—</span>') + '</span></div></div>' + (s.v ? '<div class="verdict ' + s.v[0] + '">' + s.v[1] + '</div>' : '') + '</div>';
 }
 function bcSteps(v) {
   const J = 'J', t = 'main';
@@ -447,7 +494,7 @@ function bcSteps(v) {
   ];
 }
 
-/* ===================== 3.3 Mark Word 比特查看器 ===================== */
+/* ===================== Mark Word 比特查看器 ===================== */
 const SEGDEF = {
   unlocked: [[63, 39, '未使用', 'u'], [38, 8, 'hashCode', 'h'], [7, 7, '未使用', 'u'], [6, 3, 'GC 年龄', 'a'], [2, 2, '偏向位', 'b'], [1, 0, '锁标志', 'l']],
   biased: [[63, 10, '线程指针', 't'], [9, 8, 'epoch', 'e'], [7, 7, '未使用', 'u'], [6, 3, 'GC 年龄', 'a'], [2, 2, '偏向位', 'b'], [1, 0, '锁标志', 'l']],
@@ -475,10 +522,10 @@ const MW_STATES = [
   {k: 'thin', label: '轻量级锁 00', hex: '0x000000016bddaad0', note: '除了最低两位，其余都是指向持锁线程栈上 Lock Record 的地址；原来的 hashCode 被搬进了 Lock Record。'},
   {k: 'heavy', label: '重量级锁 10', hex: '0x000000012693e942', note: '其余位是 ObjectMonitor 的地址（最低两位补 0 后是 0x12693e940）。'}
 ];
-function markWordLab(root, cfg) {
+function markWordLab(root) {
   let cur = 0;
-  root.innerHTML = labTop(cfg) +
-    '<div class="ctrl">' + segHtml('锁状态', MW_STATES.map((m, i) => ['i', i, m.label])) + '</div><div class="mw-body"></div>';
+  root.insertAdjacentHTML('beforeend',
+    '<div class="ctrl">' + segHtml('锁状态', MW_STATES.map((m, i) => ['i', i, m.label])) + '</div><div class="mw-body"></div>');
   const render = () => {
     const m = MW_STATES[cur];
     $('.mw-body', root).innerHTML = '<div class="box"><div class="mw-head"><span class="rk">Mark Word</span><code>' + m.hex + '</code></div>' + bitGrid(m.hex, m.k) + '<p class="narr-p" style="margin-top:8px">' + m.note + '</p></div>';
@@ -493,7 +540,7 @@ function markWordLab(root, cfg) {
   render();
 }
 
-/* ===================== 3.4 synchronized 的一生 ===================== */
+/* ===================== synchronized 的一生 ===================== */
 const MK = {
   fresh: {kind: 'unlocked', hex: '0x0000000000000001', hash: '0', label: '无锁 · 001'},
   hashed: {kind: 'unlocked', hex: '0x0000005c647e0501', hash: '0x5c647e05', label: '无锁 · 001'},
@@ -505,7 +552,7 @@ function markStrip(m) {
   if (m.kind === 'unlocked') segs = [[25, '未使用', '0'], [31, 'hashCode', m.hash], [1, '未用', '0'], [4, 'GC 年龄', '0000'], [1, '偏向', '0'], [2, '锁标志', '01', 1]];
   else if (m.kind === 'thin') segs = [[62, '指向 A 栈上 Lock Record 的指针', '0x16bddaad0'], [2, '锁标志', '00', 1]];
   else segs = [[62, '指向 ObjectMonitor 的指针', '0x12693e940'], [2, '锁标志', '10', 1]];
-  return '<div class="strip-wrap"><div class="strip">' + segs.map(x => '<div class="seg-b' + (x[3] ? ' key' : '') + '" style="flex:' + x[0] + ' 1 0" title="' + x[1] + '，' + x[0] + ' 位"><span class="sv">' + x[2] + '</span><span class="sl">' + x[1] + ' · ' + x[0] + '</span></div>').join('') + '</div></div>';
+  return '<div class="strip">' + segs.map(x => '<div class="seg-b' + (x[3] ? ' key' : '') + '" title="' + x[1] + '，' + x[0] + ' 位"><span class="sv">' + x[2] + '</span><span class="sl">' + x[1] + ' · ' + x[0] + ' 位</span></div>').join('') + '</div>';
 }
 function lcStage(s, st) {
   const m = s.mark;
@@ -539,7 +586,7 @@ function lcSteps() {
   ];
 }
 
-/* ===================== 3.5 锁升级 ===================== */
+/* ===================== 锁升级 ===================== */
 const RUNGS = [['无锁', '001'], ['偏向锁', '101 · 比较线程指针'], ['轻量级锁', '00 · 一次 CAS'], ['重量级锁', '10 · 抢不到就 park']];
 const UP_CODE = () => [
   {id: 'main', title: 'main 线程', lines: ['Object lock = new Object();']},
@@ -596,7 +643,7 @@ function zone(k, list, cls, key) {
   return '<div class="zone ' + (cls || '') + '"><div class="zk">' + k + '</div><div class="toks">' + list.map(t => th(t, (key || 'z') + '-' + t)).join('') + '</div></div>';
 }
 
-/* ===================== 4.2 CAS 自旋 ===================== */
+/* ===================== CAS 自旋 ===================== */
 const CAS_CODE = [{id: 'U', title: 'Unsafe.getAndAddInt', lines: [
   'public final int getAndAddInt(Object o, long offset, int delta) {',
   '    int v;',
@@ -631,7 +678,7 @@ const CAS_STEPS = [
     s: {mem: 7, T1: {v: 5, r: '成功'}, T2: {v: 6, r: '成功'}, v: ['ok', '两次自增都生效了，全程没有加锁，也没有线程睡下。代价是失败的线程要重试：竞争越激烈，空转的圈数越多。']}}
 ];
 
-/* ===================== 4.3 ABA ===================== */
+/* ===================== ABA ===================== */
 const ABA_CODE = v => [{id: 'P', title: v === 'stamp' ? '无锁栈的 pop · AtomicStampedReference' : '无锁栈的 pop · AtomicReference', lines: v === 'stamp' ? [
   'Node pop() {',
   '    int[] stamp = new int[1];',
@@ -689,7 +736,7 @@ function abaSteps(v) {
   ]);
 }
 
-/* ===================== 5.4 AQS 排队（与可视化实验室同一份步骤） ===================== */
+/* ===================== AQS 排队 ===================== */
 const AQS_SYNC = {
   nonfair: {id: 'S', title: 'ReentrantLock.NonfairSync', lines: [
     'final void lock() {',
@@ -806,7 +853,7 @@ function aqsSteps(v) {
   ]);
 }
 
-/* ===================== 5.6 Condition：两条队列 ===================== */
+/* ===================== Condition：两条队列 ===================== */
 const COND_CODE = [
   {id: 'C', title: '消费者 C1、C2：take()', lines: ['lock.lock();', 'try {', '    while (count == 0)', '        notEmpty.await();     // 空了就等', '    x = items[takeIdx]; count--;', '    notFull.signal();', '} finally {', '    lock.unlock();', '}']},
   {id: 'P', title: '生产者 P：put()', lines: ['lock.lock();', 'try {', '    while (count == items.length)', '        notFull.await();      // 满了就等', '    items[putIdx] = x; count++;', '    notEmpty.signal();        // 只叫醒消费者', '} finally {', '    lock.unlock();', '}']}
@@ -844,7 +891,7 @@ const COND_STEPS = (() => {
   ];
 })();
 
-/* ===================== 6.2 CountDownLatch：共享模式的传播 ===================== */
+/* ===================== CountDownLatch：共享模式的传播 ===================== */
 const LATCH_CODE = v => [
   {id: 'S', title: 'CountDownLatch.Sync', lines: [
     'protected int tryAcquireShared(int acquires) {   // await 调它',
@@ -909,24 +956,24 @@ function latchSteps(v) {
   ]);
 }
 
-/* ===================== 7.3 线程池模拟器 ===================== */
-function poolLab(root, cfg) {
+/* ===================== 线程池模拟器 ===================== */
+function poolLab(root) {
   const ih = s => '<span class="ih">' + s + '</span>';
   const num = (c, v, lo, hi, lbl) => '<input class="' + c + '" type="number" min="' + lo + '" max="' + hi + '" value="' + v + '" aria-label="' + (lbl || c.slice(2)) + '">';
-  root.innerHTML = labTop(cfg) +
+  root.insertAdjacentHTML('beforeend',
     '<div class="lab-head"><div class="ctrl"><div class="btns"><button type="button" class="btn primary p-one">提交 1 个</button><button type="button" class="btn p-burst">提交 6 个</button></div>' +
-    '<div class="btns"><span class="clock p-k" title="模拟时间"></span><button type="button" class="btn p-run" title="运行（空格）"></button>' +
+    '<div class="btns"><span class="clock p-k" title="模拟时间"></span><button type="button" class="btn p-run"></button>' +
     segHtml('速度', [['sp', 1, '1×'], ['sp', 2, '2×'], ['sp', 4, '4×']]) + iconBtn('p-reset', 'reset', '重置') + '</div></div>' +
     '<div class="narr" aria-live="polite"><p class="narr-t p-t"></p><p class="narr-p p-d"></p></div></div>' +
-    '<div class="ctor">' +
+    '<details class="p-options"><summary>调整参数' + icon('down') + '</summary><div class="ctor">' +
       '<div><span class="c-kw">new</span> <span class="c-ty">ThreadPoolExecutor</span>(</div>' +
       '<div class="in">' + '<span class="arg">' + ih('corePoolSize') + num('p-core', 2, 0, 4) + '</span>' + ', ' + '<span class="arg">' + ih('maximumPoolSize') + num('p-max', 4, 1, 6) + '</span>' + ',</div>' +
       '<div class="in">' + '<span class="arg">' + ih('keepAliveTime') + num('p-keep', 3, 1, 10) + '</span>' + ', SECONDS,</div>' +
       '<div class="in"><span class="c-kw">new</span> <span class="c-ty">ArrayBlockingQueue</span>&lt;&gt;(' + num('p-cap', 3, 1, 8, '队列容量') + '),</div>' +
       '<div class="in"><span class="c-kw">new</span> <select class="p-pol" aria-label="拒绝策略"><option value="abort">AbortPolicy</option><option value="caller">CallerRunsPolicy</option><option value="discard">DiscardPolicy</option><option value="oldest">DiscardOldestPolicy</option></select>());</div>' +
       '<div><span class="c-com">// 每个任务耗时</span> ' + num('p-dur', 4, 1, 10, '任务耗时（秒）') + ' <span class="c-com">秒</span></div>' +
-    '</div>' +
-    '<div class="bench"><div class="code-col"><div class="box"><div class="box-h p-pathh"></div><ol class="flow p-flow"></ol></div><div class="box"><div class="box-h">事件记录</div><ol class="log p-log"></ol></div></div><div class="stage"></div></div>';
+    '</div></details>' +
+    '<div class="bench"><div class="code-col"><div class="box"><div class="box-h p-pathh"></div><ol class="flow p-flow"></ol></div><div class="box"><div class="box-h">事件记录</div><ol class="log p-log"></ol></div></div><div class="stage"></div></div>');
   const q = s => $(s, root);
   const stage = q('.stage'), flowEl = q('.p-flow'), logEl = q('.p-log'), pathH = q('.p-pathh');
   const bOne = q('.p-one'), bBurst = q('.p-burst'), bRun = q('.p-run');
@@ -997,8 +1044,10 @@ function poolLab(root, cfg) {
     const pre = PRM.core + PRM.cap;
     for (let i = 0; i < pre; i++) execute({id: POOL.nextId++, left: PRM.dur, dur: PRM.dur});
     POOL.lastT = '已预先提交 ' + pre + ' 个任务';
-    POOL.lastD = '前 ' + PRM.core + ' 个任务各新建了一个核心线程，后 ' + PRM.cap + ' 个进了队列，现在队列已满。再提交一个任务会走到哪一步？';
-    log('预提交 ' + pre + ' 个任务：核心线程 ' + PRM.core + ' 个已建好，队列 ' + PRM.cap + '/' + PRM.cap + '。');
+    const n = POOL.workers.length;
+    POOL.lastD = (PRM.core ? '前 ' + n + ' 个任务各占一个线程。' : '没有核心线程，已补建一个线程来取任务。') +
+      '队列已满。此时再提交一个任务，' + (n < PRM.max ? '会新建线程 W' + (n + 1) + ' 直接执行。' : '会触发拒绝策略。');
+    log('预提交 ' + pre + ' 个任务，工作线程 ' + n + ' 个，队列 ' + PRM.cap + '/' + PRM.cap + '。');
     render();
   }
   function toggleRun() {
@@ -1054,17 +1103,17 @@ function poolLab(root, cfg) {
   bRun.onclick = toggleRun;
   q('.p-reset').onclick = reset;
   ['.p-core', '.p-max', '.p-cap', '.p-keep', '.p-dur'].forEach(c => q(c).addEventListener('change', reset));
-  q('.p-pol').addEventListener('change', render);
+  q('.p-pol').addEventListener('change', reset);
   $$('.seg button', root).forEach(b => { b.onclick = () => { speed = +b.dataset.sp; render(); }; });
   root._key = e => {
     if (e.key === ' ') { toggleRun(); render(); return true; }
     return false;
   };
-  STOPPERS.push(() => { if (timer) { stopRun(); render(); } });
+  root._stop = stopRun;
   reset();
 }
 
-/* ===================== 8.3 CompletableFuture：谁在等 ===================== */
+/* ===================== CompletableFuture：谁在等 ===================== */
 const CF_CODE = {
   future: [{id: 'M', title: 'main 线程 · Future', lines: [
     'Future<User> uf = pool.submit(() -> userService.get(id));',
@@ -1081,10 +1130,10 @@ const CF_CODE = {
     'Page page = pf.join();               // 真要用结果时才等']}]
 };
 const CF_SEG = {
-  future: {main: [[0, 1.4, 'get() 阻塞', 'wait'], [1.4, 1.5, '合并', 'cb'], [1.5, 2.1, 'doOtherWork', 'run']],
+  future: {main: [[0, 1.4, 'get() 阻塞', 'wait'], [1.4, 1.5, '合并', 'merge'], [1.5, 2.1, '其他工作', 'run']],
     'pool-1': [[0, 1.0, '用户服务', 'run']], 'pool-2': [[0, 1.4, '订单服务', 'run']]},
-  cf: {main: [[0, 0.6, 'doOtherWork', 'run'], [0.6, 1.5, 'join() 等', 'wait']],
-    'pool-1': [[0, 1.0, '用户服务', 'run']], 'pool-2': [[0, 1.4, '订单服务', 'run'], [1.4, 1.5, '合并', 'cb']]}
+  cf: {main: [[0, 0.6, '其他工作', 'run'], [0.6, 1.5, 'join() 等待', 'wait']],
+    'pool-1': [[0, 1.0, '用户服务', 'run']], 'pool-2': [[0, 1.4, '订单服务', 'run'], [1.4, 1.5, '合并', 'merge']]}
 };
 function cfStage(s, st, v) {
   const T = 2.2, pc = x => (x / T * 100).toFixed(2) + '%';
@@ -1102,7 +1151,7 @@ function cfStage(s, st, v) {
     '<div class="box kv' + chg(st, 'res') + '"><span class="rk">结果</span><span>' + s.res + '</span></div>' + verdictHtml(s) + '</div>';
 }
 function cfSteps(v) {
-  const R = 'RUNNABLE', W = 'WAITING', E = 'TERMINATED';
+  const R = 'RUNNABLE', W = 'WAITING', E = '任务完成';
   const th3 = (m, a, b) => ({main: m, 'pool-1': a, 'pool-2': b});
   if (v === 'future') return [
     {t: 't = 0：两个任务提交到线程池', d: '用户服务要 1.0 秒，订单服务要 1.4 秒，两个线程池线程同时开始。', hl: [{p: 'M', i: 0, t: 'main'}, {p: 'M', i: 1, t: 'main'}],
@@ -1111,14 +1160,14 @@ function cfSteps(v) {
       s: {now: 0.5, th: th3(W, R, R), res: '—'}},
     {t: 't = 1.0：用户返回，接着等订单', d: 'uf.get() 返回了，main 马上又卡在 of.get() 上。', hl: [{p: 'M', i: 3, t: 'main'}],
       s: {now: 1.0, th: th3(W, E, R), res: '—'}},
-    {t: 't = 1.4：订单返回，main 醒来合并', d: '两个结果都拿到了，main 在自己的线程里拼出页面。', hl: [{p: 'M', i: 4, t: 'main'}], chg: ['res'],
+    {t: 't = 1.5：main 已经合并完结果', d: '1.4 秒时两个结果都拿到了，main 又用 0.1 秒拼出页面。', hl: [{p: 'M', i: 4, t: 'main'}], chg: ['res'],
       s: {now: 1.5, th: th3(R, E, E), res: 'Page(user, orders)'}},
-    {t: 't = 2.1：main 做完其他工作', d: 'doOtherWork 只能排在最后做。', hl: [{p: 'M', i: 5, t: 'main'}],
+    {t: 't = 2.1：main 做完其他工作', d: '这段代码把 doOtherWork 放在了 get() 和合并之后，额外花了 0.6 秒。', hl: [{p: 'M', i: 5, t: 'main'}],
       s: {now: 2.1, th: th3(E, E, E), res: 'Page(user, orders)',
         v: ['bad', '总耗时 2.1 秒，main 有 1.4 秒在干等。两个调用是并行的，可 main 被 get() 拴住了，没法同时做别的事。']}}
   ];
   return [
-    {t: 't = 0：两个任务提交到线程池', d: '和左边的 Future 写法一样，两个服务同时开始。', hl: [{p: 'M', i: 0, t: 'main'}, {p: 'M', i: 1, t: 'main'}],
+    {t: 't = 0：两个任务提交到线程池', d: '和立即调用 get() 的写法一样，两个服务同时开始。', hl: [{p: 'M', i: 0, t: 'main'}, {p: 'M', i: 1, t: 'main'}],
       s: {now: 0, th: th3(R, R, R), res: '—'}},
     {t: 'thenCombine 只登记，立刻返回', d: '“两个都完成后合并”这个动作被登记到 uf 和 of 上，main 不等，直接去做别的事。', hl: [{p: 'M', i: 2, t: 'main'}, {p: 'M', i: 3, t: 'main'}],
       s: {now: 0.3, th: th3(R, R, R), res: '—'}},
@@ -1126,15 +1175,15 @@ function cfSteps(v) {
       s: {now: 0.6, th: th3(W, R, R), res: '—'}},
     {t: 't = 1.0：用户返回', d: 'uf 完成时检查登记在它上面的动作：of 还没完成，合并先不执行。', hl: [],
       s: {now: 1.0, th: th3(W, E, R), res: '—'}},
-    {t: 't = 1.4：订单返回，pool-2 顺手合并', d: 'of 完成时发现两个都齐了，<b>由刚完成任务的 pool-2 线程直接执行合并</b>（不带 Async 的回调，由完成上一步的线程执行）。', hl: [], chg: ['res'],
+    {t: 't = 1.4：订单返回，pool-2 顺手合并', d: '两个结果都齐了。这个例子里，<b>刚完成订单查询的 pool-2 线程接着合并结果</b>。', hl: [], chg: ['res'],
       s: {now: 1.45, th: th3(W, E, R), res: '合并中'}},
     {t: 't = 1.5：合并完成，join 返回', d: 'pf 有了结果，main 从 join 返回。', hl: [{p: 'M', i: 4, t: 'main'}], chg: ['res'],
       s: {now: 1.5, th: th3(E, E, E), res: 'Page(user, orders)',
-        v: ['ok', '总耗时 1.5 秒。区别不在“并行”，而在 main 不用一直守着：结果出来后要做什么，提前登记好，由线程池里的线程接着做。']}}
+        v: ['ok', '总耗时 1.5 秒。两个查询进行时，main 已经做完了 0.6 秒的独立工作。']}}
   ];
 }
 
-/* ===================== 9.3 ThreadLocal 引用链与 GC ===================== */
+/* ===================== ThreadLocal 引用链与 GC ===================== */
 const TL_CODE = {
   leak: [{id: 'H', title: '线程池里的线程 W 执行一个请求', lines: [
     'void handle(Request req) {',
@@ -1158,25 +1207,24 @@ const TL_CODE = {
 };
 function tlStage(s) {
   const box = (x, y, w, h, title, sub, cls) => '<g class="rf-box ' + (cls || '') + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9"/><text x="' + (x + w / 2) + '" y="' + (y + h / 2 - (sub ? 4 : -4)) + '" text-anchor="middle">' + title + '</text>' + (sub ? '<text class="sub" x="' + (x + w / 2) + '" y="' + (y + h / 2 + 14) + '" text-anchor="middle">' + sub + '</text>' : '') + '</g>';
-  const edge = (d, cls, label, lx, ly) => '<path class="rf-e ' + cls + '" d="' + d + '" marker-end="url(#rf-a)"/>' + (label ? '<text class="rf-l" x="' + lx + '" y="' + ly + '" text-anchor="middle">' + label + '</text>' : '');
+  const edge = (d, cls) => '<path class="rf-e ' + cls + '" d="' + d + '" marker-end="url(#rf-a)"/>';
   const tlCls = s.tl ? '' : 'gone', valCls = s.val === 'gone' ? 'gone' : s.val === 'leak' ? 'leak' : '';
-  let svg = '<svg class="rf-svg" viewBox="0 0 680 290" role="img" aria-label="ThreadLocal 引用链"><defs><marker id="rf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="rf-m" d="M0 0L10 5L0 10z"/></marker></defs>';
-  svg += box(20, 24, 170, 54, '局部变量 tl', '', s.stack ? '' : 'gone');
-  svg += box(440, 24, 220, 54, 'ThreadLocal 对象', '', tlCls);
-  svg += box(20, 196, 130, 54, '线程 W', '');
-  svg += box(175, 196, 130, 54, 'ThreadLocalMap', 'W.threadLocals');
+  let svg = '<svg class="rf-svg" viewBox="0 0 300 274" role="img" aria-label="ThreadLocal 引用链"><defs><marker id="rf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="rf-m" d="M0 0L10 5L0 10z"/></marker></defs>';
+  svg += box(2, 4, 96, 50, '局部变量 tl', '', s.stack ? '' : 'gone');
+  svg += box(128, 4, 148, 50, 'ThreadLocal 对象', '', tlCls);
+  svg += box(2, 96, 96, 50, '线程 W', '');
+  svg += box(128, 96, 148, 50, 'ThreadLocalMap', 'W.threadLocals');
   if (s.entry) {
-    svg += '<g class="rf-box ' + (s.val === 'leak' ? 'leak' : '') + '"><rect x="335" y="176" width="150" height="94" rx="9"/><text x="410" y="196" text-anchor="middle">Entry</text>' +
-      '<text class="sub" x="350" y="224">key  = ' + (s.tl ? 'ThreadLocal' : 'null') + '</text><text class="sub" x="350" y="254">value = User</text></g>';
+    svg += '<g class="rf-box ' + (s.val === 'leak' ? 'leak' : '') + '"><rect x="128" y="188" width="148" height="82" rx="9"/><text x="202" y="210" text-anchor="middle">Entry</text>' +
+      '<text class="sub" x="140" y="232">key = ' + (s.tl ? 'ThreadLocal' : 'null') + '</text><text class="sub" x="140" y="254">value = User</text></g>';
   } else {
-    svg += '<g class="rf-box gone"><rect x="335" y="176" width="150" height="94" rx="9"/><text x="410" y="228" text-anchor="middle">Entry</text></g>';
+    svg += box(128, 188, 148, 82, 'Entry', '', 'gone');
   }
-  svg += box(510, 196, 150, 54, 'User 对象', '', valCls);
-  if (s.stack) svg += edge('M190 51 H436', 'strong');
-  if (s.entry && s.tl) svg += edge('M485 214 C 520 190, 548 130, 550 82', 'weak');
-  svg += edge('M150 223 H171', 'strong');
-  if (s.entry) svg += edge('M305 223 H331', 'strong');
-  if (s.entry) svg += edge('M485 248 H506', 'strong');
+  svg += box(2, 220, 96, 50, 'User 对象', '', valCls);
+  if (s.stack) svg += edge('M98 29 H126', 'strong');
+  if (s.entry && s.tl) svg += edge('M276 228 H296 V29 H278', 'weak');
+  svg += edge('M98 121 H126', 'strong');
+  if (s.entry) svg += edge('M202 146 V186', 'strong') + edge('M128 249 H100', 'strong');
   svg += '</svg>';
   return '<div class="stack-v"><div class="box">' + svg + '<div class="rf-key"><span><i class="rf-sw"></i>强引用</span><span><i class="rf-sw weak"></i>弱引用</span></div></div>' + verdictHtml(s) + '</div>';
 }
@@ -1186,9 +1234,9 @@ function tlSteps(v) {
   if (v === 'leak') return [first,
     {t: '方法返回：栈上的 tl 没了', d: '现在 ThreadLocal 对象只剩 Entry.key 这一条<b>弱引用</b>。', hl: [{p: 'H', i: 4, t: 'W'}],
       s: {stack: false, tl: true, entry: true, val: 'alive'}},
-    {t: 'GC：ThreadLocal 对象被回收，key 变成 null', d: '只剩弱引用的对象，下一次 GC 就会被回收。但 User 对象还被 W → Map → Entry 这条强引用链拴着，回收不了。', hl: [{p: 'H', i: 5, t: 'W'}],
+    {t: '这次 GC 清除了弱引用，key 变成 null', d: '这里假设 GC 已经回收了只剩弱引用的 ThreadLocal 对象。W → Map → Entry 仍然强引用着 User 对象，所以 value 还在。', hl: [{p: 'H', i: 5, t: 'W'}],
       s: {stack: false, tl: false, entry: true, val: 'leak'}},
-    {t: 'W 回到线程池，Entry 一直挂在它身上', d: 'W 不会结束，Map 一直在。这个 Entry 的 key 是 null，没有任何代码能再 get 到它，GC 也回收不了它的 value。', hl: [{p: 'H', i: 6, t: 'W'}],
+    {t: 'W 回到线程池，Entry 还没被清理', d: 'W 不会结束，Map 一直在。这个 Entry 的 key 是 null，线程仍通过 Map 引用着 value。', hl: [{p: 'H', i: 6, t: 'W'}],
       s: {stack: false, tl: false, entry: true, val: 'leak',
         v: ['bad', '泄漏的是 value。W 以后调用 get、set、remove 时，可能顺手清理掉 key 为 null 的条目，但不保证会发生。ThreadLocal 若是 static 的，key 永远不会被回收，连这点清理也指望不上。']}}
   ];
@@ -1203,7 +1251,7 @@ function tlSteps(v) {
   ];
 }
 
-/* ===================== 10.4 死锁：环形等待 ===================== */
+/* ===================== 死锁：环形等待 ===================== */
 const DL_A = '<0x0000000697c1aca8>', DL_B = '<0x0000000697c1acb8>';
 const DL_CODE = v => [
   {id: 'T1', title: '线程 T1', lines: ['synchronized (a) {', '    sleep(100);', '    synchronized (b) {', '        // 用 a 和 b', '    }', '}']},
@@ -1248,7 +1296,7 @@ function dlSteps(v) {
   ];
 }
 
-/* ===================== 11.1 循环打印 ABC：notifyAll 与 Condition ===================== */
+/* ===================== 循环打印 ABC：notifyAll 与 Condition ===================== */
 const ABC_CODE = {
   all: [{id: 'X', title: 'A / B / C · myTurn = 0 / 1 / 2', lines: [
     'synchronized (LOCK) {',
@@ -1311,29 +1359,29 @@ function abcSteps(v) {
 
 /* ===================== 注册表 =====================
    逐步演示只写配置（code / steps / stage），交给 stepLab；自己管交互的演示用 run 指定挂载函数。
-   键名就是正文里挂载点的 data-lab，也是实验室页面的地址（lab/index.html#键名）。 */
+   每个键对应正文中唯一的 #demo-键名，标题与总览直接取自该处的 Markdown。 */
 const DEMOS = {
-  monitordemo: {title: '跟着 MonitorStateDemo 走一遍', code: () => MD_CODE, steps: mdSteps, stage: mdStage},
-  statemachine: {title: '线程的 6 种状态是怎么转换的', run: stateMachine},
-  notifydemo: {title: '三个线程轮流打印：notify 为什么会卡死', variants: [{key: 'one', label: 'notify()'}, {key: 'all', label: 'notifyAll()'}], variantLabel: '唤醒方式', code: NT_CODE, steps: ntSteps, stage: ntStage},
-  interruptdemo: {title: '中断标志是怎么被“吞掉”的', variants: [{key: 'keep', label: 'catch 里恢复标志'}, {key: 'drop', label: 'catch 里什么都不做'}], variantLabel: 'catch 写法', code: IT_CODE, steps: itSteps, stage: itStage},
-  race: {title: 'count++ 为什么会丢', run: raceLab},
-  min2: {title: '各加 50 次，最小为什么是 2', code: () => [{id: 'X', title: '两个线程都执行', lines: ['for (int i = 0; i < 50; i++) {', '    x++;   // 读 x → 加 1 → 写回 x', '}']}], steps: () => M2_STEPS, stage: m2Stage},
-  visibility: {title: '一个核写的值，另一个核为什么看不到', variants: [{key: 'plain', label: '普通变量'}, {key: 'vol', label: 'volatile'}], variantLabel: '变量类型', code: v => VIS_CODE[v], steps: visSteps, stage: visStage},
-  hb: {title: '用 happens-before 推出 ④ 一定打印 42', variants: [{key: 'vol', label: 'ready 是 volatile'}, {key: 'plain', label: 'ready 是普通变量'}], variantLabel: 'ready 的类型', code: HB_CODE, steps: hbSteps, stage: hbStage},
-  dcl: {title: '没有 volatile 的 DCL 怎么拿到“半个对象”', variants: [{key: 'plain', label: '没有 volatile'}, {key: 'vol', label: '加上 volatile'}], variantLabel: 'instance 的声明', code: DCL_CODE, steps: dclSteps, stage: dclStage},
-  bytecode: {title: '沿着字节码走一遍：正常出口和异常出口', variants: [{key: 'ok', label: '正常执行'}, {key: 'ex', label: '抛出异常'}], variantLabel: '执行路径', code: BC_CODE, steps: bcSteps, stage: bcStage},
-  markword: {title: '把 Mark Word 的 64 位摊开看', run: markWordLab},
-  lifecycle: {title: 'synchronized 的一生', code: LC_CODE, steps: lcSteps, stage: lcStage},
-  upgrade: {title: '锁升级：每一级省掉了什么', code: UP_CODE, steps: upSteps, stage: upStage},
-  cas: {title: '两个线程同时自增：CAS 失败了就重来', code: () => CAS_CODE, steps: () => CAS_STEPS, stage: casStage},
-  aba: {title: 'ABA：栈顶还是 A，栈却已经变了', variants: [{key: 'plain', label: 'AtomicReference'}, {key: 'stamp', label: 'AtomicStampedReference'}], variantLabel: '栈顶引用', code: ABA_CODE, steps: abaSteps, stage: abaStage},
-  aqs: {title: '四个线程抢一把 ReentrantLock', variants: [{key: 'nonfair', label: '非公平'}, {key: 'fair', label: '公平'}], variantLabel: '锁类型', code: v => [AQS_SYNC[v], AQS_Q], steps: aqsSteps, stage: aqsStage},
-  cond: {title: '一把锁、两条队列：await 和 signal 在挪什么', code: () => COND_CODE, steps: () => COND_STEPS, stage: condStage},
-  latch: {title: 'CountDownLatch 归零：唤醒一个接一个传下去', variants: [{key: 'share', label: '共享模式'}, {key: 'excl', label: '假如不传播'}], variantLabel: '唤醒方式', code: LATCH_CODE, steps: latchSteps, stage: latchStage},
-  pool: {title: '线程池模拟器：任务会走到哪一步', run: poolLab},
-  cf: {title: '同样是并行调用，main 线程在干什么', variants: [{key: 'future', label: 'Future + get()'}, {key: 'cf', label: 'CompletableFuture'}], variantLabel: '写法', code: v => CF_CODE[v], steps: cfSteps, stage: cfStage},
-  tlref: {title: '顺着引用链看：泄漏的是 key 还是 value', variants: [{key: 'leak', label: '忘了 remove'}, {key: 'remove', label: 'finally 里 remove'}], variantLabel: '写法', code: v => TL_CODE[v], steps: tlSteps, stage: tlStage},
-  deadlock: {title: '两把锁、两个线程：环是怎么形成的', variants: [{key: 'cross', label: '顺序相反'}, {key: 'order', label: '固定顺序'}], variantLabel: '加锁顺序', code: DL_CODE, steps: dlSteps, stage: dlStage},
-  abc: {title: 'notifyAll 和 Condition：每次叫醒了谁', variants: [{key: 'all', label: 'synchronized + notifyAll'}, {key: 'cond', label: '三个 Condition'}], variantLabel: '写法', code: v => ABC_CODE[v], steps: abcSteps, stage: abcStage}
+  monitordemo: {code: () => MD_CODE, steps: mdSteps, stage: mdStage},
+  statemachine: {run: stateMachine},
+  notifydemo: {variants: [{key: 'one', label: 'notify()'}, {key: 'all', label: 'notifyAll()'}], variantLabel: '唤醒方式', code: NT_CODE, steps: ntSteps, stage: ntStage},
+  interruptdemo: {variants: [{key: 'keep', label: 'catch 里恢复标志'}, {key: 'drop', label: 'catch 里什么都不做'}], variantLabel: 'catch 写法', code: IT_CODE, steps: itSteps, stage: itStage},
+  race: {run: raceLab},
+  min2: {code: () => [{id: 'X', title: '两个线程都执行', lines: ['for (int i = 0; i < 50; i++) {', '    x++;   // 读 x → 加 1 → 写回 x', '}']}], steps: () => M2_STEPS, stage: m2Stage},
+  visibility: {variants: [{key: 'plain', label: '普通变量'}, {key: 'vol', label: 'volatile'}], variantLabel: '变量类型', code: v => VIS_CODE[v], steps: visSteps, stage: visStage},
+  hb: {variants: [{key: 'vol', label: 'ready 是 volatile'}, {key: 'plain', label: 'ready 是普通变量'}], variantLabel: 'ready 的类型', code: HB_CODE, steps: hbSteps, stage: hbStage},
+  dcl: {variants: [{key: 'plain', label: '没有 volatile'}, {key: 'vol', label: '加上 volatile'}], variantLabel: 'instance 的声明', code: DCL_CODE, steps: dclSteps, stage: dclStage},
+  bytecode: {variants: [{key: 'ok', label: '正常执行'}, {key: 'ex', label: '抛出异常'}], variantLabel: '执行路径', code: BC_CODE, steps: bcSteps, stage: bcStage},
+  markword: {run: markWordLab},
+  lifecycle: {code: LC_CODE, steps: lcSteps, stage: lcStage},
+  upgrade: {code: UP_CODE, steps: upSteps, stage: upStage},
+  cas: {code: () => CAS_CODE, steps: () => CAS_STEPS, stage: casStage},
+  aba: {variants: [{key: 'plain', label: 'AtomicReference'}, {key: 'stamp', label: 'AtomicStampedReference'}], variantLabel: '栈顶引用', code: ABA_CODE, steps: abaSteps, stage: abaStage},
+  aqs: {variants: [{key: 'nonfair', label: '非公平'}, {key: 'fair', label: '公平'}], variantLabel: '锁类型', code: v => [AQS_SYNC[v], AQS_Q], steps: aqsSteps, stage: aqsStage},
+  cond: {code: () => COND_CODE, steps: () => COND_STEPS, stage: condStage},
+  latch: {variants: [{key: 'share', label: '共享模式'}, {key: 'excl', label: '假如不传播'}], variantLabel: '唤醒方式', code: LATCH_CODE, steps: latchSteps, stage: latchStage},
+  pool: {run: poolLab},
+  cf: {variants: [{key: 'future', label: 'Future + get()'}, {key: 'cf', label: 'CompletableFuture'}], variantLabel: '写法', code: v => CF_CODE[v], steps: cfSteps, stage: cfStage},
+  tlref: {variants: [{key: 'leak', label: '忘了 remove'}, {key: 'remove', label: 'finally 里 remove'}], variantLabel: '写法', code: v => TL_CODE[v], steps: tlSteps, stage: tlStage},
+  deadlock: {variants: [{key: 'cross', label: '顺序相反'}, {key: 'order', label: '固定顺序'}], variantLabel: '加锁顺序', code: DL_CODE, steps: dlSteps, stage: dlStage},
+  abc: {variants: [{key: 'all', label: 'synchronized + notifyAll'}, {key: 'cond', label: '三个 Condition'}], variantLabel: '写法', code: v => ABC_CODE[v], steps: abcSteps, stage: abcStage}
 };

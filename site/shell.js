@@ -1,5 +1,4 @@
-/* 两个页面共用的骨架：深浅色、手机抽屉、一次只显示一个视图（article.view），地址栏的 #id 决定显示哪个、滚到哪。
-   页面自己的脚本（app.js、lab.js）实现 target(hash) 和 show(el)，这里的点击和前进后退只负责调用它们。 */
+/* 教程的深浅色、目录、单元切换与浏览历史。 */
 const root = document.documentElement;
 const body = document.body;
 const views = $$('article.view');
@@ -29,18 +28,32 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBar);
 syncBar();
 
 /* 手机抽屉 */
-const toc = $('.toc');
-function closeNav() { body.classList.remove('nav-open'); }
+const toc = $('.toc'), side = $('.side'), menu = $('.menu');
+const mobile = matchMedia('(max-width: 860px)');
+function setNav(open) {
+  body.classList.toggle('nav-open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  side.inert = mobile.matches && !open;
+  $('main').inert = $('.topbar').inert = open;
+  if (open) {
+    revealInNav();
+    ($('.hit', side) || $('.toc .u.on') || $('.brand a')).focus({preventScroll: true});
+  }
+}
+function closeNav() {
+  if (!body.classList.contains('nav-open')) return;
+  setNav(false);
+  menu.focus({preventScroll: true});
+}
 function revealInNav() {
   const a = $('.toc .u.on');
   if (!a || !toc || toc.hidden) return;
   const r = a.getBoundingClientRect(), box = toc.getBoundingClientRect();
   if (r.top < box.top || r.bottom > box.bottom - 120) toc.scrollTop += r.top - box.top - 80;
 }
-$('.menu').addEventListener('click', () => {
-  body.classList.toggle('nav-open');
-  if (body.classList.contains('nav-open')) revealInNav();
-});
+setNav(false);
+mobile.addEventListener('change', () => setNav(false));
+menu.addEventListener('click', () => setNav(true));
 $('.scrim').addEventListener('click', closeNav);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && body.classList.contains('nav-open')) closeNav(); });
 
@@ -55,15 +68,15 @@ function switchView(art) {
   $$('.toc .u').forEach(a => a.classList.toggle('on', a.dataset.view === art.id));
   $$('.toc .secs').forEach(o => o.classList.toggle('on', o.dataset.view === art.id));
   document.title = first ? SITE : art.dataset.label + ' · ' + SITE;
-  barTitle.textContent = first ? SITE : art.dataset.label;
+  barTitle.textContent = first ? 'learn-juc' : art.dataset.label;
   revealInNav();
   return true;
 }
 
 function go(hash, el) {
   if (decode(location.hash) !== decode(hash)) history.pushState(null, '', hash);
-  show(el || target(hash));
   closeNav();
+  show(el || target(hash));
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]');
@@ -73,7 +86,7 @@ document.addEventListener('click', e => {
   go(a.getAttribute('href'), el);
   if (el) flash(el);
 });
-addEventListener('popstate', () => { show(target(location.hash)); closeNav(); });
+addEventListener('popstate', () => { closeNav(); show(target(location.hash)); });
 
 function flash(el) {
   el.classList.remove('flash');

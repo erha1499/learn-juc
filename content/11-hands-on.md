@@ -74,6 +74,11 @@ public class PrintABCCondition {
 }
 ```
 
+[演示 · 轮流打印 ABC，怎样只叫醒下一个线程？](https://erha1499.github.io/learn-juc/#demo-abc)
+
+> - **notifyAll** A 打印后通知 B 和 C → C 可能白抢一次锁 → B 打印
+> - **三个 Condition** A 打印后只通知 B → C 留在自己的条件队列 → B 打印
+
 **Semaphore**（最简洁：许可证像接力棒一样传递）
 
 每个线程一个信号量，只有 A 的初始许可是 1，B、C 是 0。线程先拿自己的许可，打印完把许可交给下一个线程，不需要状态变量。每个线程循环执行的核心三行：

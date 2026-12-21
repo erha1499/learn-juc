@@ -75,9 +75,9 @@ executor.submit(() -> 1 + 1);
 - **TIMED\_WAITING**：带超时的等待：`sleep(n)`、`wait(n)`、`join(n)`、`parkNanos`。
 - **TERMINATED**：run 结束或抛出异常。
 
-![Java 线程 6 种状态及转换](img/thread-states.png)
+[演示 · 线程的六种状态怎样转换？](https://erha1499.github.io/learn-juc/#demo-statemachine)
 
-上排是主线；下排三种等待状态都从 RUNNABLE 进入，也都回到 RUNNABLE。
+![Java 线程 6 种状态及转换](img/thread-states.png)
 
 **BLOCKED 和 WAITING 的区别**：BLOCKED 是在**等锁**，抢 synchronized 的锁没抢到，锁一释放就自动去抢；WAITING 是在**等通知**，自己主动停下，必须等别的线程 notify、unpark 或中断它。单元三会看到，这两种线程分别待在 monitor 的两个不同区域。
 
@@ -107,6 +107,11 @@ Thread t = new Thread(() -> {
 t.start();
 t.interrupt();
 ```
+
+[演示 · sleep 被中断后，循环会停吗？](https://erha1499.github.io/learn-juc/#demo-interruptdemo)
+
+> - **恢复标志** 抛出异常时标志清零 → catch 重新设置标志 → 循环退出
+> - **忽略异常** 抛出异常时标志清零 → catch 什么也不做 → 循环继续
 
 也可以自己定义一个 boolean 标志位（要加 volatile，原因见单元二），但它叫不醒正在 sleep 的线程，所以 interrupt 更通用。
 

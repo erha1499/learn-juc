@@ -64,6 +64,11 @@ public final int getAndAddInt(Object o, long offset, int delta) {
 }
 ```
 
+[演示 · 两个线程都读到 5，CAS 怎样避免丢掉一次更新？](https://erha1499.github.io/learn-juc/#demo-cas)
+
+> - **第一次** T1 把 5 改成 6 → T2 还以为是 5 → T2 更新失败
+> - **重试** T2 重读得到 6 → 比较并写入 7 → 两次自增都生效
+
 **记住这个组合：volatile（可见性）+ CAS（原子性）+ 自旋（失败重试）**。单元五的锁也是同一套。
 
 ## 4.3 CAS 的三个问题
@@ -83,6 +88,11 @@ AtomicStampedReference<Integer> ref = new AtomicStampedReference<>(100, 0);
 int stamp = ref.getStamp();
 ref.compareAndSet(100, 101, stamp, stamp + 1);  // 值和版本号都对才成功
 ```
+
+[演示 · ABA 问题中，栈顶又变回 A，下一项还是 B 吗？](https://erha1499.github.io/learn-juc/#demo-aba)
+
+> - **只比较引用** 栈顶又是 A → T1 沿用旧的下一项 B → 把已移走的 B 放回栈顶
+> - **加上版本号** 版本从 0 变成 3 → T1 重读 A 的下一项 → 弹出 A 后栈顶是 C
 
 **自旋开销大**：竞争激烈时，大量线程 CAS 失败、反复空转，CPU 飙高。4.1 节的实验里，失败的次数已经比成功还多。解决办法是分散热点（4.5 节的 LongAdder），或者竞争太激烈时干脆换成锁。
 

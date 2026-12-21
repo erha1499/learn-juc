@@ -61,13 +61,13 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 
 ## 9.3 内存泄漏
 
-先补一个前置知识。普通的引用（`Object o = new Object()`）是**强引用**：只要还有强引用指着，对象就绝不会被 GC 回收。**弱引用**（`WeakReference`）不一样：一个对象如果只剩弱引用指着，下一次 GC 就会被回收。
+从一个仍在运行的线程出发，如果沿着**强引用**能找到某个对象，GC 就不能回收它。只剩**弱引用**（`WeakReference`）指向的对象则可以被回收。
 
 引用链有两条。`Thread → ThreadLocalMap → Entry → value`，全是强引用；Entry 指向 ThreadLocal 对象（也就是 key）的那一条，是弱引用。
 
-1. 外部对 ThreadLocal 的强引用没了（比如局部变量出了作用域），下次 GC 时 key 被回收，Entry 变成 `key = null, value = 大对象`。
-2. 这个 value 还被 Thread 强引用着。只要线程不死，它就回收不了，而且再也没有 key 能访问到它。
-3. 普通线程结束后整张 Map 会被回收，问题不大。但**线程池里的线程永远不死**，泄漏就一直累积。
+1. 假设局部变量离开作用域后，ThreadLocal 对象只剩弱引用。一次 GC 回收了它，Entry 变成 `key = null, value = 大对象`。
+2. 只要线程还活着、这个 Entry 还没清掉，value 就仍然能从线程访问到，GC 无法回收它。
+3. 线程池会复用工作线程。即使请求已经结束，线程也可能继续存活很久，导致旧值滞留。
 
 **为什么 key 要用弱引用**：如果 key 是强引用，外部不用这个 ThreadLocal 了，它也因为被 Entry 强引用着而回收不了，key 和 value 一起泄漏。
 
@@ -76,6 +76,11 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 **线程池场景的另一个风险：脏数据**。线程被复用，上一个请求 set 的用户信息没清掉，下一个请求 get 到的就是别人的数据。这在线上是安全事故，比泄漏更严重。
 
 **解决办法只有一个：用完在 finally 里 `remove()`**。
+
+[演示 · ThreadLocal 的 key 被回收后，谁还引用着 value？](https://erha1499.github.io/learn-juc/#demo-tlref)
+
+> - **忘记清理** 局部变量离开作用域 → GC 回收弱引用指向的 key → Entry 仍引用 value
+> - **finally 清理** 调用 remove → 从线程的 Map 删掉 Entry → 切断这条强引用链
 
 ThreadLocal 一般声明为 `static final`，避免重复创建。这时 static 字段一直强引用着它，key 永远不会被 GC，弱引用的自动清理也就不生效了，所以更要手动 remove。
 

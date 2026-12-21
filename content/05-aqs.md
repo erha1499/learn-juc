@@ -221,7 +221,12 @@ public final boolean release(int arg) {
 3. **睡下**：给前一个节点做记号，然后 park（第③、④步）。
 4. **被叫醒再试**：醒来后如果排在 head 后面，就再试一次。成功就成为新的 head，失败就回到第 3 步（第⑥步）。
 
-想一步一步看这个过程，可以打开可视化实验室的 [AQS 排队](https://erha1499.github.io/learn-juc/lab/index.html#aqs) 演示，它还能切换公平锁和非公平锁做对比。
+再加入一个线程 T4。假设 T1 连续加锁两次，第二次解锁才真正释放。T2 刚被唤醒，T4 恰好赶来调用 `lock()`，谁能先拿到锁？
+
+[演示 · AQS 排队时，新来的 T4 能插队吗？](https://erha1499.github.io/learn-juc/#demo-aqs)
+
+> - **非公平锁** T2 被唤醒 → T4 可能抢先拿到锁 → T2 重新等待
+> - **公平锁** T2 被唤醒 → T4 看到有人排队，转到队尾 → T2 先拿到锁
 
 ### 深入一层（可跳过）：acquire 和 release 的源码细节
 
@@ -298,6 +303,11 @@ notEmpty.signal();                                // 只叫醒消费者
 - 被挪过去的线程像普通排队者一样，等着被叫醒、重新抢锁，抢到后从 `await()` 返回。
 
 这和 monitor 里线程从 WaitSet 回到 EntryList（3.2 节的图）完全对应：被 signal 不等于马上能执行，还要重新排队抢锁。
+
+[演示 · Condition 的 signal 把消费者移到哪里？](https://erha1499.github.io/learn-juc/#demo-cond)
+
+> - **等待数据** C1、C2 先后 await → 进入条件队列 → 等生产者放入数据
+> - **收到通知** 生产者 signal → C1 转入同步队列 → 重新拿到锁后检查数据
 
 ## 5.7 synchronized 还是 ReentrantLock
 

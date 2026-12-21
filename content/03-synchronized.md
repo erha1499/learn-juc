@@ -12,6 +12,11 @@ synchronized 锁的是**对象**，锁的状态就记在对象自己身上。JVM
 
 同步代码块通常有**两个** monitorexit，一个在正常出口，一个在异常出口。编译器为同步块生成了一张异常表：块里抛出任何异常，都先跳到一段解锁代码，执行完 monitorexit 再把异常抛出去。这就是 synchronized 抛异常也会自动释放锁的原因，相当于编译器替你写好了 finally。
 
+[演示 · 同步块有两个 monitorexit，实际执行几个？](https://erha1499.github.io/learn-juc/#demo-bytecode)
+
+> - **正常返回** 进入同步块 → 执行正常出口的解锁 → 返回
+> - **发生异常** 进入同步块 → 走异常处理路径解锁 → 重新抛出异常
+
 ## 3.2 Monitor
 
 Monitor（管程，也叫监视器）是操作系统里的经典同步机制：一把互斥锁，加上排队和等待用的队列，保证同一时刻只有一个线程在里面执行。Java 把它和对象绑在了一起：`synchronized(obj)` 就是进入 obj 的 monitor，`obj.wait()` 和 `obj.notify()` 就是在这个 monitor 的等待区里等和叫人。
@@ -30,11 +35,15 @@ HotSpot 用一个 C++ 对象 `ObjectMonitor` 实现 monitor。有三点最容易
 | EntryList | 门口排队、等着进诊室的人 | BLOCKED |
 | WaitSet | 看到一半发现化验结果没出来，主动出门去休息室等叫号的人 | WAITING 或 TIMED\_WAITING |
 
-线程在三个区域之间流转，最关键的是最后一步：**叫号（notify）只是把人从休息室叫回门口排队，不是直接请进诊室**。
+**收到通知的线程还要重新抢锁。** 比如 `waiter` 在休息室等，`owner` 在诊室里叫了号，门口还有一个等锁的线程 `blocked`。只要 `owner` 还没出来，另外两个线程都进不去。
+
+[演示 · 收到 notify 后，waiter 还要等什么？](https://erha1499.github.io/learn-juc/#demo-monitordemo)
 
 ![Monitor 的三个区域 · 线程在其间的流转与状态](img/monitor.png)
 
-左边是对象本身，重量级锁时 Mark Word 存的是 ObjectMonitor 的地址。右边的三个区域里，虚线是 Owner 释放锁时叫醒一个等锁的线程，加粗的线是 notify 把线程送回 EntryList。
+> - **waiter** 调用 wait 释放锁 → 收到通知，重新排队 → 取得锁后才能返回
+> - **owner** 拿到锁 → 调用 notify 后仍持锁 → 退出同步块时释放锁
+> - **blocked** 尝试进入同步块 → 等 owner 释放锁 → 和 waiter 竞争
 
 线程在 monitor 里的流转：
 
@@ -132,6 +141,11 @@ synchronized (lock) {
 
 “必须用 while”的原因：被叫醒只是回到 EntryList 重新排队（3.2 节的图）。真正拿到锁时，条件可能已经被先进去的线程改掉了，也可能根本没人改过（虚假唤醒），所以醒来后要重新检查条件。
 
+[演示 · 轮到 B 打印时，notify 恰好叫醒了 C](https://erha1499.github.io/learn-juc/#demo-notifydemo)
+
+> - **notify** C 抢到锁 → 发现没轮到自己，再次等待 → B 可能一直等不到通知
+> - **notifyAll** B 和 C 都能竞争 → C 先拿锁，又去等待 → B 仍能拿锁打印
+
 ## 3.4 对象头里的 Mark Word
 
 3.2 节说过，monitor 是需要时才分配的。平时锁的状态直接记在对象自己身上，具体是对象头里一块叫 **Mark Word** 的 8 字节区域。
@@ -167,6 +181,8 @@ synchronized (lock) {
 - **第 5 行**：另一个线程来抢，末两位变成 10，锁膨胀成重量级，地址指向 ObjectMonitor。抢锁线程是 BLOCKED，待在 EntryList。
 - **第 6、7 行**：**没有任何竞争**，只是同一个线程在锁里调了一次 wait，锁也膨胀成了重量级。因为只有 ObjectMonitor 才有 WaitSet，轻量级锁没有地方放等待的线程。
 
+[演示 · 从 Mark Word 的低位辨认锁状态](https://erha1499.github.io/learn-juc/#demo-markword)
+
 代码：`examples/MarkWordDemo.java`
 
 ### 深入一层（可跳过）：64 位具体怎么分
@@ -185,9 +201,13 @@ synchronized (lock) {
 
 JDK 1.6 之前 synchronized 一上来就是重量级锁。1.6 引入了分级：**无锁 → 偏向锁 → 轻量级锁 → 重量级锁**，按竞争程度逐级升级，一般不降级。理解的关键是问自己：**每一级针对什么场景，省掉了什么开销？**
 
+[演示 · 启用偏向锁时，竞争怎样改变对象头？](https://erha1499.github.io/learn-juc/#demo-upgrade)
+
 ![synchronized 锁升级 · 4 种状态，3 个触发条件](img/lock-upgrade.png)
 
-每一级的左侧是对象头里存了什么，右侧是触发升级的事件；越往下竞争越激烈、单次加锁越贵。
+> - **T1 再次加锁** 对象已偏向 T1 → T1 再次进入 → 比较线程标识
+> - **T2 接手** T1 已退出 → 撤销偏向 → T2 用 CAS 加轻量级锁
+> - **T3 竞争** T2 还持有锁 → 锁膨胀 → T3 等待 T2 释放
 
 **① 偏向锁：针对“始终只有一个线程反复加锁”**
 
@@ -213,6 +233,11 @@ JDK 1.6 之前 synchronized 一上来就是重量级锁。1.6 引入了分级：
 - 挂起虽然贵，但竞争激烈时比一直自旋空转 CPU 更划算。
 
 一句话串起来：偏向锁连 CAS 都省了，轻量级锁用 CAS 代替了内核互斥量，重量级锁才真的让线程睡觉。
+
+[演示 · 一次 synchronized 竞争中，谁持有锁？](https://erha1499.github.io/learn-juc/#demo-lifecycle)
+
+> - **A 等条件** A 持锁，B 等锁 → A 调用 wait → B 取得锁
+> - **B 发通知** B 修改条件并通知 → B 退出同步块 → A 重新拿锁检查条件
 
 ## 3.6 JVM 对 synchronized 的其他优化
 

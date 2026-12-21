@@ -1,20 +1,8 @@
-"""把 content/ 下的手册（导读 + 全部单元 + 附录）转成交互网页，并生成可视化实验室。
+"""在仓库根目录运行 python3 site/build.py，生成自包含的 docs/index.html。
 
-用法（在仓库根目录）：
-    python3 site/build.py
-生成：
-    docs/index.html      交互学习手册：正文 + 嵌入的演示 + 面试题 + 自测
-    docs/lab/index.html  可视化实验室：同一套演示，一个演示一页
-
-页面源码都在 site/：
-    page.html            两个页面共用的骨架，{{名字}} 是插入点
-    style.css demo.css   页面和演示的样式
-    engine.js            演示引擎（两个页面共用）
-    demos.js             全部演示和注册表 DEMOS
-    shell.js             两个页面共用的深浅色、抽屉、视图切换
-    app.js lab.js        手册和实验室各自的脚本
-    icons.svg            图标
+正文、总览和演示位置都来自 content/。旧地址只生成跳转，不复制教程或演示。
 """
+from collections import Counter
 import html
 import json
 import re
@@ -26,24 +14,13 @@ ROOT = SITE.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 from handbook import load  # noqa: E402
 
-DOC = load()
+LINES = load().splitlines()
 REPO = 'https://github.com/erha1499/learn-juc'
+PAGES = 'https://erha1499.github.io/learn-juc/'
 
 
 def read(name):
     return (SITE / name).read_text(encoding='utf-8')
-
-
-# ---------- 网页版的少量文字调整（只改“指向图”的说法） ----------
-REPL = [
-    ('网页版在关键位置嵌了可以一步一步执行的演示', '正文关键处嵌了可以一步一步执行的演示'),
-    ('\n\n想一步一步看这个过程，可以打开可视化实验室的 [AQS 排队](https://erha1499.github.io/learn-juc/lab/index.html#aqs) 演示，它还能切换公平锁和非公平锁做对比。', ''),
-]
-for a, b in REPL:
-    assert a in DOC, a
-    DOC = DOC.replace(a, b, 1)
-
-LINES = DOC.split('\n')
 
 
 def section(start_prefix, end_prefix):
@@ -71,9 +48,16 @@ def inline(s):
         keep.append(h)
         return '\x00%d\x00' % (len(keep) - 1)
 
+    def link(m):
+        label, url = m.groups()
+        local = url.startswith(PAGES + '#')
+        href = html.escape(url[len(PAGES):] if local else url)
+        attrs = '' if local else ' target="_blank" rel="noopener"'
+        text = html.escape(ESC_RE.sub(r'\1', label), quote=False)
+        return stash(f'<a href="{href}"{attrs}>{text}</a>')
+
     s = re.sub(r'`([^`]+)`', lambda m: stash('<code>' + html.escape(m.group(1), quote=False) + '</code>'), s)
-    s = LINK_RE.sub(lambda m: stash('<a href="%s" target="_blank" rel="noopener">%s</a>' % (
-        html.escape(m.group(2)), html.escape(ESC_RE.sub(r'\1', m.group(1)), quote=False))), s)
+    s = LINK_RE.sub(link, s)
     s = ESC_RE.sub(r'\1', s)
     s = html.escape(s, quote=False)
     s = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', s)
@@ -87,12 +71,47 @@ def plain(s):
 
 
 # ---------- 块级解析 ----------
+# Markdown 中的独立链接在 GitHub 上直达教程，在教程里原地变成可操作的图。
+DEMO = re.compile(r'\[演示 · ([^\]]+)\]\(' + re.escape(PAGES) + r'#demo-([a-z0-9_-]+)\)')
+FLOW = re.compile(r'> - \*\*(.+?)\*\* (.+)')
+
+
+def parse_demo(lines, i, match):
+    title, key = match.groups()
+    b = {'t': 'mount', 'key': key, 'title': title, 'rows': []}
+    j = i + 1
+    while j < len(lines) and not lines[j].strip():
+        j += 1
+    # 紧随链接的 PNG 是纯文字版配图，网页用对应的交互图。
+    if j < len(lines) and lines[j].startswith('!['):
+        img = re.fullmatch(r'!\[.+\]\((img/[\w-]+\.png)\)', lines[j])
+        if not img or not (ROOT / 'content' / img[1]).is_file():
+            raise SystemExit(f'演示 {key} 的配图无效：{lines[j]}')
+        j += 1
+        while j < len(lines) and not lines[j].strip():
+            j += 1
+    while j < len(lines) and lines[j].startswith('> - '):
+        row = FLOW.fullmatch(lines[j])
+        if not row or ' → ' not in row[2]:
+            raise SystemExit(f'演示 {key} 的流程格式有误：{lines[j]}')
+        b['rows'].append((row[1], row[2].split(' → ')))
+        j += 1
+    return b, j
+
+
 def parse(lines):
     blocks, i, n = [], 0, len(lines)
     while i < n:
         L = lines[i]
         if not L.strip():
             i += 1
+            continue
+        if L.startswith('[演示 · '):
+            match = DEMO.fullmatch(L)
+            if not match:
+                raise SystemExit('演示链接格式有误：' + L)
+            demo, i = parse_demo(lines, i, match)
+            blocks.append(demo)
             continue
         if L.startswith('```'):
             lang = L[3:].strip()
@@ -116,7 +135,13 @@ def parse(lines):
                 if not re.match(r'^\|\s*-', lines[j]):
                     rows.append([c.strip() for c in lines[j].strip().strip('|').split('|')])
                 j += 1
-            blocks.append({'t': 'table', 'rows': rows, 'raw': L})
+            table = {'t': 'table', 'rows': rows}
+            # 已有完整的状态表时直接把它作为总览，避免重复画一张图。
+            if (rows[0][0] == '步骤' and blocks and blocks[-1]['t'] == 'mount'
+                    and not blocks[-1]['rows'] and 'table' not in blocks[-1]):
+                blocks[-1]['table'] = table
+            else:
+                blocks.append(table)
             i = j
             continue
         if L.startswith('> '):
@@ -187,7 +212,7 @@ def render_block(b):
     if t == 'quote':
         return '<blockquote><p>%s</p></blockquote>' % inline(b['text'])
     if t == 'mount':
-        return '<div class="lab-mount" data-lab="%s"></div>' % b['lab']
+        return render_demo(b)
     if t == 'embed':
         raise SystemExit('未处理的嵌入图：' + b['text'])
     raise SystemExit('未知块：' + t)
@@ -206,62 +231,38 @@ def deep_open_html(text):
             '</summary><div class="deep-b">' % (inline(m.group(1)), CHEV))
 
 
-# ---------- 插入演示 ----------
-RULES = [  # (动作, 匹配方式, 匹配文本, 演示名)
-    ('replace_embed', 'embed', 'Monitor 的三个区域', 'monitordemo'),
-    ('replace_embed', 'embed', 'Java 线程 6 种状态及转换', 'statemachine'),
-    ('after', 'p', '“必须用 while”', 'notifydemo'),
-    ('after', 'code', 'Thread t = new Thread(() -> {', 'interruptdemo'),
-    ('after', 'p', '`count++` 为什么不是原子的', 'race'),
-    ('after', 'table', '| 步骤 | 线程 A | 线程 B | 内存里的 x |', 'min2'),
-    ('after', 'p', 'CPU 提供了一种叫**内存屏障**的指令', 'visibility'),
-    ('after', 'code', '// 传递性：① happens-before ④', 'hb'),
-    ('after', 'p', 'synchronized 只保证锁内', 'dcl'),
-    ('after', 'p', '同步代码块通常有**两个** monitorexit', 'bytecode'),
-    ('after', 'list', '**第 1、2 行**', 'markword'),
-    ('after', 'p', '一句话串起来', 'lifecycle'),
-    ('replace_embed', 'embed', 'synchronized 锁升级', 'upgrade'),
-    ('after', 'code', 'public final int getAndAddInt(Object o', 'cas'),
-    ('after', 'code', 'AtomicStampedReference<Integer> ref', 'aba'),
-    ('after', 'list', '**先试**', 'aqs'),
-    ('after', 'p', '这和 monitor 里线程从 WaitSet 回到 EntryList', 'cond'),
-    ('after', 'p', '像推倒一排多米诺骨牌', 'latch'),
-    ('replace_embed', 'embed', 'ThreadPoolExecutor.execute 的判断流程', 'pool'),
-    ('after', 'p', '`supplyAsync` 把查询提交到线程池', 'cf'),
-    ('after', 'list', '外部对 ThreadLocal 的强引用没了', 'tlref'),
-    ('after', 'code', 'Account first  = from.id < to.id', 'deadlock'),
-    ('after', 'code', 'conds[state].signal();', 'abc'),
-]
-DROP_AFTER_EMBED = {'monitordemo': '左边是对象本身', 'statemachine': '上排是主线', 'upgrade': '每一级的左侧是对象头', 'pool': '从上往下读'}
+# ---------- 正文演示 ----------
+def render_demo(b):
+    key, title = b['key'], html.escape(b['title'])
+    summary = ''
+    if b['rows']:
+        paths = []
+        for label, steps in b['rows']:
+            items = ''.join('<li>%s</li>' % inline(step) for step in steps)
+            paths.append('<div class="path"><strong>%s</strong><ol>%s</ol></div>' % (inline(label), items))
+        summary = ''.join(paths)
+    elif 'table' in b:
+        summary = render_table(b['table'])
+    overview = '<div class="overview">%s</div>' % summary if summary else ''
+    return (f'<figure class="lab lab-mount" id="demo-{key}" data-lab="{key}">'
+            f'<figcaption class="lab-top"><a class="lab-title" href="#demo-{key}">'
+            f'{title}{icon("link")}</a></figcaption>{overview}</figure>')
 
 
-def apply_rules(blocks):
-    used = set()
-    for act, kind, text, lab in RULES:
-        for idx, b in enumerate(blocks):
-            hit = False
-            if kind == 'p' and b['t'] == 'p' and b['text'].startswith(text):
-                hit = True
-            elif kind == 'code' and b['t'] == 'code' and text in b['text']:
-                hit = True
-            elif kind == 'table' and b['t'] == 'table' and b['raw'].startswith(text):
-                hit = True
-            elif kind == 'embed' and b['t'] == 'embed' and text in b['text']:
-                hit = True
-            elif kind == 'list' and b['t'] == 'list' and b['items'][0]['text'].startswith(text):
-                hit = True
-            if not hit:
-                continue
-            if act == 'after':
-                blocks.insert(idx + 1, {'t': 'mount', 'lab': lab})
-            else:
-                blocks[idx] = {'t': 'mount', 'lab': lab}
-                nxt = blocks[idx + 1]
-                assert nxt['t'] == 'p' and nxt['text'].startswith(DROP_AFTER_EMBED[lab]), (lab, nxt)
-                del blocks[idx + 1]
-            used.add(lab)
-            break
-    return used
+def check_demos(units):
+    # 注册表按行写，每项以键名开头。检查双向覆盖，重复挂载会使片段链接失去唯一性。
+    registry = read('demos.js').split('const DEMOS = {', 1)[1].split('\n};', 1)[0]
+    entries = re.findall(r'^  ([a-z0-9_-]+): \{(.*)', registry, re.M)
+    demos = [b for u in units for b in u['demos']]
+    registered = Counter(key for key, _ in entries)
+    placed = Counter(b['key'] for b in demos)
+    if not placed or registered != placed or any(n != 1 for n in placed.values()):
+        raise SystemExit(f'演示注册与正文必须一一对应。注册 {registered}，正文 {placed}')
+    custom = {key for key, cfg in entries if 'run:' in cfg}
+    for b in demos:
+        if b['key'] not in custom and not (b['rows'] or 'table' in b):
+            raise SystemExit('分步演示缺少默认总览：' + b['key'])
+    return len(demos)
 
 
 # ---------- 单元 ----------
@@ -321,7 +322,6 @@ def render_unit(lines, num):
     blocks = parse(lines[1:])
     if cn == '附录':
         blocks = [link_unit_column(b) for b in blocks]
-    used = apply_rules(blocks)
     uid = 'u%d' % num
     out = ['<header class="u-head"><div class="u-no%s">%s</div><h1>%s</h1>%s</header>' % (
         ' cjk' if cn == '附录' else '', unit_no(cn), html.escape(title),
@@ -373,7 +373,9 @@ def render_unit(lines, num):
             i += 1
             continue
         if b['t'] == 'mount':
-            demos.append((b['lab'], sec))
+            if not sec or deep_open or mode:
+                raise SystemExit('演示应放在正文小节内：' + b['key'])
+            demos.append(b)
         if not sec:
             if i == 0 and cn != '附录':     # 单元的第一段是核心句
                 assert b['t'] == 'p', (head, b)
@@ -411,24 +413,34 @@ def render_unit(lines, num):
     if sec:
         out.append('</section>')
     return {'id': uid, 'cn': cn, 'no': unit_no(cn), 'title': title, 'body': '\n'.join(out), 'toc': toc,
-            'used': used, 'demos': demos, 'label': ('附录' if cn == '附录' else '单元' + cn) + ' ' + title}
+            'demos': demos, 'label': ('附录' if cn == '附录' else '单元' + cn) + ' ' + title}
 
 
-def render_home(lines):
-    """导读。“单元顺序”表和首页的单元索引重复，网页版不渲染这张表。"""
-    blocks = parse(lines[1:])
+def render_home(lines, units):
+    """导读先讲一个线程交错的例子，后面的选读目录复用 Markdown 的问题。"""
     first = re.sub(r'^## (导读：)?', '', lines[0])
-    out, toc = [], [('home-1', first)]
-    out.append('<section id="home-1"><h2>%s</h2>' % inline(first))
-    skip = False
-    for b in blocks:
+    toc = [('home-1', first)]
+    out = [f'<section id="home-1"><h2>{inline(first)}</h2>']
+    current = 'home-1'
+    for b in parse(lines[1:]):
         if b['t'] == 'h':
-            skip = b['text'] == '单元顺序'
-            if not skip:
-                sid = 'home-%d' % (len(toc) + 1)
-                toc.append((sid, plain(b['text'])))
-                out.append('</section><section id="%s">%s' % (sid, h2(b['text'])))
-        elif not skip:
+            is_index = b['text'] == '单元顺序'
+            current = 'units' if is_index else 'home-2'
+            label = '按问题选读' if is_index else b['text']
+            toc.append((current, label))
+            out.append(f'</section><section id="{current}">{h2(label)}')
+        elif current == 'units' and b['t'] == 'table':
+            questions = [row[1] for row in b['rows'][1:]]
+            if len(questions) != len(units) - 1:
+                raise SystemExit('导读中的单元数与正文不一致')
+            out.append('<ol class="units">')
+            for u, question in zip(units, questions):
+                uid, title = u['id'], html.escape(u['title'])
+                out.append(f'<li><a href="#{uid}"><span class="n">{u["no"]}</span>'
+                           f'<span class="t"><b>{title}</b><span>{inline(question)}</span></span>'
+                           f'<span class="um" data-u="{uid}"></span></a></li>')
+            out.append('</ol>')
+        else:
             out.append(render_block(b))
     out.append('</section>')
     return '\n'.join(out), toc
@@ -459,11 +471,6 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")
 SEARCH = ('    <div class="search">%s<input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off"></div>\n'
           '    <div class="results" hidden></div>') % icon('search')
-
-
-def foot(links):
-    return ''.join('<a href="%s"%s>%s%s</a>' % (href, ' target="_blank" rel="noopener"' if href.startswith('http') else '', icon(ic), text)
-                   for href, ic, text in links)
 
 
 def secs_nav(view, items):
@@ -500,7 +507,6 @@ CSS = read('style.css') + read('demo.css')
 ICONS = read('icons.svg')
 
 # ---------- 手册 ----------
-home, home_toc = render_home(section('## 导读', '## 单元一'))
 starts = [i for i, l in enumerate(LINES) if re.match(r'^## (单元\S+|附录) ', l)]
 units = []
 for k, s in enumerate(starts):
@@ -512,17 +518,13 @@ for u in units:
 
 if MISSING:
     raise SystemExit('缺少自测答案（content/answers.json）：\n' + '\n'.join(MISSING))
-used = set().union(*(u['used'] for u in units))
-need = {r[3] for r in RULES}
-if used != need:
-    raise SystemExit('有演示没插进去：%s' % (need - used))
-
-index_rows = ''.join(
-    '<li><a href="#%s"><span class="n">%s</span><span class="t"><b>%s</b></span><span class="meta"><span class="um" data-u="%s"></span></span></a></li>' % (
-        u['id'], u['no'], html.escape(u['title']), u['id'])
-    for u in units)
-views = ['<article class="view home" id="home" data-label="导读"><header class="home-head"><h1>JUC 交互学习手册</h1></header>'
-         '<ol class="units">%s</ol>%s</article>' % (index_rows, home)]
+demo_count = check_demos(units)
+home, home_toc = render_home(section('## 导读', '## 单元一'), units)
+title = LINES[0][2:]
+views = [f'<article class="view home" id="home" data-label="导读"><header class="home-head"><h1>{html.escape(title)}</h1>'
+         f'<p><a href="#u1">从头读</a> · <a href="#units">按问题选读</a> · '
+         f'<a href="#{units[-1]["id"]}">面试速查</a></p></header>{home}'
+         + pager(None, ('#u1', '1', units[0]['title'])) + '</article>']
 for k, u in enumerate(units):
     prev = ('#home', '', '导读') if k == 0 else ('#' + units[k - 1]['id'], units[k - 1]['no'], units[k - 1]['title'])
     nxt = ('#' + units[k + 1]['id'], units[k + 1]['no'], units[k + 1]['title']) if k + 1 < len(units) else None
@@ -537,48 +539,25 @@ for u in units:
 out = ROOT / 'docs' / 'index.html'
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(page(
-    title='JUC 交互学习手册', description='用看得见的方式学 Java 并发：正文、可以一步步执行的演示、面试题和自测。',
-    favicon=FAVICON, css=CSS, icons=ICONS, home='home', mark=MARK, brand='JUC 交互学习手册', search=SEARCH,
+    title=title, description='从线程交错执行学 Java 并发，在正文里对照代码、锁与等待队列的变化。',
+    favicon=FAVICON, css=CSS, icons=ICONS, mark=MARK, search=SEARCH, repo=REPO,
     nav='\n'.join(nav), main='\n'.join(views),
-    foot=foot([('lab/index.html', 'lab', '实验室'), (REPO + '/tree/main/content', 'text', '文字版'), (REPO, 'git', 'GitHub')]),
     js=script('engine.js', 'demos.js', 'shell.js', 'app.js')), encoding='utf-8')
 
-# ---------- 实验室：同一套演示，按在手册里出现的顺序，一个演示一页 ----------
-META = {}
-for m in re.finditer(r"^  (\w+): \{title: '([^']*)'", read('demos.js'), re.M):
-    META[m.group(1)] = m.group(2)
-assert set(META) == need, '注册表和插入规则对不上：%s' % (set(META) ^ need)
+# 旧收藏夹仍可直达对应位置。这里不加载脚本包，不生成第二套内容。
+redirect = out.parent / 'lab' / 'index.html'
+redirect.parent.mkdir(exist_ok=True)
+redirect.write_text("""<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Java 并发学习手册</title>
+<script>
+const key = location.hash.slice(1);
+const demo = key === 'monitor' ? 'lifecycle' : key;
+location.replace('../index.html' + (demo && demo !== 'home' ? '#demo-' + demo : ''));
+</script>
+<a href="../index.html">阅读 Java 并发学习手册</a>
+</html>
+""", encoding='utf-8')
 
-order = [(u, lab, sec) for u in units for lab, sec in u['demos']]
-lab_views, lab_nav, groups = [], ['<a class="u" href="#home" data-view="home">全部演示</a>'], []
-for k, (u, lab, sec) in enumerate(order):
-    title = META[lab]
-    if not groups or groups[-1][0] is not u:
-        groups.append((u, []))
-        lab_nav.append('<div class="group">%s %s</div>' % (u['no'], html.escape(u['title'])))
-    groups[-1][1].append((lab, title, sec))
-    lab_nav.append('<a class="u" href="#%s" data-view="%s">%s</a>' % (lab, lab, html.escape(title)))
-    prev = ('#' + order[k - 1][1], '', META[order[k - 1][1]]) if k else ('#home', '', '全部演示')
-    nxt = ('#' + order[k + 1][1], '', META[order[k + 1][1]]) if k + 1 < len(order) else None
-    where = '<p class="u-sub"><a href="../index.html#%s">%s%s</a></p>' % (sec[0], html.escape(sec[1]), icon('out'))
-    lab_views.append('<article class="view" id="%s" data-label="%s"><header class="u-head"><h1>%s</h1>%s</header>'
-                     '<div class="lab-mount" data-lab="%s"></div>%s</article>' % (
-                         lab, html.escape(title), title, where, lab, pager(prev, nxt)))
-lab_index = ''.join('<h2><span class="no">%s</span>%s</h2><ul class="demo-list">%s</ul>' % (
-    u['no'], html.escape(u['title']), ''.join(
-        '<li><a href="#%s"><span class="t">%s</span><span class="s">%s</span></a></li>' % (lab, html.escape(t), split_no(sec[1])[0])
-        for lab, t, sec in items)) for u, items in groups)
-lab_home = ('<article class="view home" id="home" data-label="全部演示"><header class="home-head"><h1>可视化实验室</h1></header>'
-            '<div class="lab-units">%s</div></article>' % lab_index)
-
-out = ROOT / 'docs' / 'lab' / 'index.html'
-out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(page(
-    title='JUC 可视化实验室', description='Java 并发的 %d 个可以一步步执行的演示。' % len(order),
-    favicon=FAVICON, css=CSS, icons=ICONS, home='home', mark=MARK, brand='JUC 实验室', search='',
-    nav='\n'.join(lab_nav), main=lab_home + '\n' + '\n'.join(lab_views),
-    foot=foot([('../index.html', 'book', '手册'), (REPO + '/tree/main/content', 'text', '文字版'), (REPO, 'git', 'GitHub')]),
-    js=script('engine.js', 'demos.js', 'shell.js', 'lab.js')), encoding='utf-8')
-
-print('写出 docs/index.html（演示 %d 个，小节 %d 个）和 docs/lab/index.html（%d 个演示）' % (
-    len(used), sum(len(u['toc']) for u in units), len(order)))
+print(f'写出 docs/index.html（{demo_count} 个正文演示，{len(ids)} 个小节）')

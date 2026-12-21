@@ -1,5 +1,4 @@
-/* 演示引擎：手册和实验室共用。build.py 把 engine.js、demos.js 和页面自己的脚本按顺序拼进同一个函数作用域。
-   这里放所有演示都要用的东西：转义与 Java 高亮、线程标记、状态徽章、FLIP 动画、代码面板、分段控件、逐步播放器和键盘。 */
+/* 正文演示共用的图形、代码面板和播放控件。 */
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -85,10 +84,6 @@ function thrTable(names, tmap, st) {
 const TS = (st, js, note) => ({st, js: js || '', note: note || ''});
 
 /* ===================== 控件 ===================== */
-function labTop(cfg) {
-  if (cfg.bare) return '';
-  return '<div class="lab-top"><h3 class="lab-title">' + cfg.title + '</h3></div>';
-}
 function iconBtn(cls, id, label) {
   return '<button type="button" class="btn icon ghost ' + cls + '" title="' + label + '" aria-label="' + label + '">' + icon(id) + '</button>';
 }
@@ -126,84 +121,121 @@ function say(el) {
   el.classList.add('in');
 }
 
-/* ===================== 键盘：最近操作过的演示响应 ← → 空格 ===================== */
-let ACTIVE = null;
-const STOPPERS = [];
-function setActive(l) { if (ACTIVE === l) return; if (ACTIVE) ACTIVE.classList.remove('is-active'); ACTIVE = l; l.classList.add('is-active'); }
-document.addEventListener('pointerdown', e => { const l = e.target.closest('.lab'); if (l) setActive(l); }, true);
-document.addEventListener('focusin', e => { const l = e.target.closest('.lab'); if (l) setActive(l); });
+/* 键盘只控制正在操作的图。离开图或切走页面时暂停，保留读到的那一步。 */
+let activeDemo = null;
+function selectDemo(e) { activeDemo = e.target.closest('.lab'); }
+document.addEventListener('pointerdown', selectDemo, true);
+document.addEventListener('focusin', selectDemo);
 document.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || !ACTIVE || !ACTIVE.offsetParent || !ACTIVE._key) return;
-  const tg = e.target, tag = tg && tg.tagName;
-  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-  if (e.key === ' ' && tag === 'BUTTON') return;
-  if (ACTIVE._key(e)) e.preventDefault();
+  if (e.metaKey || e.ctrlKey || e.altKey || !activeDemo?._key || !activeDemo.offsetParent) return;
+  if (e.target.closest('input,select,textarea,summary') || (e.key === ' ' && e.target.closest('button,a'))) return;
+  if (activeDemo._key(e)) e.preventDefault();
 });
-/* 演示所在的视图被切走时，停掉正在自动播放的演示 */
-const stopAll = () => STOPPERS.forEach(f => f());
+function leaveDemo(el) {
+  if (activeDemo === el) activeDemo = null;
+  el._stop?.();
+}
+const stopAll = () => $$('.lab').forEach(leaveDemo);
+const inView = window.IntersectionObserver && new IntersectionObserver(entries => {
+  for (const entry of entries) if (!entry.isIntersecting) leaveDemo(entry.target);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+addEventListener('pagehide', stopAll);
 
-/* ===================== 逐步演示 ===================== */
+/* 默认读 Markdown 里的总览。按下一步或播放才展开逐步执行的代码和状态。 */
 function stepLab(root, cfg) {
-  const vars = cfg.variants ? '<div class="vars">' + segHtml(cfg.variantLabel, cfg.variants.map(v => ['v', v.key, v.label])) + '</div>' : '';
-  root.innerHTML = labTop(cfg) +
-    '<div class="lab-head">' + vars + '<div class="ctrl stepper">' +
-      '<button type="button" class="btn b-prev" title="上一步（←）">' + icon('prev') + '<span>上一步</span></button>' +
-      '<div class="prog"><button type="button" class="btn icon ghost b-play"></button><ol class="dots"></ol></div>' +
-      '<button type="button" class="btn b-next" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div>' +
-    '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>' +
-    '<div class="bench' + (cfg.stack ? ' stack' : '') + '">' + (cfg.code ? '<div class="code-col"></div>' : '') + '<div class="stage"></div></div>';
   const q = s => $(s, root);
-  const codeCol = q('.code-col'), stage = q('.stage'), T = q('.narr-t'), P = q('.narr-p'), dots = q('.dots'), narr = q('.narr');
-  const bPrev = q('.b-prev'), bNext = q('.b-next'), bPlay = q('.b-play');
-  const S = {v: cfg.variants ? cfg.variants[0].key : null, i: 0, timer: null, shown: -1};
-  let steps = cfg.steps(S.v);
-  function render() {
-    const st = steps[S.i];
-    if (codeCol) { const ps = cfg.code(S.v); codeCol.classList.toggle('multi', ps.length > 1); codeCol.innerHTML = ps.map(p => codePanel(p, st.hl)).join(''); scrollHl(codeCol); }
-    flip(stage, () => { stage.innerHTML = cfg.stage(st.s, st, S.v); });
-    if (S.shown !== S.v + ':' + S.i) { S.shown = S.v + ':' + S.i; say(narr); }
-    T.textContent = st.t;
-    P.innerHTML = st.d;
-    dots.innerHTML = steps.map((s, i) => '<li><button type="button" data-i="' + i + '" class="' + (i === S.i ? 'cur' : i < S.i ? 'done' : '') + '" aria-label="第 ' + (i + 1) + ' 步：' + esc(s.t) + '"' + (i === S.i ? ' aria-current="step"' : '') + '></button></li>').join('');
-    bPrev.disabled = S.i === 0;
-    bNext.disabled = S.i === steps.length - 1;
-    const end = S.i === steps.length - 1;
-    const pl = S.timer ? ['pause', '暂停（空格）'] : end ? ['reset', '重播（空格）'] : ['play', '自动播放（空格）'];
-    bPlay.innerHTML = icon(pl[0]);
-    bPlay.title = pl[1];
-    bPlay.setAttribute('aria-label', pl[1]);
-    pressSeg(root, b => b.dataset.v === S.v);
+  const overview = q('.overview');
+  const vars = cfg.variants ? '<div class="vars">' + segHtml(cfg.variantLabel, cfg.variants.map(v => ['v', v.key, v.label])) + '</div>' : '';
+  overview.insertAdjacentHTML('beforebegin',
+    '<div class="lab-head">' + vars + '<div class="ctrl stepper">' +
+      '<button type="button" class="btn b-all" title="返回全图">全图</button>' +
+      '<button type="button" class="btn b-prev" aria-label="上一步" title="上一步（←）">' + icon('prev') + '<span>上一步</span></button>' +
+      '<div class="prog"><button type="button" class="btn icon b-play"></button><ol class="dots"></ol><span class="step-count"></span></div>' +
+      '<button type="button" class="btn b-next" aria-label="下一步" title="下一步（→）"><span>下一步</span>' + icon('next') + '</button></div>' +
+    '<div class="narr" aria-live="polite"><p class="narr-t"></p><p class="narr-p"></p></div></div>');
+  root.insertAdjacentHTML('beforeend', '<div class="bench"><div class="code-col"></div><div class="stage"></div></div>');
+  const codeCol = q('.code-col'), stage = q('.stage'), bench = q('.bench'), narr = q('.narr');
+  const dots = q('.dots'), count = q('.step-count');
+  const bAll = q('.b-all'), bPrev = q('.b-prev'), bNext = q('.b-next'), bPlay = q('.b-play');
+  let variant = cfg.variants?.[0].key, steps, i = -1, timer = null;
+
+  function setVariant(key) {
+    variant = key;
+    steps = cfg.steps(key);
+    dots.innerHTML = steps.map((s, j) => '<li><button type="button" data-i="' + j + '" aria-label="第 ' + (j + 1) + ' 步，' + esc(s.t) + '"></button></li>').join('');
+    pressSeg(root, b => b.dataset.v === key);
   }
-  const go = i => { S.i = Math.max(0, Math.min(steps.length - 1, i)); render(); };
-  const stop = () => { if (S.timer) { clearInterval(S.timer); S.timer = null; } };
+  function playLabel() {
+    const atEnd = i === steps.length - 1;
+    bPlay.innerHTML = icon(timer ? 'pause' : atEnd ? 'reset' : 'play');
+    bPlay.title = timer ? '暂停' : atEnd ? '重播' : '播放';
+    bPlay.setAttribute('aria-label', bPlay.title);
+  }
+  function stop() {
+    if (!timer) return;
+    clearInterval(timer);
+    timer = null;
+    playLabel();
+  }
+  function showStep(next) {
+    i = Math.max(-1, Math.min(next, steps.length - 1));
+    if (i === steps.length - 1) stop();
+    overview.hidden = i >= 0;
+    bench.hidden = narr.hidden = i < 0;
+    bAll.setAttribute('aria-pressed', String(i < 0));
+    bPrev.disabled = i < 0;
+    bNext.disabled = i === steps.length - 1;
+    count.textContent = i < 0 ? '共 ' + steps.length + ' 步' : (i + 1) + ' / ' + steps.length;
+    $$('button', dots).forEach((btn, j) => {
+      btn.className = j === i ? 'cur' : j < i ? 'done' : '';
+      if (j === i) btn.setAttribute('aria-current', 'step');
+      else btn.removeAttribute('aria-current');
+    });
+    playLabel();
+    if (i < 0) return;
+    const st = steps[i], panels = cfg.code(variant);
+    codeCol.classList.toggle('multi', panels.length > 1);
+    codeCol.innerHTML = panels.map(p => codePanel(p, st.hl)).join('');
+    scrollHl(codeCol);
+    flip(stage, () => { stage.innerHTML = cfg.stage(st.s, st, variant); });
+    q('.narr-t').textContent = st.t;
+    q('.narr-p').innerHTML = st.d;
+    say(narr);
+  }
   function play() {
-    if (S.timer) { stop(); render(); return; }
-    if (S.i === steps.length - 1) S.i = 0;
-    S.timer = setInterval(() => { if (S.i >= steps.length - 1) { stop(); render(); return; } go(S.i + 1); }, 3600);
-    render();
+    if (timer) { stop(); return; }
+    timer = setInterval(() => showStep(i + 1), 3600);
+    if (i < 0 || i === steps.length - 1) showStep(0);
+    else playLabel();
   }
-  bPrev.onclick = () => { stop(); go(S.i - 1); };
-  bNext.onclick = () => { stop(); go(S.i + 1); };
+  const jump = n => { stop(); showStep(n); };
+  bAll.onclick = () => jump(-1);
+  bPrev.onclick = () => jump(i - 1);
+  bNext.onclick = () => jump(i + 1);
   bPlay.onclick = play;
-  dots.onclick = e => { const b = e.target.closest('button'); if (b) { stop(); go(+b.dataset.i); } };
-  $$('.seg button', root).forEach(b => { b.onclick = () => { stop(); S.v = b.dataset.v; steps = cfg.steps(S.v); S.i = Math.min(S.i, steps.length - 1); render(); }; });
+  dots.onclick = e => { const b = e.target.closest('button'); if (b) jump(+b.dataset.i); };
+  $$('.seg button', root).forEach(b => {
+    b.onclick = () => { setVariant(b.dataset.v); jump(Math.max(i, 0)); };
+  });
   root._key = e => {
-    if (e.key === 'ArrowRight') { stop(); go(S.i + 1); return true; }
-    if (e.key === 'ArrowLeft') { stop(); go(S.i - 1); return true; }
+    if (e.key === 'ArrowRight') { jump(i + 1); return true; }
+    if (e.key === 'ArrowLeft') { jump(i - 1); return true; }
     if (e.key === ' ') { play(); return true; }
     return false;
   };
-  STOPPERS.push(() => { if (S.timer) { stop(); render(); } });
-  render();
+  root._stop = stop;
+  setVariant(variant);
+  showStep(-1);
 }
 
-/* 挂载：手册正文里的挂载点和实验室页面都走这里 */
-function mountDemo(el, id, opt) {
-  const d = DEMOS[id];
-  if (!d) { el.innerHTML = '<p class="none">没有这个演示：' + esc(id) + '</p>'; return; }
-  const cfg = Object.assign({}, d, opt || {});
-  el.classList.add('lab');
-  el.classList.toggle('bare', !!cfg.bare);
-  el.dataset.lab = id;
-  try { (d.run || stepLab)(el, cfg); } catch (err) { el.innerHTML = '<p class="none">这个演示加载失败：' + esc(err.message) + '</p>'; if (window.console) console.error(err); }
+function mountDemo(el) {
+  const cfg = DEMOS[el.dataset.lab];
+  try {
+    (cfg.run || stepLab)(el, cfg);
+    inView?.observe(el);
+  } catch (err) {
+    el.insertAdjacentHTML('beforeend', '<p class="none">无法加载演示，请刷新页面重试。</p>');
+    console.error(el.id, err);
+  }
 }

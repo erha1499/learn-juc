@@ -1,41 +1,40 @@
-# Java 并发（JUC）系统学习手册
+# Java 并发学习手册
 
-## 导读：一条主线串起整个 JUC
+## 导读：两个线程各加一次，为什么只多了 1？
 
-并发问题的根源只有三个：**可见性、有序性、原子性**。JUC 里几乎所有东西，都是在用不同的代价解决这三个问题。按这条主线学，比按题背更容易记住。
+共享计数器 `count` 从 0 开始，T1 和 T2 各执行一次 `count++`。这次，两个线程都先读到了 0。
 
-整条主线可以这样理解：
+| 步骤 | 线程 T1 | 线程 T2 | count |
+| --- | --- | --- | --- |
+| 1 | 读到 0 | | 0 |
+| 2 | | 读到 0 | 0 |
+| 3 | 写回 1 | | 1 |
+| 4 | | 写回 1 | 1 |
 
-1. **硬件层**：CPU 有缓存、会重排序、线程会被切换 → 产生可见性、有序性、原子性问题。
-2. **语言层（JMM）**：Java 用 happens-before 规则给程序员承诺，用 volatile、synchronized、final 兑现。
-3. **锁的两种路线**：
-   - 悲观路线：synchronized（JVM 实现，靠对象头 + monitor）。
-   - 乐观路线：CAS（CPU 指令 cmpxchg），是原子类和 AQS 的地基。
-4. **AQS**：CAS + volatile state + 等待队列 + park/unpark，搭出一个通用的“排队取锁”框架；ReentrantLock、Semaphore、CountDownLatch 都只是在它上面改了“state 怎么算”。
-5. **工程层**：线程池管理线程，CompletableFuture 编排异步任务，ThreadLocal 隔离数据，并发容器替代手动加锁。
+**T2 用的是第二步读到的 0。** 它算出的也是 1，写回时就覆盖了 T1 的更新。用同一把锁保护读、加一、写回这三步，后拿到锁的线程就会读到 1，最后写回 2。[在 2.2 节对比两种执行顺序](https://erha1499.github.io/learn-juc/#demo-race)
+
+从第一个线程启动，到线程池处理一批任务，始终可以追问三个问题。**谁读了哪个值？谁能修改它？下一个线程什么时候才能继续？**
 
 ### 单元顺序
 
-| 单元 | 一句话核心 | 依赖前置 |
+| 单元 | 这一单元解决什么问题 | 依赖前置 |
 | --- | --- | --- |
-| [一 线程基础](01-thread-basics.md) | 线程是什么、怎么跑、怎么停 | 无 |
-| [二 JMM 与 volatile](02-jmm-volatile.md) | 三大问题从哪来，volatile 解决了哪两个 | 一 |
-| [三 synchronized](03-synchronized.md) | 对象头 + monitor，锁升级为了少进内核 | 二 |
-| [四 CAS 与原子类](04-cas-atomic.md) | 无锁的乐观并发，AQS 的地基 | 二 |
-| [五 ReentrantLock 与 AQS](05-aqs.md) | 纯 Java 写的锁：CAS 抢 state，抢不到就排队 park | 三、四 |
-| [六 Semaphore、CountDownLatch 与读写锁](06-aqs-synchronizers.md) | 换一种 state 的算法，就是一个新的同步器 | 五 |
-| [七 线程池](07-thread-pool.md) | 7 个参数 + 一张执行流程图 | 一、六 |
-| [八 CompletableFuture](08-completable-future.md) | Future 的缺点与异步编排 | 七 |
-| [九 ThreadLocal](09-threadlocal.md) | Thread 里挂一张 Map，弱引用与泄漏 | 一 |
-| [十 并发容器与死锁](10-concurrent-containers.md) | HashMap 并发写会坏在哪，CHM、COW、阻塞队列，死锁四条件 | 四、六 |
-| [十一 手写题](11-hands-on.md) | 用 synchronized / Lock / Semaphore 做线程协作 | 三、六 |
+| [一 线程基础](01-thread-basics.md) | 线程怎么启动、等待和停止？ | 无 |
+| [二 JMM 与 volatile](02-jmm-volatile.md) | 另一个线程能看到我的修改吗？为什么自增还会丢？ | 一 |
+| [三 synchronized](03-synchronized.md) | 同一把锁怎样保护共享数据？ | 二 |
+| [四 CAS 与原子类](04-cas-atomic.md) | 不加锁，怎样发现数值已经被别人改过？ | 二 |
+| [五 ReentrantLock 与 AQS](05-aqs.md) | 等锁的线程被唤醒，锁就归它了吗？ | 三、四 |
+| [六 Semaphore、CountDownLatch 与读写锁](06-aqs-synchronizers.md) | 怎么限制并发数、等待一组任务或允许多个线程同时读？ | 五 |
+| [七 线程池](07-thread-pool.md) | 提交的任务会立刻执行、排队还是被拒绝？ | 一、六 |
+| [八 Future 与 CompletableFuture](08-completable-future.md) | 两个查询都结束后，谁来合并结果？ | 七 |
+| [九 ThreadLocal](09-threadlocal.md) | 线程被复用后，旧请求的数据为什么还在？ | 一 |
+| [十 并发容器与死锁](10-concurrent-containers.md) | 多个线程怎么安全地改同一张表？怎样避免死锁？ | 四、六 |
+| [十一 手写实操题](11-hands-on.md) | 怎样让三个线程轮流打印 ABC？ | 三、六 |
 
-### 怎么用这份文档
+### 怎么读这份手册
 
-每个单元都按同一个节奏组织：
+第一遍只读正文和图解就能跟上，无需安装 JDK。演示就在讲解旁边，想追踪某一步时，可以对照高亮的代码看线程状态、持锁者和队列的变化。想看源码细节，再展开「深入一层」。
 
-1. **先看现象，再学原理**：能用代码复现的问题（死循环停不下来、票卖超了），先给出可运行的代码和真实结果，再解释为什么。标着「深入一层（可跳过）」的部分是源码和底层细节，第一遍可以跳过。
-2. **动手**：网页版在关键位置嵌了可以一步一步执行的演示；文中的示例代码都在仓库的 `examples/` 目录里，建议亲手跑一遍。单元十一的手写题一定要在 IDE 里自己敲。
-3. **检验**：单元末尾的「面试这样说」是原理的口述压缩版，读懂原理后再看。最后合上文档做自测题，答不上来就回看正文。
+准备面试可以先看[高频题速查表](https://erha1499.github.io/learn-juc/#u12)，再回到相应单元用「面试这样说」和自测题复习。想动手写代码，可以从单元十一开始，示例在仓库的 `examples/` 目录里。
 
-源码分析以 JDK 8 为准，示例代码都在 JDK 17 上实际跑过。
+源码分析以 JDK 8 为基准，示例在 JDK 17 上运行过。分步演示展示的是一种可能的执行过程，实际运行时线程顺序可能不同。
