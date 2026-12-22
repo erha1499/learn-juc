@@ -10,28 +10,57 @@
 <link rel="icon" href="{{favicon}}">
 <script>
 document.documentElement.classList.add("js");
-try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
+try {
+  var t = localStorage.getItem("theme");
+  if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+  var dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme:dark)").matches);
+  if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#262624");
+  if (localStorage.getItem("juc-nav-collapsed") === "1") document.documentElement.dataset.nav = "collapsed";
+} catch (e) {}
 </script>
 <style>{{css}}</style>
 </head>
 <body>
 {{icons}}
+<a class="skip" href="#main">跳到正文</a>
+<button type="button" class="icon nav-unfold" aria-label="展开目录" title="展开目录（\）"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
 <header class="topbar">
-  <button class="icon menu" type="button" aria-label="目录" title="目录" aria-controls="contents" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+  <button class="icon menu" type="button" aria-label="目录" title="目录" aria-controls="contents" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span class="bar-title"></span>
-  <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button>
+  <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
   <a class="icon gh" href="{{repo}}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg></a>
+  <span class="bar-prog" aria-hidden="true"></span>
 </header>
 <a class="icon gh gh-corner" href="{{repo}}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg></a>
 <div class="wrap">
   <nav class="side" id="contents" aria-label="目录">
-    <div class="brand"><a href="#home">{{mark}}learn-juc</a><button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button></div>
+    <div class="brand">
+      <a href="#home">{{mark}}learn-juc</a>
+      <div class="brand-acts">
+        <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <button class="icon nav-fold" type="button" aria-label="收起目录" title="收起目录（\）"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
+        <button class="icon nav-close" type="button" aria-label="关闭目录" title="关闭"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+    </div>
 {{search}}
+    <div class="nav-views" aria-label="总览">
+      <a class="nv" href="#home" data-view="home" title="导读"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>导读</span></a>
+      <a class="nv" href="#u12" data-view="u12" title="高频面试题速查表"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>速查表</span></a>
+    </div>
+    <div class="results" hidden></div>
     <div class="toc">{{nav}}</div>
+    <div class="prog">
+      <span class="prog-bar" aria-hidden="true"></span>
+      <button type="button" class="prog-go" title="继续阅读"><span class="prog-txt" aria-live="polite"></span><svg class="i prog-arr" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button type="button" class="icon prog-exp" aria-label="导出" title="导出进度"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg></button>
+      <button type="button" class="icon prog-imp" aria-label="导入" title="导入进度"><svg class="i" aria-hidden="true"><use href="#i-import"/></svg></button>
+      <input type="file" class="prog-file" accept=".json,application/json" hidden>
+    </div>
   </nav>
   <div class="scrim"></div>
-  <main>{{main}}</main>
+  <main id="main">{{main}}</main>
 </div>
+<a class="return-pill" href="#u12" hidden><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span></span></a>
 <script>{{js}}</script>
 </body>
 </html>

@@ -6,11 +6,11 @@ const lockChip = (owner, label) => '<span class="stat">' + ico(owner ? 'lock' : 
   (label ? '<code>' + esc(label) + '</code>' : '') + (owner ? th(owner) : '<span class="pill idle">空闲</span>') + '</span>';
 function qNodes(list, st, empty) {
   if (!list.length) return empty ? '<span class="none">' + empty + '</span>' : '';
-  return list.map((n, i) => (i ? '<span class="link" aria-hidden="true">→</span>' : '') +
+  return list.map((n, i) => '<span class="q-seg">' + (i ? '<span class="link" aria-hidden="true">→</span>' : '') +
     '<div class="node' + chg(st, 'n-' + n.id) + '" data-flip="n-' + n.id + '">' +
     (n.tags || []).map(t => '<span class="tag">' + t + '</span>').join('') +
     (n.thread ? th(n.thread) : '<code>null</code>') +
-    (n.ws === -1 ? '<span class="wsn" title="waitStatus = -1">SIGNAL</span>' : '') + '</div>').join('');
+    (n.ws === -1 ? '<span class="wsn" title="waitStatus = -1">SIGNAL</span>' : '') + '</div></span>').join('');
 }
 function tBar(names, map, st) {
   return '<div class="tbar">' + names.map(t => {
@@ -602,7 +602,7 @@ const ABA_STAMP_CODE = [{id: 'P', lines: [
 function abaStage(useStamp) {
   return function (s, st) {
     const node = n => '<span class="snode' + (s.bad === n ? ' bad' : '') + '" data-flip="sn-' + n + '">' + n + '</span>';
-    const chain = s.stack.map((n, i) => (i ? '<span class="link" aria-hidden="true">→</span>' : '') + node(n)).join('');
+    const chain = s.stack.map((n, i) => '<span class="q-seg">' + (i ? '<span class="link" aria-hidden="true">→</span>' : '') + node(n) + '</span>').join('');
     const t1 = s.old ? '<div class="box lane-h' + chg(st, 'T1') + '">' + th('T1') +
       '<div class="kvrow"><code>old=' + s.old + '</code><code>next=' + s.next + '</code>' + (useStamp ? '<code>v=' + s.ms + '</code>' : '') + '</div></div>' : '';
     const t2 = s.held.length ? '<div class="box lane-h' + chg(st, 'T2') + '">' + th('T2') +

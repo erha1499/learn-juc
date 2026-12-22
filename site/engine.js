@@ -60,7 +60,9 @@ function codePanel(p, hl) {
     const m = marks[i];
     return '<div class="ln' + (m ? ' hl' : '') + '"' + (m ? ' style="--c:var(--' + (TCOL[m] || 't1') + ')"' : '') + '><span class="no">' + (p.nums ? esc(p.nums[i]) : i + 1) + '</span><span class="tx">' + ((p.plain ? esc(L) : hiJava(L)) || ' ') + '</span>' + (m ? '<span class="who">' + m + '</span>' : '') + '</div>';
   }).join('');
-  return '<div class="code">' + (p.title ? '<div class="code-h">' + esc(p.title) + '</div>' : '') + '<div class="code-b">' + body + '</div></div>';
+  const maxNo = p.nums ? Math.max(...p.nums.map(n => String(n).length)) : String(p.lines.length).length;
+  const noStyle = maxNo > 2 ? ' style="--no-w:' + (maxNo * 0.65 + 1.1).toFixed(1) + 'em"' : '';
+  return '<div class="code">' + (p.title ? '<div class="code-h">' + esc(p.title) + '</div>' : '') + '<div class="code-b"' + noStyle + '>' + body + '</div></div>';
 }
 function scrollHl(col) {
   $$('.code-b', col).forEach(b => {
@@ -93,9 +95,15 @@ function say(el) {
   el.classList.add('in');
 }
 
-/* 键盘 ← / → 只控制当前操作中的图 */
+/* 键盘 ← / → / Home / End 只控制当前操作中的图 */
 let activeDemo = null;
-function selectDemo(e) { activeDemo = e.target.closest('.lab'); }
+function setActiveDemo(next) {
+  if (activeDemo === next) return;
+  if (activeDemo) activeDemo.classList.remove('kbd-on');
+  activeDemo = next;
+  if (activeDemo) activeDemo.classList.add('kbd-on');
+}
+function selectDemo(e) { setActiveDemo(e.target.closest('.lab')); }
 document.addEventListener('pointerdown', selectDemo, true);
 document.addEventListener('focusin', selectDemo);
 document.addEventListener('keydown', e => {
@@ -110,6 +118,7 @@ function stepLab(root, cfg) {
   const steps = typeof cfg.steps === 'function' ? cfg.steps() : cfg.steps;
   const panels = cfg.code ? (typeof cfg.code === 'function' ? cfg.code() : cfg.code) : [];
   const hasCode = panels.length > 0;
+  if (hasCode) root.classList.add('has-code');
   q('.lab-top').insertAdjacentHTML('beforeend',
     '<div class="stepper" role="group" aria-label="步骤">' +
       '<button type="button" class="btn icon b-prev" aria-label="上一步" title="上一步（←）">' + icon('prev') + '</button>' +
@@ -153,9 +162,13 @@ function stepLab(root, cfg) {
   bPrev.onclick = () => showStep(i - 1);
   bNext.onclick = () => showStep(i + 1);
   dots.onclick = e => { const b = e.target.closest('button'); if (b) showStep(+b.dataset.i); };
+  root._steps = steps;
+  root._goto = showStep;
   root._key = e => {
     if (e.key === 'ArrowRight') { showStep(i + 1); return true; }
     if (e.key === 'ArrowLeft') { showStep(i - 1); return true; }
+    if (e.key === 'Home') { showStep(0); return true; }
+    if (e.key === 'End') { showStep(steps.length - 1); return true; }
     return false;
   };
   showStep(0);
