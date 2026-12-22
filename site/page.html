@@ -20,13 +20,14 @@ try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") 
   <button class="icon menu" type="button" aria-label="目录" title="目录" aria-controls="contents" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
   <span class="bar-title"></span>
   <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button>
+  <a class="icon gh" href="{{repo}}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg></a>
 </header>
+<a class="icon gh gh-corner" href="{{repo}}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg></a>
 <div class="wrap">
   <nav class="side" id="contents" aria-label="目录">
     <div class="brand"><a href="#home">{{mark}}learn-juc</a><button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button></div>
 {{search}}
     <div class="toc">{{nav}}</div>
-    <div class="foot"><a href="{{repo}}" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-git"/></svg>GitHub</a></div>
   </nav>
   <div class="scrim"></div>
   <main>{{main}}</main>
