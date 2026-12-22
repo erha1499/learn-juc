@@ -7,7 +7,7 @@
 <title>Java 并发学习手册</title>
 <meta name="description" content="从线程交错执行学 Java 并发，在正文里对照代码、锁与等待队列的变化。">
 <meta name="theme-color" content="#faf9f5">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c6613f'/%3E%3Cpath d='M11 7c0 7 10 11 10 18M21 7c0 7-10 11-10 18' fill='none' stroke='%23faf9f5' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c6613f'/%3E%3Cpath d='M6.5 16H11c3 0 3-5.5 6.5-5.5h7M11 16c3 0 3 5.5 6.5 5.5h7M21.5 7.5l3 3-3 3M21.5 18.5l3 3-3 3' fill='none' stroke='%23faf9f5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>
 document.documentElement.classList.add("js");
 try {
@@ -109,7 +109,7 @@ nav.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;m
 .brand-acts{display:flex;align-items:center;gap:2px}
 .brand .nav-close{display:none}
 .mark{flex:none;width:24px;height:24px;border-radius:7px;background:var(--acc);color:#faf9f5}
-.mark svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.mark svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .nav-unfold{display:none}
 @media (min-width:861px){
   :root[data-nav="collapsed"] .wrap{grid-template-columns:0px minmax(0,1fr)}
@@ -972,7 +972,7 @@ code.js{font-size:11.5px;word-break:break-word;background:none;padding:0;color:v
 <div class="wrap">
   <nav class="side" id="contents" aria-label="目录">
     <div class="brand">
-      <a href="#home"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7c0 7 10 11 10 18"/><path d="M21 7c0 7-10 11-10 18"/></svg></span>learn-juc</a>
+      <a href="#home"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6.5 16H11c3 0 3-5.5 6.5-5.5h7M11 16c3 0 3 5.5 6.5 5.5h7"/><path d="m21.5 7.5 3 3-3 3M21.5 18.5l3 3-3 3"/></svg></span>learn-juc</a>
       <div class="brand-acts">
         <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
         <button class="icon nav-fold" type="button" aria-label="收起目录" title="收起目录（\）"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>

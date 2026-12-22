@@ -751,11 +751,13 @@ def link_refs(body, ids, valid_units):
 
 
 # ---------- 公共部件 ----------
-MARK = ('<span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 7c0 7 10 11 10 18"/>'
-        '<path d="M21 7c0 7-10 11-10 18"/></svg></span>')
+MARK = ('<span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true">'
+        '<path d="M6.5 16H11c3 0 3-5.5 6.5-5.5h7M11 16c3 0 3 5.5 6.5 5.5h7"/>'
+        '<path d="m21.5 7.5 3 3-3 3M21.5 18.5l3 3-3 3"/></svg></span>')
 FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' "
-           "fill='%23c6613f'/%3E%3Cpath d='M11 7c0 7 10 11 10 18M21 7c0 7-10 11-10 18' fill='none' stroke='%23faf9f5' "
-           "stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")
+           "fill='%23c6613f'/%3E%3Cpath d='M6.5 16H11c3 0 3-5.5 6.5-5.5h7M11 16c3 0 3 5.5 6.5 5.5h7"
+           "M21.5 7.5l3 3-3 3M21.5 18.5l3 3-3 3' fill='none' stroke='%23faf9f5' "
+           "stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
 SEARCH = (
     '    <div class="search">%s<input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off">'
     '<button type="button" class="clear" aria-label="清空" title="清空" hidden>%s</button></div>'
