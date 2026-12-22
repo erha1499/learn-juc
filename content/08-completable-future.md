@@ -21,9 +21,7 @@
 
 ## 8.2 并行查询与结果合并
 
-**用 `supplyAsync` 并行提交多个查询、用 `thenCombine` 提前登记合并动作，主线程就能在查询期间先处理自己的独立工作。**
-
-以订单详情页为例：同时查用户信息和订单列表，两个远程调用互不依赖，并行查完后再拼成页面对象：
+以订单详情页为例：同时查用户信息和订单列表，两个远程调用互不依赖，想并行查完后再拼成页面对象。用 `CompletableFuture` 可以这样写：
 
 ```java
 ExecutorService pool = new ThreadPoolExecutor(...);   // 自定义线程池
@@ -53,10 +51,13 @@ CompletableFuture.allOf(f1, f2, f3).join();
 
 **立即 `get()` 要 2.1 秒，登记回调只要 1.5 秒。** 前者让主线程白等了 1.4 秒才去做独立工作；后者让主线程先做完 0.6 秒的工作再等待，而且最后查完的线程（`pool-2`）会顺手完成合并。（单纯为了不阻塞独立工作，`Future` 也能把 `get()` 挪到独立工作之后，但无法把合并步骤挂给工作线程自动接力。）
 
-[演示 · Future 立即 get 与 CompletableFuture 登记回调对比](https://erha1499.github.io/learn-juc/#demo-cf)
+[演示 · Future 立即 get()：主线程干等 1.4 秒，总耗时 2.1 秒](https://erha1499.github.io/learn-juc/#demo-cf)
 
-> - **立即 get** 等待查询 1.4 秒 → 合并后再做其他工作 → 2.1 秒完成
-> - **登记回调** 先做其他工作 → 等待查询和合并完成 → 1.5 秒完成
+> - **立即 get** 提交两个查询 → main 阻塞等待 1.4 秒 → 合并后再做其他工作，总计 2.1 秒
+
+[演示 · CompletableFuture 登记回调：主线程先干活，总耗时 1.5 秒](https://erha1499.github.io/learn-juc/#demo-cf-async)
+
+> - **登记回调** thenCombine 只登记不等 → main 先做 0.6 秒其他工作 → pool-2 顺手合并，总计 1.5 秒
 
 ## 8.3 常用 API
 
@@ -89,7 +90,7 @@ CompletableFuture.allOf(f1, f2, f3).join();
 
 ## 8.4 异常处理
 
-**异步链中发生异常后，中间的正常回调都会被跳过，直到遇到异常处理节点；若没人 `join()` 也未挂异常回调，异常会静默消失。**
+异步链条中途抛了异常，后面的回调还会执行吗？不处理异常又会怎样？
 
 - **沿链传播**：某一步抛异常后，后面的 `thenApply`、`thenAccept` 不会执行，异常直接传给后续的 `exceptionally`、`handle` 或 `whenComplete`。
 - **拆包真实异常**：回调里拿到的异常通常包了一层 `CompletionException`，需通过 `ex.getCause()` 获取原始异常。

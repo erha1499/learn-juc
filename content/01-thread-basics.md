@@ -9,7 +9,7 @@ Java 的平台线程直接对应操作系统内核线程（1:1），创建、切
 - **进程**是资源分配的单位：启动一个 `main` 方法，就是启动一个 JVM 进程。
 - **线程**是 CPU 调度的单位：一个进程里可以有多个线程，它们共享这个进程的内存空间。
 
-正因为同一进程里的线程共享内存，并发读写冲突才会发生。两者在内存、通信和开销上的差异都由此而来：
+同一进程里的线程共享内存，通信直接，但也因此会产生并发读写冲突：
 
 | 对比 | 进程 | 线程 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Java 的平台线程直接对应操作系统内核线程（1:1），创建、切
 
 ## 1.2 Java 线程和操作系统线程
 
-**传统的 Java 平台线程与操作系统内核线程一一对应，因此不能无限制地创建。**
+在 Java 里 `new Thread()` 建出来的线程，和操作系统里的线程是一回事吗？**对平台线程来说是的（1:1 对应），所以不能无限制创建；JDK 21 起则新增了轻量的虚拟线程。**
 
 - **平台线程（1:1）**：一个 Java 线程对应一个内核线程，调度由操作系统负责。创建一个线程需要分配栈空间（默认约 1MB）并触发系统调用，成本不低，这也是工程里常用线程池复用线程的原因（见单元七）。
 - **虚拟线程（JDK 21）**：大量虚拟线程共用少量内核线程；某个虚拟线程等待网络或磁盘 IO 时，会把内核线程让给其他虚拟线程，适合 IO 密集型场景。本手册后续内容均以平台线程为准。
@@ -33,9 +33,9 @@ Java 的平台线程直接对应操作系统内核线程（1:1），创建、切
 
 ## 1.3 并发、并行与多线程的价值
 
-**并发是多个任务交替推进，并行是多核同时执行；多线程用来吃满多核 CPU，或在等 IO 时把 CPU 让给其他任务。**
+**并发**是多个任务交替推进，**并行**是多个任务在多核上同时执行。一个人轮流做饭、打扫、洗衣服，是并发；三个人同时各干一件，是并行。
 
-一个人轮流做饭、打扫、洗衣服，是并发；三个人同时各干一件，是并行。
+多线程的价值主要有两个：多核时可以并行计算；一个线程等待 IO 时，其他线程可以继续使用 CPU。
 
 单核 CPU 也能跑多线程，靠的是时间片轮转：每个线程跑一小段就换下一个。但单核下多线程不一定更快：纯计算（CPU 密集型）任务开多个线程，只会增加切换开销；经常等待网络、数据库或磁盘（IO 密集型）的任务才会明显受益。单元七估算线程池大小时会用到这一区分。
 
@@ -84,13 +84,23 @@ executor.submit(() -> 1 + 1);
 - **WAITING**：没有超时时间的等待，必须等其他线程显式唤醒，或等待目标线程结束。常见触发方式是调用对象的 `wait()`、等待另一线程结束的 `join()`，以及单元五中 ReentrantLock 底层用的 `LockSupport.park()`。
 - **TIMED\_WAITING**：带超时时间的等待，到期后自动恢复。常见触发方式是 `Thread.sleep(n)`，以及带超时的 `wait(n)`、`join(n)`、`parkNanos`。
 
-[演示 · 线程的六种状态怎样转换？](https://erha1499.github.io/learn-juc/#demo-statemachine)
+[演示 · 等 synchronized 锁：BLOCKED 从哪来、回哪去？](https://erha1499.github.io/learn-juc/#demo-statemachine)
 
 ![Java 线程 6 种状态及转换](img/thread-states.png)
 
+> - **等锁路径** NEW → start() 进入 RUNNABLE → 抢锁失败进 BLOCKED → 拿锁回 RUNNABLE → TERMINATED
+
 **BLOCKED 和 WAITING 的区别**：BLOCKED 是被动**等锁**，抢 `synchronized` 锁没抢到，锁一释放就自动参与竞争；WAITING 是主动**等通知或等另一线程结束**，必须由别的线程唤醒、等待目标结束，或被中断后才能继续。单元三会看到，在 `synchronized` 底层，这两种线程位于两个不同的区域。
 
+[演示 · park() 与 sleep()：不经过 BLOCKED](https://erha1499.github.io/learn-juc/#demo-statemachine-park)
+
+> - **等待路径** RUNNABLE → park() 进 WAITING / sleep() 进 TIMED_WAITING → 醒来直接回 RUNNABLE
+
 **`wait()` 中的线程怎样回到 RUNNABLE**：线程调用 `wait()` 时会先释放手里的 `synchronized` 锁（单元三细讲）；等它被唤醒、超时或中断后，并不会立刻继续执行，而是**先进入 BLOCKED 重新抢锁**，抢到锁后才是 RUNNABLE，再从 `wait()` 的下一行继续运行。
+
+[演示 · wait() 被唤醒后如何回到 RUNNABLE](https://erha1499.github.io/learn-juc/#demo-statemachine-wait)
+
+> - **唤醒路径** RUNNABLE → wait() 释锁进 WAITING → notify() 先变 BLOCKED → 抢回锁才回 RUNNABLE
 
 ## 1.6 中断与停止线程
 
@@ -117,10 +127,13 @@ t.start();
 t.interrupt();
 ```
 
-[演示 · sleep 被中断后，循环会停吗？](https://erha1499.github.io/learn-juc/#demo-interruptdemo)
+[演示 · catch 里恢复中断标志：循环正常退出](https://erha1499.github.io/learn-juc/#demo-interruptdemo)
 
-> - **恢复标志** 抛出异常时标志清零 → catch 重新设置标志 → 循环退出
-> - **忽略异常** 抛出异常时标志清零 → catch 什么也不做 → 循环继续
+> - **恢复标志** sleep 抛异常时标志清零 → catch 重新设置标志 → while 读到中断退出
+
+[演示 · catch 里什么都不做：中断被吞掉，循环不停](https://erha1499.github.io/learn-juc/#demo-interruptdemo-drop)
+
+> - **忽略异常** sleep 抛异常时标志清零 → catch 什么都不做 → while 读到 0 继续循环
 
 也可以自己定义一个 `boolean` 停止标志（需要加 `volatile`，原因见单元二），但它叫不醒正在 `sleep` 或阻塞等待的线程，所以中断更通用。
 

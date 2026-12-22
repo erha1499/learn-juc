@@ -6,7 +6,7 @@
 
 ## 11.1 三个线程循环打印 ABC
 
-**三个线程轮流打印 A、B、C，核心是用共享变量标明当前轮次，并确保不会叫醒错的线程导致卡死。**
+题目：启动 A、B、C 三个线程，按顺序循环打印 `ABC` 10 遍。下面由基础到进阶看四种常见写法。
 
 **写法一：`synchronized` + `wait` / `notifyAll`**
 
@@ -37,6 +37,10 @@ public class PrintABCSync {
 }
 // 输出：ABCABCABCABCABCABCABCABCABCABC
 ```
+
+[演示 · synchronized + notifyAll：打印 3 次，白醒 2 次](https://erha1499.github.io/learn-juc/#demo-abc)
+
+> - **notifyAll** A 打印后全叫醒 → C 抢锁没轮到白醒 → B 打印再全叫醒，一轮白醒 2 次
 
 **写法二：`ReentrantLock` + 三个 `Condition`（精准唤醒）**
 
@@ -76,10 +80,9 @@ public class PrintABCCondition {
 }
 ```
 
-[演示 · 轮流打印 ABC，怎样只叫醒下一个线程？](https://erha1499.github.io/learn-juc/#demo-abc)
+[演示 · 三个 Condition：精准叫醒下一个，白醒 0 次](https://erha1499.github.io/learn-juc/#demo-abc-cond)
 
-> - **notifyAll** A 打印后通知 B 和 C → C 可能白抢一次锁 → B 打印
-> - **三个 Condition** A 打印后只通知 B → C 留在自己的条件队列 → B 打印
+> - **三个 Condition** A 只 signal B → B 只 signal C → C 只 signal A，一轮白醒 0 次
 
 **写法三：`Semaphore`（许可证接力，最简洁）**
 
@@ -160,7 +163,7 @@ public class OddEven {
 
 ## 11.3 生产者-消费者
 
-**有界缓冲区的核心是队满时阻塞生产者、队空时阻塞消费者；用两个 `Condition` 可以把两类等待线程分开精准唤醒。**
+题目：实现一个有界缓冲区 `BoundedBuffer`，队列满时 `put` 阻塞，队列空时 `take` 阻塞。
 
 **写法一：`synchronized` + `wait` / `notifyAll`**
 
@@ -231,7 +234,7 @@ class BoundedBuffer<T> {
 
 ## 11.4 三个线程都执行完，第四个再执行
 
-**等待一组并发任务全部结束常用 `CountDownLatch` 或 `CompletableFuture.allOf`；让多个线程依次串行执行则可直接用 `join()`。**
+题目：启动 3 个工作线程并行执行，等它们全部完成后再执行第 4 步汇总。
 
 ```java
 // 写法一：CountDownLatch

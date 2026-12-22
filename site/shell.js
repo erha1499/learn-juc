@@ -57,10 +57,9 @@ menu.addEventListener('click', () => setNav(true));
 $('.scrim').addEventListener('click', closeNav);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && body.classList.contains('nav-open')) closeNav(); });
 
-/* 切换视图：停掉上一个视图里正在自动播放的演示，导航和标题跟着换 */
+/* 切换视图：更新导航和标题 */
 function switchView(art) {
   if (art === current) return false;
-  stopAll();
   if (current) current.classList.remove('on');
   art.classList.add('on');
   current = art;

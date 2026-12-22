@@ -6,9 +6,7 @@
 
 ## 6.1 Semaphore
 
-**`Semaphore`（信号量）把 AQS 的 `state` 当作剩余许可证数，用于限制同时访问某项资源的线程上限。**
-
-`acquire()` 领取一张许可证，没有剩余就排队等待；`release()` 归还一张许可证：
+如果想限制同一时刻最多只有 3 个线程访问某个资源，可以用 **`Semaphore`（信号量）**：它管着一叠许可证，`acquire()` 领取一张，没有剩余就排队等待；`release()` 归还一张：
 
 ```java
 Semaphore sem = new Semaphore(3);    // 3 张许可证：最多 3 个线程同时进入
@@ -67,9 +65,7 @@ try {
 
 ## 6.2 CountDownLatch
 
-**`CountDownLatch`（倒计时门闩）把 `state` 当作剩余倒计数：干活的线程减数后直接继续，等待的线程一直等到计数归零才集体放行。**
-
-构造时指定计数 N，每完成一个子任务调用一次 `countDown()` 减 1；调用 `await()` 的线程阻塞到计数归零为止。典型场景是主线程等待 N 个子任务全部完成：
+主线程拆出 3 个子任务并行执行，想等它们全部完成后再继续，可以用 **`CountDownLatch`（倒计时门闩）**：构造时指定计数 N，每完成一个子任务调用一次 `countDown()` 减 1，调用 `await()` 的线程阻塞到计数归零为止：
 
 ```java
 CountDownLatch latch = new CountDownLatch(3);
@@ -101,10 +97,13 @@ System.out.println("三个任务都完成了");
 
 像推倒一排多米诺骨牌，一次归零就能让所有等待线程陆续醒来；如果换作独占模式，A 醒来后便不会再叫醒 B 和 C。
 
-[演示 · CountDownLatch 归零后，三个等待线程怎样全部醒来？](https://erha1499.github.io/learn-juc/#demo-latch)
+[演示 · 共享模式传播：归零后 A 接着唤醒 B 和 C](https://erha1499.github.io/learn-juc/#demo-latch)
 
-> - **共享传播** 计数归零，唤醒 A → A 继续唤醒 B → B 再唤醒 C
-> - **假设不传播** 计数归零，唤醒 A → A 直接返回 → B 和 C 可能继续等待
+> - **共享传播** 计数归零唤醒 A → A 通过并唤醒 B → B 再唤醒 C
+
+[演示 · 假如不传播：A 走后，B 和 C 永远等下去](https://erha1499.github.io/learn-juc/#demo-latch-noprop)
+
+> - **不传播** 计数归零唤醒 A → A 直接离开 → B 和 C 永远卡在 WAITING
 
 `CountDownLatch` 是**一次性**的：计数归零后不能重置，后续再调用 `await()` 会直接返回。
 

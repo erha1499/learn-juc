@@ -99,7 +99,13 @@ synchronized (lockObj) { }               // 锁括号里的对象
 
 **原子性为什么会出问题**：就像导读里看到的，假设共享变量 `count` 初值为 0，T1 和 T2 各执行一次 `count++`。它拆成“读、加 1、写回”三步，两个线程交错执行就可能把结果覆盖成 1；用同一把锁包住这三步，结果才是 2。
 
-[演示 · 对比 count++ 的两种执行顺序](https://erha1499.github.io/learn-juc/#demo-race)
+[演示 · 普通 count++ 交错执行：两次自增结果变成 1](https://erha1499.github.io/learn-juc/#demo-race)
+
+> - **交错丢失** T1 与 T2 都读到 0 → T1 写回 1 → T2 用旧值写回 1 覆盖更新
+
+[演示 · 加上 synchronized：两次自增一定得到 2](https://erha1499.github.io/learn-juc/#demo-race-sync)
+
+> - **加锁互斥** T1 持锁完成读加写回 1 → T2 拿锁读到 1 → 写回 2
 
 再看一个极端交错：如果两个线程各自对初值为 0 的 `x` 执行 50 次 `x++`，最终结果最小可能是多少？
 
@@ -120,20 +126,23 @@ synchronized (lockObj) { }               // 锁括号里的对象
 
 ## 2.3 从 CPU 缓存到 JMM
 
-**每个 CPU 核心都有私有缓存和写缓冲，导致跨核读写既可能延迟可见，也可能乱序生效；JMM 用来向上层屏蔽这些硬件差异。**
+为什么一个线程改了变量，另一个线程可能暂时看不到，甚至看到颠倒的顺序？根源在 CPU 的私有缓存与写缓冲。
 
 CPU 运算远快于访问内存，所以每个核心都配有私有缓存。多核之间通过缓存一致性协议（常见的是 MESI）保证数据最终一致；但为了不让 CPU 干等同步完成，写操作会先放进核心内部的**写缓冲**，稍后再真正刷出去。
 
-这直接带来两个后果：A 核写入变量后，B 核可能还在读旧缓存（可见性问题）；A 核先后写入两个变量，B 核看到的生效顺序可能相反（有序性问题）。
+这直接带来两个后果：一个核写入变量后，另一个核可能还在读旧缓存（可见性问题）；一个核先后写入两个变量，另一个核看到的生效顺序可能相反（有序性问题）。
 
-编译器可以借助 CPU 的**内存屏障**约束读写顺序（见 2.5 节）。以 2.0 节的停止标志 `stop` 为例，下面用两个核示意普通变量与 `volatile` 的差别（缓存与写缓冲是便于理解的模型，具体指令随硬件平台而异）：
+编译器可以借助 CPU 的**内存屏障**约束读写顺序（见 2.5 节）。以 2.0 节的停止标志 `stop` 为例，下面用两个核（核 0 运行线程 A，核 1 运行线程 B）示意普通变量与 `volatile` 的差别（缓存与写缓冲是便于理解的模型，具体指令随硬件平台而异）：
 
-[演示 · A 写了 stop，B 什么时候能看见？](https://erha1499.github.io/learn-juc/#demo-visibility)
+[演示 · 普通变量 stop：线程 B 沿用旧值停不下来](https://erha1499.github.io/learn-juc/#demo-visibility)
 
-> - **普通变量** A 写入 true → B 可能一直沿用旧值 → 循环可能不停
-> - **volatile** A 写入 true → B 随后再读 stop → 读到 true 并退出
+> - **普通变量** A 写进写缓冲 → B 沿用旧缓存 → JIT 把读提到循环外导致死循环
 
-**JMM（Java Memory Model）** 把这些硬件细节抽象成统一模型：
+[演示 · 加上 volatile：A 写入后 B 立刻看见](https://erha1499.github.io/learn-juc/#demo-visibility-vol)
+
+> - **volatile** A 写完刷出写缓冲 → B 收到失效通知重读 → 读到 true 并退出
+
+不同 CPU 硬件的内存规则各不相同，Java 用 **JMM（Java Memory Model）** 向上层屏蔽这些差异：
 
 - JMM 是一套**规范**，不是 1.1 节说的 JVM 内存区域（堆和栈），不要混在一起。
 - 抽象模型：共享变量存放在**主内存**，每个线程有自己的**工作内存**（对应 CPU 缓存、寄存器、写缓冲）。线程读写变量都在工作内存中进行，再同步回主内存。
@@ -158,7 +167,7 @@ CPU 和内存之间隔着多层缓存，越靠近核心越快，容量也越小�
 
 ## 2.4 happens-before
 
-**happens-before 用来判断“操作 A 的结果是否一定对操作 B 可见”，而不必纠结底层具体用了哪条 CPU 指令。**
+写并发代码时，不可能每次都去查 CPU 缓存和内存屏障。Java 提供了 **happens-before** 规则，直接用来判断“操作 A 的结果是否一定对操作 B 可见”。
 
 如果 A happens-before B，那么 A 的结果对 B 可见，且 A 的效果看起来发生在 B 之前。它约定的是**可见性结果**，不是物理时间先后——只要不违背这一关系，JVM 依然可以自由重排。
 
@@ -191,14 +200,17 @@ if (ready) {      // ③ volatile 读
 // 传递性：① happens-before ④，所以 ④ 一定能看到 ① 写的 42
 ```
 
-[演示 · B 读到 ready 为 true，能保证打印 42 吗？](https://erha1499.github.io/learn-juc/#demo-hb)
+[演示 · ready 加 volatile：推导出一定打印 42](https://erha1499.github.io/learn-juc/#demo-hb)
 
-> - **volatile** A 写 data 再写 ready → B 读到 ready 为 true → B 读到 42
-> - **普通变量** A 写 data 再写 ready → B 读到 ready 为 true → B 仍可能读到 0
+> - **volatile** ① → ② → ③ → ④ 连成传递链 → 一定打印 42
+
+[演示 · ready 不加 volatile：链条断开，可能打印 0](https://erha1499.github.io/learn-juc/#demo-hb-plain)
+
+> - **普通变量** ② 与 ③ 缺少跨线程规则 → 传递链断开 → 可能打印 0
 
 ## 2.5 volatile 与内存屏障
 
-**`volatile` 通过在读写前后插入内存屏障同时保证可见性与有序性：写是收尾，读是开头。**
+2.4 节从规范层面说明了 `volatile` 能保证可见性，底层靠的是什么？**靠编译器在读写前后插入内存屏障。**
 
 - **可见性**：写 `volatile` 变量时，立刻刷出写缓冲并让其他核里的旧缓存失效；读 `volatile` 变量时，强制读取最新值。
 - **有序性**：编译器在 `volatile` 读写前后插入内存屏障禁止越界重排。**`volatile` 写是“收尾”**，它前面的写必须先完成；**`volatile` 读是“开头”**，它后面的读写必须等它读完。
@@ -263,10 +275,13 @@ public class Singleton {
 
 `synchronized` 只保护锁内的线程，第一次检查在锁外面，不受它约束。给 `instance` 加上 `volatile` 后，写操作前的屏障保证初始化一定在赋值引用之前完成。
 
-[演示 · 双重检查锁里，另一个线程会拿到什么？](https://erha1499.github.io/learn-juc/#demo-dcl)
+[演示 · DCL 不加 volatile：锁外拿到半成品对象](https://erha1499.github.io/learn-juc/#demo-dcl)
 
-> - **普通引用** A 发布了引用 → B 在锁外读到非空 → 字段可能尚未初始化
-> - **volatile** A 初始化后发布引用 → B 在锁外读到非空 → 初始化结果可见
+> - **无 volatile** 重排先赋值引用 → B 在锁外读到非空 → 拿到未初始化的半成品
+
+[演示 · DCL 加上 volatile：先初始化再公开引用](https://erha1499.github.io/learn-juc/#demo-dcl-vol)
+
+> - **加 volatile** 屏障确保先初始化 → 再写引用 → B 拿到的一定是完整对象
 
 ## 2.8 volatile 与 synchronized 对比
 

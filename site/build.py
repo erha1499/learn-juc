@@ -252,16 +252,15 @@ def render_demo(b):
 def check_demos(units):
     # 注册表按行写，每项以键名开头。检查双向覆盖，重复挂载会使片段链接失去唯一性。
     registry = read('demos.js').split('const DEMOS = {', 1)[1].split('\n};', 1)[0]
-    entries = re.findall(r'^  ([a-z0-9_-]+): \{(.*)', registry, re.M)
+    entries = re.findall(r"^  (?:'([a-z0-9_-]+)'|([a-z0-9_-]+)): \{(.*)", registry, re.M)
     demos = [b for u in units for b in u['demos']]
-    registered = Counter(key for key, _ in entries)
+    registered = Counter((a or b) for a, b, _ in entries)
     placed = Counter(b['key'] for b in demos)
     if not placed or registered != placed or any(n != 1 for n in placed.values()):
         raise SystemExit(f'演示注册与正文必须一一对应。注册 {registered}，正文 {placed}')
-    custom = {key for key, cfg in entries if 'run:' in cfg}
     for b in demos:
-        if b['key'] not in custom and not (b['rows'] or 'table' in b):
-            raise SystemExit('分步演示缺少默认总览：' + b['key'])
+        if not (b['rows'] or 'table' in b):
+            raise SystemExit('分步演示缺少纯文本回退总览：' + b['key'])
     return len(demos)
 
 

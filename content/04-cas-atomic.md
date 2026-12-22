@@ -32,7 +32,7 @@ AtomicInteger 400000，CAS 失败重试 598251 次
 
 ## 4.2 CAS 怎么做到原子的
 
-**CAS（Compare And Swap，比较并交换）把“比较预期值”和“写入新值”合在一条 CPU 原子指令里完成，中间不会被其他线程打断。**
+4.1 节的 `compareAndSet` 没加锁，凭什么保证“比较”和“修改”之间不被别的线程插队？**因为 CAS（Compare And Swap，比较并交换）把这两步合进了一条 CPU 原子指令里执行。**
 
 CAS 接收三个参数：内存位置、预期值和新值。只有内存里的值等于预期值时才会改成新值并返回成功，否则不做修改并返回失败。
 
@@ -87,10 +87,13 @@ int stamp = ref.getStamp();
 ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);
 ```
 
-[演示 · 栈顶从 A 变 B 又变回 A，CAS 会察觉吗？](https://erha1499.github.io/learn-juc/#demo-aba)
+[演示 · AtomicReference 遇到 ABA：栈顶被偷偷改坏](https://erha1499.github.io/learn-juc/#demo-aba)
 
-> - **只比较引用** 栈顶又是 A → T1 沿用旧的下一项 B → 把已移走的 B 放回栈顶
-> - **加上版本号** 版本从 0 变成 3 → T1 重读 A 的下一项 → 弹出 A 后栈顶是 C
+> - **只比引用** T2 弹走 A、B 再压回 A → T1 见栈顶仍是 A → 误把已被拿走的 B 放回栈顶
+
+[演示 · AtomicStampedReference：版本号抓出 ABA](https://erha1499.github.io/learn-juc/#demo-aba-stamp)
+
+> - **加版本号** 版本号从 0 变成 3 → T1 首次 CAS 失败 → 重读后正确弹出 A，栈顶变 C
 
 **自旋开销大**：竞争激烈时，大量线程反复 CAS 失败、原地空转，会把 CPU 打满（4.1 节的实验里失败次数已超过成功次数）。计数场景可以用 4.5 节的 `LongAdder` 分散热点；一般业务竞争激烈时直接换用锁。
 

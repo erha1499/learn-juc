@@ -71,7 +71,7 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 
 ## 9.3 内存泄漏与脏数据
 
-既然数据挂在线程自己的 Map 里，为什么一再强调“用完必须在 `finally` 里调用 `remove()`”？
+既然数据挂在线程自己的 Map 里，为什么用完必须在 `finally` 里调用 `remove()`？
 
 **不清理会引发两个后果：内存泄漏，以及线程池复用时的脏数据。**
 
@@ -86,10 +86,13 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 
 **唯一可靠的解法：用完在 `finally` 里调用 `remove()`**，从根源切断这条强引用链。
 
-[演示 · ThreadLocal 忘了 remove()，内存里会发生什么？](https://erha1499.github.io/learn-juc/#demo-tlref)
+[演示 · 忘了 remove()：key 被回收后，value 仍泄漏](https://erha1499.github.io/learn-juc/#demo-tlref)
 
-> - **忘记清理** 局部变量离开作用域 → GC 回收弱引用指向的 key → Entry 仍引用 value
-> - **finally 清理** 调用 remove → 从线程的 Map 删掉 Entry → 切断这条强引用链
+> - **忘记清理** 局部变量离开作用域 → GC 回收弱引用 key → 工作线程仍经 Map 强引用 value
+
+[演示 · finally 里 remove()：切断强引用，正常回收](https://erha1499.github.io/learn-juc/#demo-tlref-remove)
+
+> - **finally 清理** 调用 remove 删掉 Entry → 切断强引用链 → GC 回收 ThreadLocal 与 value
 
 ## 9.4 父子线程传递
 

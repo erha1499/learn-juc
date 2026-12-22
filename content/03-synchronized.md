@@ -6,7 +6,7 @@
 
 ## 3.1 字节码层面
 
-**同步代码块在字节码层编译成 `monitorenter` 和 `monitorexit` 两条指令，同步方法则在方法元信息上打 `ACC_SYNCHRONIZED` 标志。**
+写下 `synchronized` 后，编译器在字节码里生成了什么？**同步代码块编译成 `monitorenter` 和 `monitorexit` 两条指令，同步方法则在方法元信息上打 `ACC_SYNCHRONIZED` 标志。**
 
 - **同步代码块**：编译出 `monitorenter` 和 `monitorexit` 指令，分别对应加锁和解锁。
 - **同步方法**：没有这两条指令，而是在方法上标记 `ACC_SYNCHRONIZED`，JVM 调用方法时识别到它就自动加锁。
@@ -14,14 +14,15 @@
 
 同步代码块通常编译出**两个** `monitorexit`：一个在正常返回出口，一个在异常出口。编译器会为同步块生成异常表——块内抛出任何异常，都会先跳到异常处理路径执行 `monitorexit` 释放锁，再把异常重新抛出。这就是 `synchronized` 抛异常也会自动释放锁的原因，相当于编译器自动补上了 `finally`。
 
-[演示 · 同步块有两个 monitorexit，实际执行几个？](https://erha1499.github.io/learn-juc/#demo-bytecode)
+[演示 · 正常退出同步块：走第 1 个 monitorexit](https://erha1499.github.io/learn-juc/#demo-bytecode)
 
-> - **正常返回** 进入同步块 → 执行正常出口的解锁 → 返回
-> - **发生异常** 进入同步块 → 走异常处理路径解锁 → 重新抛出异常
+> - **正常路径** monitorenter 加锁 → 执行正常出口 monitorexit → goto 跳过异常块返回
+
+[演示 · 同步块里抛异常：走第 2 个 monitorexit](https://erha1499.github.io/learn-juc/#demo-bytecode-ex)
+
+> - **异常路径** 同步块抛异常 → 查异常表跳到异常处理路径 → 先 monitorexit 解锁再 athrow
 
 ## 3.2 Monitor
-
-**发生锁竞争或调用 `wait()` 时，JVM 会为锁对象分配一个 `ObjectMonitor`，内部用 Owner、EntryList 和 WaitSet 三个区域管理线程。**
 
 Monitor（管程，也称监视器）是操作系统中的同步机制，由一把互斥锁加上等待队列组成。Java 把它和对象绑定在一起：`synchronized (obj)` 就是进入 `obj` 的 Monitor，`obj.wait()` 和 `obj.notify()` 则是在它的等待区里等待和唤醒。
 
@@ -29,7 +30,7 @@ HotSpot 用 C++ 对象 `ObjectMonitor` 实现 Monitor，理解它要把握三个
 
 - **它不在 Java 对象内部**，而是 JVM 另外分配的一块内存，Java 对象通过对象头里的 Mark Word 指向它（Mark Word 是对象头开头记录锁状态的 8 字节，3.4 节细讲）。
 - **不是每个对象一创建就有 Monitor**。只有出现锁竞争，或在锁内调用 `wait()` 时，JVM 才会分配它，这个过程叫“锁膨胀”；没有竞争的 `synchronized` 根本用不到它（见 3.5 节）。
-- **线程待在它的哪个区域，决定了线程在 Java 里的状态**。
+- **内部用 Owner、EntryList 和 WaitSet 三个区域管理线程**，线程待在哪个区域，就决定了它在 Java 里的状态。
 
 **三个区域与线程流转**
 
@@ -148,10 +149,13 @@ synchronized (lock) {
 
 比如三个线程 A、B、C 轮流打印各自字母：A 打印完把轮次改成轮到 B，然后调用 `notify()`；如果 JVM 随机挑中了 C，C 醒来发现没轮到自己又回去 `wait()`，B 就会一直等不到通知。换成 `notifyAll()` 把 B 和 C 一起叫起来，才能保证 B 拿到锁继续打印：
 
-[演示 · 三个线程轮流打印，只用 notify 会怎样？](https://erha1499.github.io/learn-juc/#demo-notifydemo)
+[演示 · 只用 notify()：叫醒错的线程导致卡死](https://erha1499.github.io/learn-juc/#demo-notifydemo)
 
-> - **notify** C 抢到锁 → 发现没轮到自己，再次等待 → B 可能一直等不到通知
-> - **notifyAll** B 和 C 都能竞争 → C 先拿锁，又去等待 → B 仍能拿锁打印
+> - **只用 notify** A 挑中 C 唤醒 → C 没轮到又睡回去 → 三个线程全员卡死
+
+[演示 · 改用 notifyAll()：全部叫醒，轮到 B 继续](https://erha1499.github.io/learn-juc/#demo-notifydemo-all)
+
+> - **改用 notifyAll** B 和 C 全进 EntryList → C 没轮到睡回 → B 抢到锁继续打印
 
 ## 3.4 对象头里的 Mark Word
 
@@ -188,7 +192,9 @@ Mark Word 一共 64 位，要同时承载多项信息，因此按**末尾两位�
 - **第 5 行**：另一线程来抢锁，末两位变为 `10`，锁膨胀为重量级，指向 `ObjectMonitor`，抢锁线程进入 BLOCKED。
 - **第 6、7 行**：哪怕完全没有竞争，只要在锁内调用 `wait()`，锁也会直接膨胀为重量级——因为只有 `ObjectMonitor` 才有 WaitSet 存放等待线程。
 
-[演示 · 从 Mark Word 的低位辨认锁状态](https://erha1499.github.io/learn-juc/#demo-markword)
+[演示 · 从 Mark Word 的低位辨认四种锁状态](https://erha1499.github.io/learn-juc/#demo-markword)
+
+> - **锁标志位** 无锁 001 → 偏向锁 101 → 轻量级锁 00 → 重量级锁 10
 
 代码：`examples/MarkWordDemo.java`
 
@@ -208,7 +214,7 @@ Mark Word 一共 64 位，要同时承载多项信息，因此按**末尾两位�
 
 **JDK 1.6 起，`synchronized` 按竞争程度沿“无锁 → 偏向锁 → 轻量级锁 → 重量级锁”逐级升级，正在使用中的重量级锁一般不降级。**
 
-其中偏向锁因撤销成本高、在现代多线程应用中收益很小，JDK 15 起已默认关闭并废弃；但看懂每一级针对的场景与省掉的开销，就能串起整条优化思路。
+其中偏向锁因撤销成本高、在现代多线程应用中收益很小，JDK 15 起已默认关闭并废弃；不过看清这四级逐层升级的逻辑，就能明白 JVM 锁优化的思路。
 
 [演示 · 启用偏向锁时，竞争怎样改变对象头？](https://erha1499.github.io/learn-juc/#demo-upgrade)
 
