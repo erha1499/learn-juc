@@ -40,12 +40,11 @@ CompletableFuture<Page> pageF = userF
         });
 
 Page page = pageF.join();
-
-// 超过两个独立任务时用 allOf 等全部完成（返回 Void，各自结果单独 join）
-CompletableFuture.allOf(f1, f2, f3).join();
 ```
 
 `supplyAsync` 把任务提交给线程池并立刻返回 `CompletableFuture`，不阻塞当前线程；`thenCombine` 提前登记合并动作，`exceptionally` 登记异常兜底，直到最后调用 `join()` 主线程才真正停下来等。
+
+如果要同时等待超过两个独立任务（例如 3 个异步查询 `f1`、`f2`、`f3`），可以用 `CompletableFuture.allOf(f1, f2, f3).join()` 等它们全部完成，再分别对各自的 `CompletableFuture` 调用 `join()` 取结果。
 
 假设用户服务耗时 1.0 秒、订单服务耗时 1.4 秒、合并结果需要 0.1 秒，主线程另有 0.6 秒的独立工作。如果先用 `Future` 依次 `get()`，和用 `CompletableFuture` 提前登记回调相比，总耗时各是多少？
 
@@ -54,6 +53,8 @@ CompletableFuture.allOf(f1, f2, f3).join();
 [演示 · Future 立即 get()：主线程干等 1.4 秒，总耗时 2.1 秒](https://erha1499.github.io/learn-juc/#demo-cf)
 
 > - **立即 get** 提交两个查询 → main 阻塞等待 1.4 秒 → 合并后再做其他工作，总计 2.1 秒
+
+改用 `CompletableFuture` 提前登记合并回调后，主线程不必干等，时间线立刻压缩：
 
 [演示 · CompletableFuture 登记回调：主线程先干活，总耗时 1.5 秒](https://erha1499.github.io/learn-juc/#demo-cf-async)
 
@@ -69,10 +70,10 @@ CompletableFuture.allOf(f1, f2, f3).join();
 
 | 场景 | 方法 | 说明 |
 | --- | --- | --- |
-| 结果转换 | `thenApply(fn)` | 拿上一步结果，返回新的普通值 |
-| 消费结果 | `thenAccept(consumer)` / `thenRun(runnable)` | 前者拿结果无返回，后者不拿结果 |
-| 串联异步任务 | `thenCompose(fn)` | 拿上一步结果，返回一个新的 `CompletableFuture` 并展平 |
-| 合并两个独立任务 | `thenCombine(other, bifn)` | 两个都完成后合并两者的结果 |
+| 结果转换 | `thenApply(r -> ...)` | 拿上一步结果，返回新的普通值 |
+| 消费结果 | `thenAccept(r -> ...)` / `thenRun(() -> ...)` | 前者拿结果无返回，后者不拿结果 |
+| 串联异步任务 | `thenCompose(r -> asyncTask(r))` | 拿上一步结果，返回一个新的 `CompletableFuture` 并展平 |
+| 合并两个独立任务 | `thenCombine(other, (r1, r2) -> ...)` | 两个都完成后合并两者的结果 |
 | 等待多个任务 | `allOf(cfs...)` / `anyOf(cfs...)` | 全部完成 / 任一完成即返回 |
 
 注意区分 **`thenApply` 和 `thenCompose`**：如果回调函数返回普通对象（例如 `user -> user.getName()`），用 `thenApply`；如果回调函数本身又发起一次异步调用、返回新的 `CompletableFuture`（例如 `user -> queryOrdersAsync(user)`），用 `thenApply` 会套出 `CompletableFuture<CompletableFuture<T>>`，需要用 `thenCompose` 把它“拍平”成一层（类似 Stream API 的 `map` 与 `flatMap`）。
@@ -81,7 +82,7 @@ CompletableFuture.allOf(f1, f2, f3).join();
 
 | 场景 | 方法 | 说明 |
 | --- | --- | --- |
-| 异常兜底 | `exceptionally(fn)` | 仅在异常时触发，返回默认值 |
+| 异常兜底 | `exceptionally(ex -> ...)` | 仅在异常时触发，返回默认值 |
 | 统一处理 | `handle((r, ex) -> ...)` | 正常与异常都触发，可改写结果 |
 | 观察结果 | `whenComplete((r, ex) -> ...)` | 正常与异常都触发，但**不改变**原结果（常用于打日志） |
 | 取结果 | `join()` / `get()` | `get()` 抛受检异常须显式处理，`join()` 抛未受检的 `CompletionException` |

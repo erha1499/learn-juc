@@ -418,7 +418,7 @@ def render_unit(lines, num):
 def render_home(lines, units):
     """导读先讲一个线程交错的例子，后面的选读目录复用 Markdown 的问题。"""
     first = re.sub(r'^## (导读：)?', '', lines[0])
-    toc = [('home-1', first)]
+    toc = [('home-1', plain(first))]
     out = [f'<section id="home-1"><h2>{inline(first)}</h2>']
     current = 'home-1'
     for b in parse(lines[1:]):

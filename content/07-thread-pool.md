@@ -35,7 +35,7 @@ public ThreadPoolExecutor(int corePoolSize,
 | `threadFactory` | 创建线程的工厂，用来设线程名、是否守护等 | 给柜员发工牌 |
 | `handler` | 线程数和队列都满时的拒绝策略 | 等候区也满了怎么办 |
 
-创建好线程池后，调用 `execute(Runnable)` 提交不需要返回值的任务，或调用 `submit(...)` 提交需要通过 `Future` 取结果的任务（两者区别见 7.7 节）：
+创建好线程池后，调用 `execute(Runnable)` 提交不需要返回值的任务，或调用 `submit(...)` 提交需要通过 `Future`（异步获取结果的凭证，见单元八）取结果的任务（两者区别见 7.7 节）：
 
 ```java
 pool.execute(() -> System.out.println("run by " + Thread.currentThread().getName()));
@@ -50,7 +50,7 @@ Future<Integer> f = pool.submit(() -> 1 + 1);
 
 `execute(task)` 的四步判断顺序：
 
-1. 当前线程数 < `corePoolSize` → **新建核心线程**执行该任务（即使已有核心线程空闲，也会新建）。
+1. 当前线程数 < `corePoolSize` → **新建核心线程**执行该任务（未达到核心数前优先把常驻线程预热补齐，即使已有核心线程空闲也会新建）。
 2. 否则，尝试把任务**放入队列**。
 3. 队列满了 → 若线程数 < `maximumPoolSize`，**新建非核心线程**直接执行这个新任务。
 4. 线程数也已达到上限 → **执行拒绝策略**。
@@ -111,11 +111,11 @@ Future<Integer> f = pool.submit(() -> 1 + 1);
 | `DelayedWorkQueue` | 按延迟时间排序的堆，无界 | `ScheduledThreadPool` |
 | `PriorityBlockingQueue` | 按优先级排序的堆，无界 | 需要按优先级消费任务 |
 
-**为什么不推荐用 `Executors` 内置线程池**：
+**为什么不推荐用 `Executors` 内置线程池**：`Executors` 提供了几种快捷工厂方法，但把队列或线程数上限隐藏掉了：
 
-- `FixedThreadPool`、`SingleThreadExecutor`：队列默认近乎无界，请求堆积会耗尽堆内存导致 **OOM**。
-- `CachedThreadPool`：最大线程数是 `Integer.MAX_VALUE`，高并发下无限建线程同样导致 **OOM**。
-- `ScheduledThreadPool`：队列无界，隐患相同。
+- `FixedThreadPool`（固定线程数）、`SingleThreadExecutor`（单线程顺序执行）：队列默认近乎无界，请求堆积会耗尽堆内存导致 **OOM**。
+- `CachedThreadPool`（按需弹性扩缩）：最大线程数是 `Integer.MAX_VALUE`，高并发下无限建线程同样导致 **OOM**。
+- `ScheduledThreadPool`（定时与延迟任务）：队列无界，隐患相同。
 
 推荐写法是直接 `new ThreadPoolExecutor(...)`，明确指定有界队列、拒绝策略和带业务前缀的线程名（排查问题时 `jstack` 一眼就能定位是哪个业务池的线程）：
 
@@ -216,7 +216,7 @@ final void runWorker(Worker w) {
 | 非核心逻辑异步化（如下单后发通知、记操作日志） | 主流程直接返回，耗时次要逻辑交给线程池，失败不影响主链路 | 线程池 / Spring `@Async` |
 | 接口聚合查询（如订单页同时查用户、商品、物流） | 多个互不依赖的远程调用并行发出，总耗时由之和降到最慢那一个 | 线程池 + `CompletableFuture`（见单元八） |
 
-以批量分页导入为例，核心骨架如下：
+以常见的分页同步业务为例（省略了 Spring/MyBatis 的 Mapper 和客户端注入声明），核心骨架如下：
 
 ```java
 int pages = (int) Math.ceil(total / (double) PAGE_SIZE);

@@ -1,8 +1,8 @@
 # 附录 高频面试题速查表
 
-这张表是各单元「面试这样说」的压缩版，面试前快速过一遍：先用一句话答出框架，追问时再展开成单元末尾那段口述；答不上来就回到对应单元重读。场景题另见：“项目里哪里用到多线程”看 7.9，“控制方法并发数”看 6.1，“T1、T2、T3 按顺序执行”看 11.4，“核心 5、最大 10、队列 20，提交 40 个任务会怎样”看单元七的面试题。
+这张表是各单元「面试这样说」的压缩版，面试前快速过一遍：先用一句话答出框架，追问时再展开成单元末尾那段口述；答不上来就回到对应单元重读。场景题另见：“项目里哪里用到多线程”看 7.9，“控制方法并发数”看 6.1，“T1、T2、T3 按顺序执行”看 11.4，“核心 5、最大 10、队列 20，提交 40 个任务会怎样”看[单元七的面试题](https://erha1499.github.io/learn-juc/#u7-interview)。
 
-表按真实面试里被问到的次数排序。「篇数」来自一份 2026 年的大厂面经合集：1240 篇开发和测开面经里，有 544 篇问到了 Java，数的是其中问过这道题的篇数，一篇里问几次只算一次。
+表按真实面试里被问到的次数排序。「篇数」来自一份 2026 年的大厂面经合集：1240 篇开发和测开面经里，有 544 篇问到了 Java，数的是其中问过这道题的篇数，一篇里问几次只算一次。末尾 4 条篇数为 0 的题目是面试追问里常考的基础辨析，一并补在表尾。
 
 | 问题 | 一句话答法 | 篇数 | 单元 |
 | --- | --- | --- | --- |
@@ -20,8 +20,8 @@
 | CAS 是什么，有什么问题 | CPU 的 cmpxchg 原子指令；问题是 ABA、自旋开销、只能管一个变量 | 19 | 四 |
 | synchronized 和 ReentrantLock 区别 | JVM vs API；后者支持公平、可中断、超时、多个 Condition，但要手动 unlock | 19 | 五 |
 | ThreadLocal 内存泄漏 | key 被回收后 value 仍被线程强引用，线程池线程不死就泄漏；用完 remove | 19 | 九 |
-| 锁升级过程 | 无锁 → 偏向（写线程 ID）→ 轻量级（CAS Lock Record）→ 重量级（monitor + park），一般不降级 | 16 | 三 |
-| 怎么保证线程安全 | 三条路：加锁互斥（synchronized、ReentrantLock）；不加锁用 CAS（原子类）；不共享（局部变量、ThreadLocal、不可变对象）。只要可见性时用 volatile | 14 | 二、四、五、九 |
+| 锁升级过程 | 无锁 → 偏向（写线程 ID）→ 轻量级（CAS Lock Record）→ 重量级（monitor 挂起，BLOCKED），一般不降级 | 16 | 三 |
+| 怎么保证线程安全 | 三条路：加锁互斥（synchronized、ReentrantLock）；不加锁用 CAS（原子类）；不共享（局部变量、ThreadLocal、不可变对象如 String）。只要可见性时用 volatile | 14 | 二、四、五、九 |
 | 什么是可重入，synchronized 怎么实现 | 同一个线程能再次拿到自己持有的锁；monitor 记录持有者和重入计数，重入时加一，减到 0 才释放 | 12 | 三 |
 | AQS 是什么 | volatile state + 双向等待队列 + CAS + park/unpark；子类只实现 tryAcquire/tryRelease | 12 | 五 |
 | 公平锁和非公平锁实现区别 | 公平锁抢锁前先 hasQueuedPredecessors()；非公平可插队，少一次挂起唤醒，吞吐更高 | 12 | 五 |
@@ -37,13 +37,13 @@
 | 读写锁 state 怎么用 | 高 16 位读、低 16 位写；写锁可降级，读锁不可升级 | 6 | 六 |
 | 父子线程传递 ThreadLocal | InheritableThreadLocal 只在创建线程时复制；线程池用 TTL 在提交任务时复制 | 6 | 九 |
 | AtomicLong 和 LongAdder | LongAdder 把热点分散到 base + Cell\[\]，高并发更快，但 sum 不是精确快照 | 5 | 四 |
-| Java 线程和 OS 线程一样吗 | 平台线程 1:1 对应内核线程；JDK 21 虚拟线程是 M:N | 3 | 一 |
+| Java 线程和 OS 线程一样吗 | 平台线程 1:1 对应内核线程；JDK 21 虚拟线程是 M:N（多对多） | 3 | 一 |
 | Monitor 有哪几个区域 | Owner 持有锁；EntryList 放等锁的线程（BLOCKED）；WaitSet 放调了 wait 的线程（WAITING）；notify 只是把线程挪回 EntryList | 3 | 三 |
 | 抢不到 synchronized 锁的线程会怎样 | 先自旋几轮，还拿不到就进 EntryList 挂起（BLOCKED）；锁释放时被唤醒，和新来的线程一起重新抢 | 3 | 三 |
 | ABA 怎么解决 | 加版本号：AtomicStampedReference | 3 | 四 |
 | Semaphore / CountDownLatch 原理 | AQS 共享模式；state 分别是剩余许可、剩余计数 | 3 | 六 |
 | 为什么不用 Executors | Fixed/Single 队列无界、Cached 线程数无界，都可能 OOM | 3 | 七 |
-| CF 为什么要自定义线程池 | 默认 commonPool 全局共享且只有核数 - 1 个线程，IO 任务会拖垮它 | 3 | 八 |
+| CompletableFuture 为什么要自定义线程池 | 默认 commonPool 全局共享且只有核数 - 1 个线程，IO 任务会拖垮它 | 3 | 八 |
 | 如何停止线程 | interrupt + 线程内检查中断标志；catch 到 InterruptedException 后要重新设置标志 | 2 | 一 |
 | 线程池怎么复用线程 | Worker 的 runWorker 循环调 getTask 从队列取任务，直接调 task.run() | 2 | 七 |
 | start 和 run 的区别 | start 让 JVM 申请一个新线程，由新线程执行 run；直接 run 只是普通方法调用 | 1 | 一 |

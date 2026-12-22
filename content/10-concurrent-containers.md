@@ -35,7 +35,7 @@
 
 - **丢数据**：`put` 先判断目标桶是否为空，为空再写入。两个线程同时看到同一个空桶，后写会覆盖先写。并发扩容时丢得更严重：两个线程各自新建数组搬家，最终只留下一份，另一份搬过去的元素全丢了。
 - **`size()` 不准**：`++size` 与单元二的 `count++` 一样，拆成读、加、写三步，并发自增丢失更新，导致 `size()` 与实际元素数对不上。
-- **结构损坏**：红黑树节点间有多根父子指针，并发修改可能把父指针绕成环，线程在 `TreeNode.root` 里向上找根节点永远找不到，CPU 飙到 100%；节点类型也可能错乱抛出 `ClassCastException`。
+- **结构损坏**：红黑树节点间有多根父子指针，并发修改可能把父指针绕成环，线程在 `TreeNode.root` 里向上找根节点永远找不到，CPU 飙到 100%；并发树化时链表节点（`Node`）和红黑树节点（`TreeNode`）也可能混写错乱，强转时抛出 `ClassCastException`。
 
 JDK 7 还有一种经典的链表死循环：扩容时链表采用头插法（把节点插在链表开头，会倒转节点顺序），两个线程同时扩容可能把链表连成环，后续 `get` 该桶就会死循环。JDK 8 改为尾插法后链表不再成环，但上面的实验说明，JDK 17 的红黑树依然会被并发写坏卡死。因此多线程读写 Map 必须换用 `ConcurrentHashMap`。
 
@@ -97,7 +97,7 @@ JDK 7 还有一种经典的链表死循环：扩容时链表采用头插法（�
 
 | 容器 | 核心机制 | 适用场景 |
 | --- | --- | --- |
-| `Vector` / `Hashtable` / `Collections.synchronizedList`、`synchronizedMap` | 每个方法锁整个集合对象；遍历时仍需外部手动加锁 | 并发度低、图省事 |
+| `Vector` / `Hashtable` / `Collections.synchronizedList`、`synchronizedMap` | 每个方法锁整个集合对象；遍历时仍需外部手动加锁（迭代器由多次 `hasNext()` + `next()` 组成，期间其他线程增删会抛并发修改异常） | 并发度低、图省事 |
 | `CopyOnWriteArrayList` | 写时加锁并复制整份新数组，修改后用 `volatile` 引用替换；读完全不加锁 | 读极多、写极少（如监听器列表、白名单） |
 | `ConcurrentLinkedQueue` | 链表 + CAS，无锁非阻塞 | 高并发队列，不需要阻塞等待 |
 | `ArrayBlockingQueue` | 一把 `ReentrantLock` + `notEmpty`/`notFull` 两个 `Condition` | 有界生产者-消费者 |
@@ -126,6 +126,10 @@ new Thread(() -> {
 }).start();
 ```
 
+[演示 · 加锁顺序相反：互相等待形成死锁](https://erha1499.github.io/learn-juc/#demo-deadlock)
+
+> - **顺序相反** T1 拿 a，T2 拿 b → 各等对方手里的锁 → 形成循环等待死锁
+
 **产生的四个必要条件**（同时满足才会死锁）：
 
 1. **互斥**：一把锁同一时刻只能被一个线程持有。
@@ -151,10 +155,6 @@ void transfer(Account from, Account to, int amount) {
     }
 }
 ```
-
-[演示 · 加锁顺序相反：互相等待形成死锁](https://erha1499.github.io/learn-juc/#demo-deadlock)
-
-> - **顺序相反** T1 拿 a，T2 拿 b → 各等对方手里的锁 → 形成循环等待死锁
 
 [演示 · 固定加锁顺序：都先拿 a，打破循环等待](https://erha1499.github.io/learn-juc/#demo-deadlock-order)
 
@@ -183,7 +183,7 @@ void transfer(Account from, Account to, int amount) {
 
 **问：死锁产生的条件是什么？怎么诊断？**
 
-> 死锁是多个线程互相持有对方需要的锁并都在等待。产生需要四个条件：互斥、占有并等待、不可剥夺、循环等待。预防就是破坏后三个之一，最常用的是所有线程按固定顺序加锁，或者用 tryLock 加超时。排查时先用 jps 找到进程号，再用 jstack 看线程栈，它会直接打印 Found one Java-level deadlock，以及每个线程持有和等待的锁；也可以用 JConsole、VisualVM 的死锁检测。
+> 死锁是多个线程互相持有对方需要的锁并都在等待。产生需要四个条件：互斥、占有并等待、不可剥夺、循环等待。预防就是破坏后三个之一，最常用的是所有线程按固定顺序加锁，或者用 tryLock 加超时。排查时先用 jps 找到进程号，再用 jstack -l 看线程栈（加 -l 可同时查出 ReentrantLock 引起的死锁），它会直接打印 Found one Java-level deadlock，以及每个线程持有和等待的锁；也可以用 JConsole、VisualVM 的死锁检测。
 
 ## 自测
 

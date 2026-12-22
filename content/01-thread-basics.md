@@ -72,6 +72,8 @@ executor.submit(() -> 1 + 1);
 
 **Java 在 `Thread.State` 枚举中定义了 6 种线程状态：新建、运行、结束，以及三种不同原因的等待。**
 
+本节先建立 6 种状态的全局地图。下面提到的 `synchronized`、`wait()`、`LockSupport.park()` 等同步机制会在单元三、五逐一展开，这里先记住它们对应的状态即可。
+
 先看生命周期的三个基本状态：
 
 - **NEW**：刚 `new` 出来，还没调用 `start()`。
@@ -81,8 +83,8 @@ executor.submit(() -> 1 + 1);
 再看三种等待状态：
 
 - **BLOCKED**：**只在等 `synchronized` 锁时出现**。抢锁失败时进入，锁释放后会自动再次竞争。
-- **WAITING**：没有超时时间的等待，必须等其他线程显式唤醒，或等待目标线程结束。常见触发方式是调用对象的 `wait()`、等待另一线程结束的 `join()`，以及单元五中 ReentrantLock 底层用的 `LockSupport.park()`。
-- **TIMED\_WAITING**：带超时时间的等待，到期后自动恢复。常见触发方式是 `Thread.sleep(n)`，以及带超时的 `wait(n)`、`join(n)`、`parkNanos`。
+- **WAITING**：没有超时时间的等待，必须等其他线程显式唤醒，或等待目标线程结束。常见触发方式是调用对象的 `wait()`、等待另一线程结束的 `join()`（见 1.7 节），以及单元五中 ReentrantLock 底层用的 `LockSupport.park()`。
+- **TIMED\_WAITING**：带超时时间的等待，到期后自动恢复。常见触发方式是 `Thread.sleep(n)`，以及带超时的 `wait(n)`、`join(n)`。
 
 [演示 · 等 synchronized 锁：BLOCKED 从哪来、回哪去？](https://erha1499.github.io/learn-juc/#demo-statemachine)
 
@@ -130,6 +132,8 @@ t.interrupt();
 [演示 · catch 里恢复中断标志：循环正常退出](https://erha1499.github.io/learn-juc/#demo-interruptdemo)
 
 > - **恢复标志** sleep 抛异常时标志清零 → catch 重新设置标志 → while 读到中断退出
+
+反过来，如果 `catch` 里忘了恢复标志，中断信号就会被吞掉：
 
 [演示 · catch 里什么都不做：中断被吞掉，循环不停](https://erha1499.github.io/learn-juc/#demo-interruptdemo-drop)
 

@@ -246,10 +246,10 @@ const M2_STEPS = [
 ];
 
 /* ===================== 2.3 可见性（2 张图，隐藏空队列噪音） ===================== */
-const MESI_L = {M: 'M 已修改', E: 'E 独占', S: 'S 共享', I: 'I 失效'};
+const MESI_L = {M: '已修改', E: '独占', S: '共享', I: '失效'};
 function visStage(s, st) {
   const core = (n, c, thr) => '<div class="core-c"><div class="core-h">核 ' + n + ' ' + th(thr) + '</div>' +
-    '<div class="cline' + chg(st, 'cache' + n) + '"><span class="mesi m-' + c.st + '" title="' + MESI_L[c.st] + '">' + c.st + '</span><code>stop = ' + c.v + '</code></div>' +
+    '<div class="cline' + chg(st, 'cache' + n) + '"><span class="mesi m-' + c.st + '" title="MESI：' + c.st + '（' + MESI_L[c.st] + '）">' + MESI_L[c.st] + '</span><code>stop = ' + c.v + '</code></div>' +
     (c.sb ? '<div class="lane-h' + chg(st, 'sb' + n) + '"><span class="rk">写缓冲</span><span class="chip">' + esc(c.sb) + '</span></div>' : '') +
     (c.iq ? '<div class="lane-h' + chg(st, 'iq' + n) + '"><span class="rk">失效队列</span><span class="chip warn">' + esc(c.iq) + '</span></div>' : '') + '</div>';
   return '<div class="stack-v"><div class="grid2">' + core(0, s.c0, 'A') + core(1, s.c1, 'B') + '</div>' +
@@ -269,19 +269,19 @@ const VIS_VOL_CODE = [{id: 'V', lines: [
 ]}];
 const V0 = {c0: {st: 'S', v: 'false'}, c1: {st: 'S', v: 'false'}, mem: 'false', bsees: '读旧缓存 false，继续循环', loop: 'run'};
 const VIS_PLAIN_STEPS = [
-  {t: '起点：两核 L1 缓存都是 false', d: '两个核都缓存了 <code>stop = false</code>（S 共享态），B 在核 1 上不断循环。', hl: [{p: 'V', i: 2, t: 'B'}], s: V0},
+  {t: '起点：两核私有缓存都是 false', d: '两个核的私有缓存里都是 <code>stop = false</code>，B 在核 1 上不断循环。', hl: [{p: 'V', i: 2, t: 'B'}], s: V0},
   {t: 'A 写入 true：先停在写缓冲', d: '核 0 先把 <code>stop = true</code> 放进写缓冲立刻返回；缓存和主内存都还是 false。', hl: [{p: 'V', i: 1, t: 'A'}], chg: ['sb0'],
     s: {c0: {st: 'S', v: 'false', sb: 'stop = true'}, c1: {st: 'S', v: 'false'}, mem: 'false', bsees: '缓存还是 false，继续循环', loop: 'run'}},
-  {t: '核 1 收到失效通知，先排进失效队列', d: '核 0 刷出写缓冲并发失效通知，核 1 先收下排队还没处理，缓存行仍是 false。', hl: [{p: 'V', i: 2, t: 'B'}], chg: ['cache0', 'iq1'],
-    s: {c0: {st: 'M', v: 'true'}, c1: {st: 'S', v: 'false', iq: '失效 stop'}, msg: ['核 0 → 核 1：Invalidate(stop)（核 1 排队未处理）'], mem: 'false', bsees: '仍读到旧缓存 false', loop: 'run'}},
+  {t: '核 1 收到作废通知，先排进失效队列', d: '核 0 刷出写缓冲并发出作废通知，核 1 先收下排进失效队列还没处理，本地缓存仍是 false。', hl: [{p: 'V', i: 2, t: 'B'}], chg: ['cache0', 'iq1'],
+    s: {c0: {st: 'M', v: 'true'}, c1: {st: 'S', v: 'false', iq: '作废 stop'}, msg: ['核 0 → 核 1：作废 stop 旧缓存（核 1 排队未处理）'], mem: 'false', bsees: '仍读到旧缓存 false', loop: 'run'}},
   {t: '更致命：JIT 把读提到循环外', d: '循环跑热后，JIT 发现循环内没人改 stop，直接把 false 缓存在寄存器 <code>r</code> 里，<b>永远不再读内存</b>。', hl: [{p: 'V', i: 3, t: 'B'}], chg: ['bview'],
     s: {c0: {st: 'S', v: 'true'}, c1: {st: 'S', v: 'true'}, mem: 'true', bsees: '寄存器 r 永远是 false，死循环', loop: 'forever'}}
 ];
 const VIS_VOL_STEPS = [
-  {t: '起点：两核 L1 缓存都是 false', d: '两核 L1 缓存都是 <code>stop = false</code>，B 在核 1 上循环。', hl: [{p: 'V', i: 2, t: 'B'}], s: V0},
-  {t: 'volatile 写：立刻刷出写缓冲', d: '写屏障（x86 为 <code>lock addl</code>）强制刷出写缓冲并通知核 1 失效。', hl: [{p: 'V', i: 1, t: 'A'}], chg: ['cache0', 'iq1'],
-    s: {c0: {st: 'M', v: 'true'}, c1: {st: 'S', v: 'false', iq: '失效 stop'}, msg: ['写屏障：刷出写缓冲 → 通知核 1 失效'], mem: 'false', bsees: '下次读前先过读屏障', loop: 'run'}},
-  {t: 'volatile 读：先清空失效队列再重读', d: '核 1 处理失效队列，把本地缓存行置为 I（失效），缓存不命中从而取到最新值 true。', hl: [{p: 'V', i: 2, t: 'B'}], chg: ['cache1', 'bview'],
+  {t: '起点：两核私有缓存都是 false', d: '两核私有缓存里都是 <code>stop = false</code>，B 在核 1 上循环。', hl: [{p: 'V', i: 2, t: 'B'}], s: V0},
+  {t: 'volatile 写：立刻刷出写缓冲', d: '写屏障强制立刻刷出写缓冲，并通知核 1 作废旧缓存（x86 底层通过带 <code>lock</code> 前缀的指令实现）。', hl: [{p: 'V', i: 1, t: 'A'}], chg: ['cache0', 'iq1'],
+    s: {c0: {st: 'M', v: 'true'}, c1: {st: 'S', v: 'false', iq: '作废 stop'}, msg: ['写屏障：刷出写缓冲 → 通知核 1 作废旧缓存'], mem: 'false', bsees: '下次读前先过读屏障', loop: 'run'}},
+  {t: 'volatile 读：先清空失效队列再重读', d: '读屏障让核 1 先处理失效队列、作废本地旧缓存，重新读取最新值 true。', hl: [{p: 'V', i: 2, t: 'B'}], chg: ['cache1', 'bview'],
     s: {c0: {st: 'S', v: 'true'}, c1: {st: 'S', v: 'true'}, msg: ['读屏障：清空失效队列 → 读取最新值 true'], mem: 'true', bsees: '读到 true，准备退出', loop: 'exit'}},
   {t: 'JIT 也禁止把读提到循环外', d: 'volatile 约束编译器每圈都真正读一次 stop，B 必然看到 true 并退出。', hl: [{p: 'V', i: 2, t: 'B'}],
     s: {c0: {st: 'S', v: 'true'}, c1: {st: 'S', v: 'true'}, mem: 'true', bsees: '读到 true，正常退出循环', loop: 'exit'}}

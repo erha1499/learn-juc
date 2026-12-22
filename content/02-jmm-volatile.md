@@ -14,11 +14,11 @@
 
 ```java
 public class ForeverLoop {
-    static boolean stop = false;            // 加上 volatile 后循环就能停下
+    static boolean stop = false;
 
     public static void main(String[] args) throws InterruptedException {
         new Thread(() -> {
-            try { Thread.sleep(100); } catch (InterruptedException ignored) {}
+            try { Thread.sleep(100); } catch (InterruptedException ignored) {} // 演示用单次休眠，省略中断恢复
             stop = true;
             System.out.println("已把 stop 改为 true");
         }).start();
@@ -46,7 +46,7 @@ JDK 17 实测：程序打印了“已把 stop 改为 true”，但 3 秒后主�
 public class TicketDemo {
     private int tickets = 10000;
 
-    public void sell() {                    // 改成 synchronized void sell() 就正确了
+    public void sell() {
         if (tickets > 0) {
             tickets--;
         }
@@ -103,6 +103,8 @@ synchronized (lockObj) { }               // 锁括号里的对象
 
 > - **交错丢失** T1 与 T2 都读到 0 → T1 写回 1 → T2 用旧值写回 1 覆盖更新
 
+加上 `synchronized` 把读、加 1、写回绑成整体后，另一个线程连读旧值的机会都没有：
+
 [演示 · 加上 synchronized：两次自增一定得到 2](https://erha1499.github.io/learn-juc/#demo-race-sync)
 
 > - **加锁互斥** T1 持锁完成读加写回 1 → T2 拿锁读到 1 → 写回 2
@@ -126,17 +128,19 @@ synchronized (lockObj) { }               // 锁括号里的对象
 
 ## 2.3 从 CPU 缓存到 JMM
 
-为什么一个线程改了变量，另一个线程可能暂时看不到，甚至看到颠倒的顺序？根源在 CPU 的私有缓存与写缓冲。
+2.0 节的 `ForeverLoop` 里，JIT 把读取提到循环外导致循环停不下来。就算关闭这类编译器优化，在多核 CPU 上，一个线程改了变量，另一个线程依然可能暂时看不到，甚至看到颠倒的顺序——根源在硬件层的**私有缓存、写缓冲与失效队列**。
 
-CPU 运算远快于访问内存，所以每个核心都配有私有缓存。多核之间通过缓存一致性协议（常见的是 MESI）保证数据最终一致；但为了不让 CPU 干等同步完成，写操作会先放进核心内部的**写缓冲**，稍后再真正刷出去。
+CPU 运算远快于访问内存，所以每个核心都配有私有缓存。多核之间通过缓存一致性协议（常见的是 MESI）保证数据最终一致；但为了不让 CPU 干等同步完成，写操作会先放进核心内部的**写缓冲**稍后刷出，其他核收到的缓存作废通知也会先排进**失效队列**稍后处理。
 
-这直接带来两个后果：一个核写入变量后，另一个核可能还在读旧缓存（可见性问题）；一个核先后写入两个变量，另一个核看到的生效顺序可能相反（有序性问题）。
+这直接带来两个后果：一个核写入变量后，另一个核可能还在读旧缓存（可见性问题）；一个核先后写入两个变量，另一个核看到的生效顺序可能相反（有序性问题）。而 `volatile` 会同时约束硬件与编译器两层：一边插入 CPU **内存屏障**强制同步缓存（见 2.5 节），一边禁止 JIT 把循环里的读取缓存到寄存器中。
 
-编译器可以借助 CPU 的**内存屏障**约束读写顺序（见 2.5 节）。以 2.0 节的停止标志 `stop` 为例，下面用两个核（核 0 运行线程 A，核 1 运行线程 B）示意普通变量与 `volatile` 的差别（缓存与写缓冲是便于理解的模型，具体指令随硬件平台而异）：
+以 2.0 节的停止标志 `stop` 为例，下面用两个核（核 0 运行线程 A，核 1 运行线程 B）先看普通变量为什么会一直读到旧值（缓存与队列是便于理解的模型，具体指令随硬件平台而异）：
 
 [演示 · 普通变量 stop：线程 B 沿用旧值停不下来](https://erha1499.github.io/learn-juc/#demo-visibility)
 
 > - **普通变量** A 写进写缓冲 → B 沿用旧缓存 → JIT 把读提到循环外导致死循环
+
+给 `stop` 加上 `volatile` 后，读写双方都会跳过延迟队列并禁止 JIT 外提：
 
 [演示 · 加上 volatile：A 写入后 B 立刻看见](https://erha1499.github.io/learn-juc/#demo-visibility-vol)
 
@@ -203,6 +207,8 @@ if (ready) {      // ③ volatile 读
 [演示 · ready 加 volatile：推导出一定打印 42](https://erha1499.github.io/learn-juc/#demo-hb)
 
 > - **volatile** ① → ② → ③ → ④ 连成传递链 → 一定打印 42
+
+如果去掉 `ready` 上的 `volatile`，跨线程的那条链就会断开：
 
 [演示 · ready 不加 volatile：链条断开，可能打印 0](https://erha1499.github.io/learn-juc/#demo-hb-plain)
 
@@ -271,13 +277,13 @@ public class Singleton {
 
 原因在于 `instance = new Singleton()` 实际包含三步：分配内存、调用构造方法初始化、把引用赋给 `instance`。后两步在单线程里没有依赖关系，可能被重排成“先赋值引用、再初始化”。
 
-一旦重排，线程 A 刚把未初始化对象的地址写进 `instance`，线程 B 在**锁外**的第一次检查就看到 `instance != null`，直接返回去用，拿到的是一个字段还没初始化完的半成品对象。
-
-`synchronized` 只保护锁内的线程，第一次检查在锁外面，不受它约束。给 `instance` 加上 `volatile` 后，写操作前的屏障保证初始化一定在赋值引用之前完成。
+一旦重排，线程 A 刚把未初始化对象的地址写进 `instance`，线程 B 在**锁外**的第一次检查就看到 `instance != null`，直接返回去用，拿到的是一个字段还没初始化完的半成品对象：
 
 [演示 · DCL 不加 volatile：锁外拿到半成品对象](https://erha1499.github.io/learn-juc/#demo-dcl)
 
 > - **无 volatile** 重排先赋值引用 → B 在锁外读到非空 → 拿到未初始化的半成品
+
+`synchronized` 只保护锁内的线程，第一次检查在锁外面，不受它约束。给 `instance` 加上 `volatile` 后，写操作前的屏障保证初始化一定在赋值引用之前完成：
 
 [演示 · DCL 加上 volatile：先初始化再公开引用](https://erha1499.github.io/learn-juc/#demo-dcl-vol)
 
@@ -305,6 +311,6 @@ public class Singleton {
 ## 自测
 
 - [ ] 有了 MESI，为什么还需要 volatile？
-- [ ] 用 happens-before 解释上面的 data/ready 例子。
+- [ ] 用 happens-before 解释 2.4 节的 data/ready 例子。
 - [ ] DCL 去掉 volatile 会出什么问题？去掉第二次检查呢？
 - [ ] 两个线程各加 50 次，最小结果为什么是 2？

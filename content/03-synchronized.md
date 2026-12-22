@@ -18,6 +18,8 @@
 
 > - **正常路径** monitorenter 加锁 → 执行正常出口 monitorexit → goto 跳过异常块返回
 
+当同步块内抛出异常时，流程会查异常表转去走第 2 个 `monitorexit`：
+
 [演示 · 同步块里抛异常：走第 2 个 monitorexit](https://erha1499.github.io/learn-juc/#demo-bytecode-ex)
 
 > - **异常路径** 同步块抛异常 → 查异常表跳到异常处理路径 → 先 monitorexit 解锁再 athrow
@@ -65,7 +67,7 @@ HotSpot 用 C++ 对象 `ObjectMonitor` 实现 Monitor，理解它要把握三个
 
 **实测：三个线程的状态与 jstack 快照**
 
-按上面同样的场景运行测试：`waiter` 先拿锁调用 `wait()`；`owner` 再拿锁，先 `sleep` 3 秒，调用 `notify()` 后再 `sleep` 3 秒；`blocked` 在 `owner` 持锁期间来抢锁。在 `notify()` 前后各打印一次三个线程的状态，JDK 17 实测输出：
+按上面 `waiter`、`owner`、`blocked` 同样的场景在 JDK 17 上实测（让 `owner` 在调用 `notify()` 前后各 `sleep` 3 秒以便观察状态），在 `notify()` 前后各打印一次三个线程的状态：
 
 ```text
 notify 前  owner=TIMED_WAITING  blocked=BLOCKED  waiter=WAITING
@@ -99,7 +101,7 @@ waiter 被唤醒并重新拿到了锁
 | `- waiting on <地址>` | 调用了 wait，在等通知 | WaitSet |
 | `- waiting to re-lock in wait() <地址>` | 已被 notify，正在重新抢锁（notify 后的 waiter） | EntryList |
 
-三个线程后面的对象地址都是 `0x0000000697c1c210`，说明它们围着同一个对象的 Monitor。线上排查锁问题时，按地址归类即可看出谁持锁、谁在排队。补充一点：在完整的 `jstack` 输出中，`waiter` 自己的调用栈里有时还会带一行进入同步块时记录的 `- locked`，调用 `wait()` 后锁实际上已经释放了。
+三个线程后面的对象地址都是 `0x0000000697c1c210`，说明它们围着同一个对象的 Monitor。线上排查锁问题时，按地址归类即可看出谁持锁、谁在排队。另注意两处细节：在完整的 `jstack` 输出中，`waiter` 自己的调用栈里有时还会带一行进入同步块时记录的 `- locked`，调用 `wait()` 后锁实际上已经释放了；`owner` 标题行里虽然印着 `waiting on condition`，但 HotSpot 对 `sleep` 也会这样显示，判断真实状态要看下一行的 `TIMED_WAITING (sleeping)` 和 `- locked`。
 
 代码：`examples/MonitorStateDemo.java`
 
@@ -147,11 +149,13 @@ synchronized (lock) {
 
 当多个线程等待不同条件时，如果只调用 `notify()` 会怎样？**可能叫醒“错的人”，导致全员卡死。**
 
-比如三个线程 A、B、C 轮流打印各自字母：A 打印完把轮次改成轮到 B，然后调用 `notify()`；如果 JVM 随机挑中了 C，C 醒来发现没轮到自己又回去 `wait()`，B 就会一直等不到通知。换成 `notifyAll()` 把 B 和 C 一起叫起来，才能保证 B 拿到锁继续打印：
+比如三个线程 A、B、C 轮流打印各自字母：A 打印完把轮次改成轮到 B，然后调用 `notify()`；如果 JVM 随机挑中了 C，C 醒来发现没轮到自己又回去 `wait()`，B 就会一直等不到通知：
 
 [演示 · 只用 notify()：叫醒错的线程导致卡死](https://erha1499.github.io/learn-juc/#demo-notifydemo)
 
 > - **只用 notify** A 挑中 C 唤醒 → C 没轮到又睡回去 → 三个线程全员卡死
+
+换成 `notifyAll()` 把 B 和 C 一起叫起来，即使 C 没轮到睡回去，B 也能拿到锁继续打印：
 
 [演示 · 改用 notifyAll()：全部叫醒，轮到 B 继续](https://erha1499.github.io/learn-juc/#demo-notifydemo-all)
 
@@ -170,7 +174,7 @@ Mark Word 一共 64 位，要同时承载多项信息，因此按**末尾两位�
 | 轻量级锁 | 指向持锁线程栈上 Lock Record（临时锁记录，3.5 节展开）的指针 | 00 |
 | 重量级锁 | 指向 `ObjectMonitor` 的指针 | 10 |
 
-无锁和偏向锁的末两位都是 `01`，靠倒数第三位（偏向位）区分：`0` 是无锁，`1` 是偏向锁。下面的实测输出重点看每行最末尾的三位二进制标志。
+无锁和偏向锁的末两位都是 `01`，靠倒数第三位（偏向位）区分：`0` 是无锁，`1` 是偏向锁。下面的实测输出重点看每行十六进制最末一位对应的二进制末三位（末位 `1` 对应 `001`，`0` 对应 `000`，`2` 对应 `010`）。
 
 **实测：hashCode 与加锁时 Mark Word 的变化**
 
@@ -190,7 +194,7 @@ Mark Word 一共 64 位，要同时承载多项信息，因此按**末尾两位�
 - **第 1、2 行**：新对象初始的 hash 位全是 0；首次调用 `hashCode()` 后，中间那段 `5c647e05` 正好等于返回值，说明 hashCode 确实懒写入 Mark Word。
 - **第 3、4 行**：单线程加锁时末两位变为 `00`（轻量级锁），前面变成指向当前线程栈上 Lock Record 的地址。原来的 Mark Word 会先备份到 Lock Record，释放锁时再原样写回，所以第 4 行与第 2 行完全一致。
 - **第 5 行**：另一线程来抢锁，末两位变为 `10`，锁膨胀为重量级，指向 `ObjectMonitor`，抢锁线程进入 BLOCKED。
-- **第 6、7 行**：哪怕完全没有竞争，只要在锁内调用 `wait()`，锁也会直接膨胀为重量级——因为只有 `ObjectMonitor` 才有 WaitSet 存放等待线程。
+- **第 6、7 行**：第 5 行的旧对象已膨胀成重量级锁，这里换一个干净的新对象单独验证 `wait()`。哪怕完全没有竞争，只要在锁内调用 `wait()`，锁也会直接膨胀为重量级——因为只有 `ObjectMonitor` 才有 WaitSet 存放等待线程。
 
 [演示 · 从 Mark Word 的低位辨认四种锁状态](https://erha1499.github.io/learn-juc/#demo-markword)
 

@@ -9,7 +9,7 @@
 **`ThreadLocal` 用来在同一线程的调用链中透传上下文，或为非线程安全对象提供线程独享的实例。**
 
 - **请求上下文透传**：在请求入口的过滤器或拦截器里放入当前登录用户，后续业务层直接读取，不必层层传参。
-- **隔离线程不安全对象**：例如给每个线程独享一个 `SimpleDateFormat` 实例。
+- **隔离线程不安全对象**：例如给每个线程独享一个 `SimpleDateFormat` 实例（它内部共享 `Calendar` 字段保存状态，多线程共用会算错；JDK 8+ 新代码更推荐不可变的 `DateTimeFormatter`）。
 - **框架底层**：Spring 事务管理把当前数据库连接绑定到线程上；日志框架的 MDC 把请求追踪号（`traceId`）绑定到线程上，方便整条链路打日志。
 
 ```java
@@ -23,7 +23,7 @@ public class UserContext {
 // 过滤器里
 try {
     UserContext.set(user);
-    chain.doFilter(req, resp);
+    chain.doFilter(req, resp);  // 下游业务方法直接调用 UserContext.get() 取当前用户
 } finally {
     UserContext.clear();   // 必须清理，原因见 9.3 节
 }
@@ -60,7 +60,7 @@ public T get() {
 // 3. ThreadLocalMap 内部的 Entry：key 是弱引用，value 是强引用
 static class Entry extends WeakReference<ThreadLocal<?>> {
     Object value;                                  // value 是强引用
-    Entry(ThreadLocal<?> k, Object v) { super(k); value = v; }
+    Entry(ThreadLocal<?> k, Object v) { super(k); value = v; }  // super(k) 把 key 交给父类 WeakReference，因此 key 是弱引用
 }
 ```
 
@@ -80,15 +80,15 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 - **局部变量写法（如下面演示）**：方法内临时 `new ThreadLocal<>()`，方法返回后外部引用消失，`ThreadLocal` 只剩弱引用，GC 回收它之后 `Entry` 变成 `key = null, value = 大对象`。只要线程池里的工作线程还活着，强引用链就不断，`value` 一直无法回收。
 - **`static final` 写法（如 9.1 节的 `HOLDER`）**：静态字段一直强引用着 `ThreadLocal`，key 永远不会被 GC，弱引用机制根本不会触发；如果不清理，旧的 `value` 依然一直挂在工作线程上。
 
-**为什么 key 要设计成弱引用？** 如果 key 也是强引用，那么局部 `ThreadLocal` 失去外部引用后连 key 都回收不了，key 和 value 一起泄漏。做成弱引用至少能先回收 key，`ThreadLocalMap` 在后续 `get`、`set`、`remove` 时也会顺手清理 `key == null` 的失效条目。但这只是被动清理，不再调用就不会触发，只能降低风险而不能根治。
-
-**线程池场景下比泄漏更严重的风险是脏数据**：工作线程被复用后，上一个请求存的用户信息没清掉，下一个请求调用 `get()` 读到的就是别人的身份信息，直接引发线上安全事故。
-
-**唯一可靠的解法：用完在 `finally` 里调用 `remove()`**，从根源切断这条强引用链。
+**为什么 key 要设计成弱引用？** 如果 key 也是强引用，那么局部 `ThreadLocal` 失去外部引用后连 key 都回收不了，key 和 value 一起泄漏。做成弱引用至少能先回收 key，`ThreadLocalMap` 在后续 `get`、`set`、`remove` 时也会顺手清理 `key == null` 的失效条目。但这只是被动清理，不再调用就不会触发，只能降低风险而不能根治：
 
 [演示 · 忘了 remove()：key 被回收后，value 仍泄漏](https://erha1499.github.io/learn-juc/#demo-tlref)
 
 > - **忘记清理** 局部变量离开作用域 → GC 回收弱引用 key → 工作线程仍经 Map 强引用 value
+
+**线程池场景下比泄漏更严重的风险是脏数据**：工作线程被复用后，上一个请求存的用户信息没清掉，下一个请求调用 `get()` 读到的就是别人的身份信息，直接引发线上安全事故。
+
+**唯一可靠的解法：用完在 `finally` 里调用 `remove()`**，从根源切断这条强引用链：
 
 [演示 · finally 里 remove()：切断强引用，正常回收](https://erha1499.github.io/learn-juc/#demo-tlref-remove)
 

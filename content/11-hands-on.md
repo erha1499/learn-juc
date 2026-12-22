@@ -281,7 +281,7 @@ public class OrderJoin {
 }
 ```
 
-其他写法：用单线程池依次提交三个任务；用 `CompletableFuture.runAsync(t1, pool).thenRun(t2).thenRun(t3)`；或用两个 `CountDownLatch(1)` 接力放行。
+其他写法：用单线程池依次提交三个任务；用 `CompletableFuture.runAsync(task1, pool).thenRun(task2).thenRun(task3)` 串联三个 `Runnable` 任务；或用两个 `CountDownLatch(1)` 接力放行。
 
 ## 11.5 手写一个简易线程池
 

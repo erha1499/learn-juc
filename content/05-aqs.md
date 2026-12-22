@@ -40,7 +40,7 @@ public void sell() {
 `tryLock` 常用于接口快速失败，或避免两个线程互相死等对方的锁（死锁，见 10.4 节）：
 
 ```java
-if (lock.tryLock(1, TimeUnit.SECONDS)) {   // 最多等 1 秒
+if (lock.tryLock(1, TimeUnit.SECONDS)) {   // 最多等 1 秒（会抛受检异常 InterruptedException，需捕获或声明）
     try {
         // 临界区
     } finally {
@@ -115,6 +115,7 @@ public class MiniLock {
     private static class Sync extends AbstractQueuedSynchronizer {
         @Override
         protected boolean tryAcquire(int arg) {
+            // arg 为 lock() 传入的 1；MiniLock 不可重入，直接按 0/1 切换
             if (compareAndSetState(0, 1)) {                       // CAS 把 state 从 0 改成 1
                 setExclusiveOwnerThread(Thread.currentThread());  // 记下持锁线程
                 return true;
@@ -190,7 +191,7 @@ return false;
 | ⑥ | T2 醒来，发现前驱是 `head`，再次 CAS 成功；T2 的节点成为新的 `head` | 1 | T2 | head(T2)\* → T3 |
 | ⑦ | T2 释放时同样叫醒 T3，T3 拿到锁后成为新的 `head` | 1 | T3 | head(T3) |
 
-T1 没排过队就拿到锁，所以 T2 第一个入队时要先替 T1 补一个虚拟 `head`；T2 抢到锁后，自己的节点就取代旧 `head` 成为新 `head`。记号永远打在前驱节点上，释放锁的人只看 `head` 有没有记号，有才唤醒后继。
+T1 没排过队就拿到锁，所以 T2 第一个入队时要先替 T1 补一个虚拟 `head`；T2 抢到锁后，自己的节点就取代旧 `head` 成为新 `head`（表中 `head(T2)` 表示原 T2 节点成为新的 `head`，同时节点内的 `thread` 字段已清空）。记号永远打在前驱节点上，释放锁的人只看 `head` 有没有记号，有才唤醒后继。
 
 **被唤醒不等于已经拿到锁。** T2 醒来后必须重新执行 CAS；如果此时恰好有新线程把锁抢走（下一节的非公平锁），T2 只能重新给前驱打记号、继续 `park`。这和 3.3 节“`wait` 醒来后要用 `while` 重新检查条件”是同一个道理。
 
@@ -234,12 +235,17 @@ public final boolean release(int arg) {
 
 回到 5.4 节第 ⑤ 步：T1 刚刚释放锁并叫醒 T2，T2 还没来得及重新 CAS。这时新来的线程 T4 调用 `lock()`，该让它直接抢，还是排到队尾？
 
-这就是**非公平锁**与**公平锁**的分岔点：
+这就是**非公平锁**与**公平锁**的分岔点。
 
-- **非公平锁（`ReentrantLock` 默认）**：允许插队。T4 不看队列直接 CAS，成功就拿走锁，刚醒来的 T2 白醒一次、继续 `park`。
-- **公平锁（`new ReentrantLock(true)`）**：不许插队。T4 抢锁前先调 `hasQueuedPredecessors()` 检查队列里有没有比自己早来的线程，有就老实去队尾排队。
+**非公平锁（`ReentrantLock` 默认）**：允许插队。T4 不看队列直接 CAS，成功就拿走锁，刚醒来的 T2 白醒一次、继续 `park`。实际上非公平锁会插两次队：`lock()` 入口先直接 CAS 一次，失败后进入 `acquire()`，在 `tryAcquire` 里再 CAS 一次，两次都不看队列；都失败才入队，**一旦进队列，就和公平锁一样按先后顺序等待**。
 
-两者在 `tryAcquire` 里只差这一个判断：
+先看默认非公平锁下，T1 连续加锁两次、T2 和 T3 排队，T1 放锁唤醒 T2 时新来的 T4 如何直接插队：
+
+[演示 · 非公平锁：T2 刚被唤醒，新来的 T4 插队成功](https://erha1499.github.io/learn-juc/#demo-aqs)
+
+> - **非公平锁** T1 释放锁唤醒 T2 → 新来的 T4 直接 CAS 插队 → T2 白醒重新 park
+
+**公平锁（`new ReentrantLock(true)`）**：不许插队。T4 抢锁前先调 `hasQueuedPredecessors()` 检查队列里有没有比自己早来的线程，有就老实去队尾排队。两者在 `tryAcquire` 里只差这一个判断：
 
 ```java
 // 公平锁的 tryAcquire：比 5.3 节的非公平版只多了 !hasQueuedPredecessors()
@@ -248,13 +254,7 @@ if (c == 0) {
 }
 ```
 
-非公平锁实际会插两次队：`lock()` 入口先直接 CAS 一次，失败后进入 `acquire()`，在 `tryAcquire` 里再 CAS 一次，两次都不看队列；都失败才入队，**一旦进队列，就和公平锁一样按先后顺序等待**。
-
-下面分两张图跟踪 T1 连续加锁两次、T2 和 T3 排队，以及 T1 放锁唤醒 T2 时新来的 T4 在非公平锁与公平锁下的不同去向：
-
-[演示 · 非公平锁：T2 刚被唤醒，新来的 T4 插队成功](https://erha1499.github.io/learn-juc/#demo-aqs)
-
-> - **非公平锁** T1 释放锁唤醒 T2 → 新来的 T4 直接 CAS 插队 → T2 白醒重新 park
+同样是 T1 刚放锁唤醒 T2 的瞬间，换成公平锁后 T4 的去向完全不同：
 
 [演示 · 公平锁：T4 看到有人排队，转到队尾](https://erha1499.github.io/learn-juc/#demo-aqs-fair)
 

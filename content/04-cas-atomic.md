@@ -50,7 +50,7 @@ public class AtomicInteger {
     }
 }
 
-// Unsafe 内部实现
+// JDK 8 Unsafe 内部实现（JDK 9+ 迁至 jdk.internal.misc.Unsafe，方法改名为 compareAndSetInt，原理相同）
 public final int getAndAddInt(Object o, long offset, int delta) {
     int v;
     do {
@@ -79,6 +79,10 @@ public final int getAndAddInt(Object o, long offset, int delta) {
 2. 线程 T2 依次弹出 A 和 B，再把 A 压回栈顶，此时栈变成 `A → C`。
 3. 线程 T1 恢复执行，做 CAS（预期栈顶是 A，则改成 B），居然成功了——结果栈顶指向了早已被 T2 移走的 B。
 
+[演示 · AtomicReference 遇到 ABA：栈顶被偷偷改坏](https://erha1499.github.io/learn-juc/#demo-aba)
+
+> - **只比引用** T2 弹走 A、B 再压回 A → T1 见栈顶仍是 A → 误把已被拿走的 B 放回栈顶
+
 解决办法是给引用附带一个单调递增的版本号。JDK 的 `AtomicStampedReference` 每次 CAS 会同时比对引用和版本号（stamp），两者都一致才更新：
 
 ```java
@@ -86,10 +90,6 @@ public final int getAndAddInt(Object o, long offset, int delta) {
 int stamp = ref.getStamp();
 ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);
 ```
-
-[演示 · AtomicReference 遇到 ABA：栈顶被偷偷改坏](https://erha1499.github.io/learn-juc/#demo-aba)
-
-> - **只比引用** T2 弹走 A、B 再压回 A → T1 见栈顶仍是 A → 误把已被拿走的 B 放回栈顶
 
 [演示 · AtomicStampedReference：版本号抓出 ABA](https://erha1499.github.io/learn-juc/#demo-aba-stamp)
 
