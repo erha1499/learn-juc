@@ -18,7 +18,6 @@ public class OddEven {
                     try { LOCK.wait(); } catch (InterruptedException e) { return; }
                 }
             }
-            LOCK.notify();                         // 退出前叫醒对方，否则它会一直 wait
         }
     }
 }

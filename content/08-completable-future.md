@@ -1,27 +1,24 @@
 # 单元八 Future 与 CompletableFuture
 
-`CompletableFuture` 允许提前登记“结果出来后做什么”的回调，让多个异步任务自动串联或合并，主线程直到真正需要结果时才等待。
-
-单元七里，调用 `submit` 提交任务会拿到一个 `Future`。如果业务要同时发出多个异步查询、等它们全部完成后汇总结果，同时主线程还有别的活要干，只靠 `Future` 写起来会很别扭。本单元看 `CompletableFuture` 如何编排异步任务。
+订单页要同时查用户和订单，两个结果都回来才能拼成页面。**两个 `Future` 也能并行查询。`CompletableFuture` 的优势是能提前写下结果之间的依赖，以及失败时怎么办。**
 
 ## 8.1 Future 与 FutureTask
 
-**`Future` 代表异步任务的结果凭证，但只能阻塞调用 `get()` 取值，无法表达任务之间的链式依赖与组合。**
+`submit` 返回的 `Future` 是取结果的凭证。可以先提交两次，再取结果。`get()` 遇到尚未完成的任务才会等待，也可以指定超时。`isDone()` 只表示已结束，失败或取消也算。`FutureTask` 同时实现了 `Runnable` 和 `Future`，所以既能交给线程执行，又能保存结果或异常。
 
-- `Callable` 是“有返回值的任务”，`Future` 是“取结果的凭证”；把 `Callable` 提交到线程池就会拿到一个 `Future`。
-- 常用方法包括 `get()`（阻塞等结果）、`get(timeout, unit)`（限时等待）、`isDone()`（是否完成）以及 `cancel(mayInterrupt)`（取消任务，见 7.7 节）。
-- **`FutureTask`** 同时实现了 `Runnable` 和 `Future`，既能直接交给线程或线程池执行，又能用来取结果。
-
-`Future` 的四个局限：
-
-1. `get()` 是阻塞的，调用方只能干等或循环轮询 `isDone()`。
-2. 无法声明“任务 A 完成后，自动拿它的结果去跑任务 B”的链式依赖。
-3. 无法方便组合多个 `Future`（如等全部完成，或任一完成即返回）。
-4. 没有内置的异常回调机制。
+**先交一个任务就 `get()`，拿到结果才交第二个，会怎样？** 两次查询就被串行化了。把两次提交都放在取结果之前，线程池有空闲线程时就能并行查。不过，两个结果齐了该谁合并、一个失败了怎么处理，仍要由调用方安排。
 
 ## 8.2 并行查询与结果合并
 
-以订单详情页为例：同时查用户信息和订单列表，两个远程调用互不依赖，想并行查完后再拼成页面对象。用 `CompletableFuture` 可以这样写：
+用户查询要 1.0 秒，订单查询要 1.4 秒，合并要 0.1 秒。主线程另有 0.6 秒的独立工作。假设两次查询同时开始，忽略调度开销，下面是推算的总耗时。
+
+| 做法 | 主线程何时做独立工作 | 耗时 |
+| --- | --- | --- |
+| 两次提交后立即 `get()` | 等 1.4 秒，合并后再做 | 2.1 秒 |
+| 同样用 `Future`，延后 `get()` | 先做，等到 1.4 秒再合并 | 1.5 秒 |
+| `thenCombine` 登记合并动作 | 先做，再 `join()` 等页面 | 1.5 秒 |
+
+**哪一步省下了 0.6 秒？** 独立工作和查询重叠了。后两种写法一样快，区别在于第三种可以让两个结果就绪时自动触发合并。
 
 ```java
 ExecutorService pool = new ThreadPoolExecutor(...);   // 自定义线程池
@@ -39,22 +36,17 @@ CompletableFuture<Page> pageF = userF
             return Page.empty();
         });
 
-Page page = pageF.join();
+doOtherWork();              // 0.6 秒，和两个查询没有依赖
+Page page = pageF.join();   // 结果未就绪，仍会等待
 ```
 
-`supplyAsync` 把任务提交给线程池并立刻返回 `CompletableFuture`，不阻塞当前线程；`thenCombine` 提前登记合并动作，`exceptionally` 登记异常兜底，直到最后调用 `join()` 主线程才真正停下来等。
-
-如果要同时等待超过两个独立任务（例如 3 个异步查询 `f1`、`f2`、`f3`），可以用 `CompletableFuture.allOf(f1, f2, f3).join()` 等它们全部完成，再分别对各自的 `CompletableFuture` 调用 `join()` 取结果。
-
-假设用户服务耗时 1.0 秒、订单服务耗时 1.4 秒、合并结果需要 0.1 秒，主线程另有 0.6 秒的独立工作。如果先用 `Future` 依次 `get()`，和用 `CompletableFuture` 提前登记回调相比，总耗时各是多少？
-
-**立即 `get()` 要 2.1 秒，登记回调只要 1.5 秒。** 前者让主线程白等了 1.4 秒才去做独立工作；后者让主线程先做完 0.6 秒的工作再等待，而且最后查完的线程（`pool-2`）会顺手完成合并。（单纯为了不阻塞独立工作，`Future` 也能把 `get()` 挪到独立工作之后，但无法把合并步骤挂给工作线程自动接力。）
+这里 `supplyAsync` 提交查询，`thenCombine` 等两个查询都成功才合并，`exceptionally` 在链路失败时返回兜底页面。假设线程池正常接收任务，主线程在第 0.6 秒调用 `join()`，还要再等 0.9 秒。
 
 [演示 · Future 立即 get()：主线程干等 1.4 秒，总耗时 2.1 秒](https://erha1499.github.io/learn-juc/#demo-cf)
 
 > - **立即 get** 提交两个查询 → main 阻塞等待 1.4 秒 → 合并后再做其他工作，总计 2.1 秒
 
-改用 `CompletableFuture` 提前登记合并回调后，主线程不必干等，时间线立刻压缩：
+下面这次执行中，最后查完订单的 `pool-2` 接着合并。对照上图，留意主线程那段 0.6 秒的工作移到了哪里。
 
 [演示 · CompletableFuture 登记回调：主线程先干活，总耗时 1.5 秒](https://erha1499.github.io/learn-juc/#demo-cf-async)
 
@@ -84,29 +76,24 @@ Page page = pageF.join();
 | --- | --- | --- |
 | 异常兜底 | `exceptionally(ex -> ...)` | 仅在异常时触发，返回默认值 |
 | 统一处理 | `handle((r, ex) -> ...)` | 正常与异常都触发，可改写结果 |
-| 观察结果 | `whenComplete((r, ex) -> ...)` | 正常与异常都触发，但**不改变**原结果（常用于打日志） |
+| 观察结果 | `whenComplete((r, ex) -> ...)` | 成功和失败时都执行，回调正常返回时保留原结果 |
 | 取结果 | `join()` / `get()` | `get()` 抛受检异常须显式处理，`join()` 抛未受检的 `CompletionException` |
 
-**带 `Async` 后缀与不带的区别**：`thenApply` 由完成上一步的线程顺手接着跑（若注册时上一步已经结束，则由当前调用线程直接跑）；`thenApplyAsync` 会把这一步重新提交到线程池执行。
+**谁执行回调？** 不带 `Async` 的后续动作可能由完成前一步的线程执行，登记时结果已经就绪也可能由登记线程执行，不能依赖固定线程名。需要把耗时操作交给指定池时，用 `thenApplyAsync(fn, pool)` 等显式传入执行器。
 
 ## 8.4 异常处理
 
-异步链条中途抛了异常，后面的回调还会执行吗？不处理异常又会怎样？
+**订单服务失败，`join()` 会抛异常还是拿到空页面？** 在 8.2 节的代码里，合并函数不会执行。异常沿链传给 `exceptionally`，它成功返回 `Page.empty()`，所以最后拿到的是空页面。去掉兜底，对失败的页面任务调用 `join()` 才会抛出 `CompletionException`。业务需要分清“没有订单”和“查询失败”时，应保留失败状态。
 
-- **沿链传播**：某一步抛异常后，后面的 `thenApply`、`thenAccept` 不会执行，异常直接传给后续的 `exceptionally`、`handle` 或 `whenComplete`。
-- **拆包真实异常**：回调里拿到的异常通常包了一层 `CompletionException`，需通过 `ex.getCause()` 获取原始异常。
-- **防吞异常**：提交异步任务后如果既不 `join()` 也不挂异常回调，异常不会打印出来。
-- **`allOf` 的快速失败**：`allOf` 默认会等所有子任务都结束后才对外抛出异常。如果希望任一子任务失败就立刻终止等待，可以新建一个汇总的 `CompletableFuture`，在各子任务的 `exceptionally` 里调用它的 `completeExceptionally(ex)` 主动触发失败。
+**三个查询中一个先失败，`allOf` 会马上返回吗？** 它要等全部结束。若有任务失败，汇总任务也会异常完成。全部成功时，`allOf(f1, f2, f3).join()` 只表示等齐了，具体结果仍要从各个任务取。若只想记录错误并向上传递，可用正常返回的 `whenComplete` 记录日志。
 
 ## 8.5 为什么要自定义线程池
 
 调用 `CompletableFuture.supplyAsync` 时不传自定义线程池，会出什么问题？
 
-**它会默认使用全 JVM 共享的 `ForkJoinPool.commonPool()`，线程数很少，几个慢 IO 调用就可能把它占满。**
+**阻塞查询占住共享池时，其他任务也会排队。** 在 JDK 8、17 中，未指定执行器的 `supplyAsync` 通常用公共的 `ForkJoinPool.commonPool()`。公共池并行度不足 2 时，默认会为每个任务新建线程。慢查询应按下游容量设置独立的有界线程池并处理拒绝。
 
-- **避免拖垮全局池**：`ForkJoinPool.commonPool()` 是 JDK 内置的全局默认线程池（集合并行流 `parallelStream` 也共用它），默认线程数只有 `CPU 核数 - 1`。业务里的远程调用、查数据库大多耗时在等 IO，几个慢接口就能把公共池占满，连带拖慢整个进程里其他依赖它的代码。
-- **按业务隔离与调参**：自定义线程池能按 IO 密集型配置线程数、设置独立队列与拒绝策略，并给线程加上业务前缀方便排查。
-- **父子任务不要共用同一个线程池**：如果父任务把线程池的所有线程占满，又在内部 `join()` 等待自己提交的子任务，子任务排在队列里永远分不到线程，就会形成**线程饥饿死锁**。父子任务必须隔离到不同线程池。
+**换了自定义池就安全了吗？** 假设固定池只有两个线程，两个父任务各占一个线程，又把子任务放进同一个池的队列，随后都调用 `join()`。两个工作线程都在等待，子任务永远轮不到执行。可以改用 `thenCompose` 表达依赖，让父任务返回后腾出线程，也可以把阻塞任务隔离到另一个池。
 
 ### 深入一层（可跳过）：后续动作是怎么被触发的
 
@@ -116,7 +103,15 @@ Page page = pageF.join();
 
 **问：CompletableFuture 和 Future 有什么区别？**
 
-> Future 只能通过 get 阻塞等结果，没法表达任务之间的依赖，也没法组合多个任务。CompletableFuture 实现了 Future 和 CompletionStage，可以注册回调，用 thenApply、thenCompose 串联任务，用 thenCombine、allOf 并联任务，用 exceptionally、handle 处理异常，整个过程不阻塞。我在项目里用它并行调用多个服务再汇总数据。使用时要传自定义线程池，因为默认的 ForkJoinPool.commonPool 是全局共享的，线程数只有核数减一，IO 任务容易把它占满。
+> Future 允许我先提交任务，稍后再取结果。CompletableFuture 还能把“结果出来后做什么”交给程序调度。比如查用户和订单可以同时发起，用 thenCombine 合并，用 exceptionally 兜底。若还要根据用户去异步查权限，就用 thenCompose 串起来。最后需要同步拿结果时，join 仍可能等待。
+
+**问：把 get 换成 join 就不阻塞了吗？**
+
+> 两者拿不到结果时都可能等。get 需要处理受检异常，也有超时版本。join 遇到任务失败通常抛出未受检的 CompletionException。减少等待要看哪些工作能并行、在哪里真正需要结果。
+
+**问：什么时候选 thenCompose，什么时候选 thenCombine？**
+
+> 先看两个请求能不能同时发。如果查权限依赖上一步返回的用户，就用 thenCompose 接着发异步请求。如果用户和订单可以各查各的，就先都发出去，用 thenCombine 合并两个结果。
 
 ## 自测
 
@@ -124,3 +119,4 @@ Page page = pageF.join();
 - [ ] thenApply 和 thenCompose 的区别？
 - [ ] exceptionally、handle、whenComplete 的区别？
 - [ ] 为什么要给 CompletableFuture 传自定义线程池？
+- [ ] 订单查询的例子里，普通 Future 能做到 1.5 秒吗？那为什么还要用 thenCombine？

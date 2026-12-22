@@ -1,12 +1,12 @@
 # 单元十一 手写实操题
 
-线程协作题都可以落到同一个骨架上：**共享状态 +“没轮到自己就等待，干完活更新状态并通知下一位”**，不同工具只是“等待”和“通知”的写法不同。
+**先说清楚谁能继续、谁要等、什么时候退出，再写代码。** 交替打印看轮次，生产和消费看队列，任务汇总看完成信号。
 
-前十个单元学过的工具在这里合起来练手。建议先看题目自己动手跑通，再对照参考写法；卡壳时回到上面的骨架。以下示例均在 JDK 17 上编译运行过。
+下面的协作题假设各线程正常运行且不被外部取消。若一个线程提前退出，还要一起处理其他等待者的取消。只读原理时看每题的判断和关键代码即可。
 
 ## 11.1 三个线程循环打印 ABC
 
-题目：启动 A、B、C 三个线程，按顺序循环打印 `ABC` 10 遍。下面由基础到进阶看四种常见写法。
+三个线程按顺序循环打印 `ABC` 10 遍。用 `state` 的 0、1、2 分别表示轮到 A、B、C。即使 C 先启动，它也只能等。打印和更新轮次必须一起完成。
 
 **写法一：`synchronized` + `wait` / `notifyAll`**
 
@@ -38,49 +38,32 @@ public class PrintABCSync {
 // 输出：ABCABCABCABCABCABCABCABCABCABC
 ```
 
-[演示 · synchronized + notifyAll：打印 3 次，白醒 2 次](https://erha1499.github.io/learn-juc/#demo-abc)
+**把 `notifyAll()` 改成 `notify()` 行吗？** 可能卡住。A 打印后轮到 B，若只通知了 C，C 发现条件不满足就会重新等待，B 可能一直等不到通知。通知全部能让 B 也有机会竞争。下面这一轮，C 和 A 各有一次醒来后需要重新等待，次数取决于调度。
+
+[演示 · 本轮 notifyAll 打印 3 次，白醒 2 次](https://erha1499.github.io/learn-juc/#demo-abc)
 
 > - **notifyAll** A 打印后全叫醒 → C 抢锁没轮到白醒 → B 打印再全叫醒，一轮白醒 2 次
 
 **写法二：`ReentrantLock` + 三个 `Condition`（精准唤醒）**
 
+一把锁创建三个条件队列，每个线程只等自己的轮次。A 改完轮次只通知 B。即使 B 此时还没开始等，后来拿锁时也会发现轮到自己。决定能不能打印的是 `state`。
+
 ```java
-import java.util.concurrent.locks.*;
-
-public class PrintABCCondition {
-    private static final ReentrantLock lock = new ReentrantLock();
-    private static final Condition[] conds = {lock.newCondition(), lock.newCondition(), lock.newCondition()};
-    private static int state = 0;
-    private static final int TIMES = 10;
-
-    public static void main(String[] args) {
-        for (int i = 0; i < 3; i++) {
-            final int id = i;
-            new Thread(() -> print((char) ('A' + id), id)).start();
-        }
-    }
-
-    private static void print(char ch, int id) {
-        for (int i = 0; i < TIMES; i++) {
-            lock.lock();
-            try {
-                while (state != id) {
-                    conds[id].await();             // 在自己的条件队列上等
-                }
-                System.out.print(ch);
-                state = (id + 1) % 3;
-                conds[state].signal();             // 只叫醒下一个
-            } catch (InterruptedException e) {
-                return;
-            } finally {
-                lock.unlock();
-            }
-        }
-    }
+// conds 中的三个 Condition 均由同一把 lock 创建
+lock.lock();
+try {
+    while (state != id) conds[id].await();
+    System.out.print(ch);
+    state = (id + 1) % 3;
+    conds[state].signal();
+} finally {
+    lock.unlock();
 }
 ```
 
-[演示 · 三个 Condition：精准叫醒下一个，白醒 0 次](https://erha1499.github.io/learn-juc/#demo-abc-cond)
+完整循环和中断处理见 `examples/PrintABCCondition.java`。
+
+[演示 · 三个 Condition 分开等，本轮没有叫错人](https://erha1499.github.io/learn-juc/#demo-abc-cond)
 
 > - **三个 Condition** A 只 signal B → B 只 signal C → C 只 signal A，一轮白醒 0 次
 
@@ -106,31 +89,31 @@ while (state != myTurn) {
 }
 System.out.print(ch);
 state = (myTurn + 1) % 3;            // state 是 volatile，下一个线程一定看得见
-LockSupport.unpark(next.get());      // next 是指向下一个线程的引用；先 unpark 后 park 也不丢通知
+LockSupport.unpark(next.get());      // 通知后继，轮次仍由 state 判断
 ```
 
 完整代码见 `examples/PrintABCPark.java`。
 
 **常见变形**：N 个线程轮流打印，只需把 3 换成 N（用 Condition 数组形式最顺手）；若要求“A 打 1 次、B 打 2 次、C 打 3 次”，把 `System.out.print(ch)` 改为对应次数的循环即可。
 
-四种写法横向对比，差异只在“怎么等”和“怎么叫醒”：
+**怎样选写法？** 先掌握第一种，再根据追问解释另外三种如何传递轮次。
 
 | 工具 | 怎么等 | 怎么叫醒 | 特点 |
 | --- | --- | --- | --- |
 | `synchronized` | `while (!轮到我) lock.wait()` | `notifyAll()` | 基础写法，必须用 `notifyAll` |
-| `ReentrantLock` + `Condition` | `while (!轮到我) cond.await()` | `下一个的 cond.signal()` | 精准唤醒，无白醒 |
+| `ReentrantLock` + `Condition` | `while (!轮到我) cond.await()` | `下一个的 cond.signal()` | 按条件通知，仍要复查 |
 | `Semaphore` | `mine.acquire()` | `next.release()` | 代码最短，无需状态变量 |
 | `LockSupport` | `while (!轮到我) park()` | `unpark(下一个线程)` | 不用锁，状态变量须加 `volatile` |
 
 **三个常见错误**：
 
 - 用 `if` 而不是 `while` 检查条件，醒来时没轮到自己却直接往下执行。
-- 三个及以上线程时用 `notify()`，可能叫醒错的线程导致全员卡死。
+- 多个线程在同一等待集合里等不同的条件，却只用 `notify()`，可能叫醒条件不满足的人。
 - `ReentrantLock` 没在 `finally` 里释放锁。
 
 ## 11.2 两个线程交替打印奇偶数（1\~100）
 
-两个线程按奇偶余数决定谁输出：轮到自己就打印并通知对方，没轮到就 `wait()`。留意下面代码循环外的最后一行 `notify()`：
+**这次为什么可以用 `notify()`？** 只有奇、偶两个线程，当一个线程正在打印时，等待集合里最多只有另一个。让 `num` 同时表示要打印的值和下一次该谁打印。
 
 ```java
 public class OddEven {
@@ -153,17 +136,18 @@ public class OddEven {
                     try { LOCK.wait(); } catch (InterruptedException e) { return; }
                 }
             }
-            LOCK.notify();                         // 退出前叫醒对方，否则它会一直 wait
         }
     }
 }
 ```
 
-每次 `wait()` 醒来都会回到 `while (num <= MAX)` 重新判断，符合“在循环里等待”的规则。循环外最后那一行 `LOCK.notify()` 如果删掉会怎样？**程序可能永远不会退出**——当 `num` 打印到 100 结束循环时，另一个线程往往正停在 `wait()` 里，不叫醒它就会一直等下去。
+**循环外还要补一次 `notify()` 吗？** 这段代码不用。奇数线程打印 99 后，轮到偶数线程。偶数线程打印 100，把 `num` 改成 101，在循环内已经通知过一次。奇数线程若正在等，会被叫醒，重新拿锁时发现 `101 > MAX` 就退出。若没在等，下一次检查同样会退出。
+
+反过来，如果先判断已经到 100 就直接返回，漏掉打印 100 后的那次通知，才可能留下一个永远等不到通知的线程。完整代码见 `examples/OddEven.java`。
 
 ## 11.3 生产者-消费者
 
-题目：实现一个有界缓冲区 `BoundedBuffer`，队列满时 `put` 阻塞，队列空时 `take` 阻塞。
+实现容量有限的队列。**先写出两个必须等待的条件**，队列满时不能继续放，空时不能继续取。用容量 1 想一遍。消费者取走唯一的元素，接下来该通知的是等空位的生产者。
 
 **写法一：`synchronized` + `wait` / `notifyAll`**
 
@@ -192,49 +176,28 @@ class BoundedBuffer<T> {
 }
 ```
 
-**写法二：`ReentrantLock` + `notFull` / `notEmpty` 两个 `Condition`（`ArrayBlockingQueue` 简化版）**
+**写法二，按等待条件拆开。** 如果追问怎样避免叫醒同类线程，就把一组等待者分为 `notFull` 和 `notEmpty`。下列两段逻辑都在同一把 `ReentrantLock` 保护下执行。
 
 ```java
-class BoundedBuffer<T> {
-    private final Object[] items;
-    private int putIdx, takeIdx, count;
-    private final ReentrantLock lock = new ReentrantLock();
-    private final Condition notFull = lock.newCondition();
-    private final Condition notEmpty = lock.newCondition();
-    BoundedBuffer(int capacity) { items = new Object[capacity]; }
+// put：等空位，放完后通知消费者
+while (queue.size() == capacity) notFull.await();
+queue.offer(item);
+notEmpty.signal();
 
-    public void put(T x) throws InterruptedException {
-        lock.lock();
-        try {
-            while (count == items.length) notFull.await();
-            items[putIdx] = x;
-            putIdx = (putIdx + 1) % items.length;
-            count++;
-            notEmpty.signal();                 // 只叫醒消费者
-        } finally { lock.unlock(); }
-    }
-
-    @SuppressWarnings("unchecked")
-    public T take() throws InterruptedException {
-        lock.lock();
-        try {
-            while (count == 0) notEmpty.await();
-            T x = (T) items[takeIdx];
-            items[takeIdx] = null;
-            takeIdx = (takeIdx + 1) % items.length;
-            count--;
-            notFull.signal();                  // 只叫醒生产者
-            return x;
-        } finally { lock.unlock(); }
-    }
-}
+// take：等数据，取完后通知生产者
+while (queue.isEmpty()) notEmpty.await();
+T result = queue.poll();
+notFull.signal();
+return result;
 ```
+
+完整的环形数组写法见 `examples/ProducerConsumerCondition.java`。
 
 **工程实践**：直接使用 JUC 的 `BlockingQueue`（如 `ArrayBlockingQueue`），生产者调用 `queue.put(x)`、消费者调用 `queue.take()`，底层正是上面“一把锁 + 两个 Condition”的封装。
 
 ## 11.4 三个线程都执行完，第四个再执行
 
-题目：启动 3 个工作线程并行执行，等它们全部完成后再执行第 4 步汇总。
+**先区分“等三个都结束”和“让三个依次执行”。** 汇总只约束最后一步，不要求三个工作线程之间有顺序。用门闩等待 3 个完成信号，或用 `allOf` 组合 3 个异步任务。
 
 ```java
 // 写法一：CountDownLatch
@@ -256,79 +219,85 @@ for (int i = 0; i < 3; i++) {
     fs[i] = CompletableFuture.runAsync(() -> System.out.println("task " + id), pool);
 }
 CompletableFuture.allOf(fs).join();
-
-// 其他写法：依次对三个线程调用 join()；或用 CyclicBarrier(3, 第四个任务) 在到齐回调中执行
+System.out.println("all done");
 ```
 
-**变形：新建 T1、T2、T3 三个线程，无论启动顺序如何都按 T1 → T2 → T3 顺序执行**
+**如果其中一个任务抛异常呢？** 门闩在 `finally` 里减数，主线程仍可能打印完成。`allOf` 等齐后会异常完成，`join()` 会抛异常。想报告业务成功，还得确认没有把失败转成正常的兜底结果。
 
-最直接的做法是在后一个线程里 `join()` 前一个线程。`join()` 底层是 `while (isAlive()) wait(0)`，前一个线程结束时 JVM 会自动 `notifyAll()`。实测 5 次输出均严格为 `t1 t2 t3`：
+**变形，允许任意启动顺序，要求依次打印 t1、t2、t3。**
+
+让 T2 调 `t1.join()`，T3 调 `t2.join()`，再按 T3、T2、T1 启动，能保证吗？**不能。** 无参 `join()` 等一个还没启动的线程，会直接返回。
+
+| 可能的时序 | 为什么能继续 | 输出 |
+| --- | --- | --- |
+| T3 先执行 `t2.join()` | T2 还是 NEW | t3 |
+| T2 再执行 `t1.join()` | T1 还是 NEW | t2 |
+| T1 最后启动 | 直接打印 | t1 |
+
+若能保证前驱先启动，可以使用 `join()`。若启动顺序不受控制，用两个初值为 1 的门闩接力。先到的等待者会阻塞，先发出的完成信号也能保留。下面每一行分别在对应线程里执行。
 
 ```java
-public class OrderJoin {
-    public static void main(String[] args) {
-        Thread t1 = new Thread(() -> System.out.println("t1"));
-        Thread t2 = new Thread(() -> {
-            try { t1.join(); } catch (InterruptedException e) { return; }   // 等 t1 结束
-            System.out.println("t2");
-        });
-        Thread t3 = new Thread(() -> {
-            try { t2.join(); } catch (InterruptedException e) { return; }   // 等 t2 结束
-            System.out.println("t3");
-        });
-        t3.start(); t2.start(); t1.start();   // 启动顺序打乱，输出仍是 t1 t2 t3
-    }
-}
+CountDownLatch first = new CountDownLatch(1);
+CountDownLatch second = new CountDownLatch(1);
+
+// T1
+System.out.println("t1");
+first.countDown();
+
+// T2
+first.await();
+System.out.println("t2");
+second.countDown();
+
+// T3
+second.await();
+System.out.println("t3");
 ```
 
-其他写法：用单线程池依次提交三个任务；用 `CompletableFuture.runAsync(task1, pool).thenRun(task2).thenRun(task3)` 串联三个 `Runnable` 任务；或用两个 `CountDownLatch(1)` 接力放行。
+`examples/OrderJoin.java` 让 T3 跑完后才启动 T2，T2 跑完后才启动 T1，稳定演示反例，再用两个门闩得到有序输出。
 
 ## 11.5 手写一个简易线程池
 
-**用 40 行代码把单元七“阻塞队列 + Worker 循环取任务”的核心机制跑起来。**
+手写题先说明只实现固定数量的工作线程、有界队列和拒绝。每个工作线程循环取任务，任务结束后回到循环，所以同一线程能处理多个任务。完整运行入口见 `examples/MiniThreadPool.java`。
 
 ```java
 public class MiniThreadPool {
     private final BlockingQueue<Runnable> queue;
-    private final List<Worker> workers = new ArrayList<>();
     private volatile boolean running = true;
 
-    public MiniThreadPool(int size, int queueCapacity) {
-        queue = new ArrayBlockingQueue<>(queueCapacity);
+    public MiniThreadPool(int size, int capacity) {
+        if (size < 1) throw new IllegalArgumentException();
+        queue = new ArrayBlockingQueue<>(capacity);
         for (int i = 0; i < size; i++) {
-            Worker w = new Worker("mini-pool-" + i);
-            workers.add(w);
-            w.start();
+            new Thread(this::work, "mini-pool-" + i).start();
         }
     }
 
-    public void execute(Runnable task) {
-        if (!running) throw new IllegalStateException("pool is shut down");
-        if (!queue.offer(task)) {                  // 队列满了，拒绝策略：抛异常
-            throw new RejectedExecutionException("queue is full");
+    public synchronized void execute(Runnable task) {
+        if (!running || !queue.offer(task)) {
+            throw new RejectedExecutionException();
         }
     }
 
-    public void shutdown() {
+    public synchronized void shutdown() {
         running = false;
-        for (Worker w : workers) w.interrupt();    // 叫醒阻塞在队列上的线程
     }
 
-    private class Worker extends Thread {
-        Worker(String name) { super(name); }
-        @Override public void run() {
-            // 线程复用：循环从队列取任务；关闭后把剩余任务做完再退出
-            while (running || !queue.isEmpty()) {
-                try {
-                    Runnable task = queue.poll(100, TimeUnit.MILLISECONDS);
-                    if (task != null) task.run();
-                } catch (InterruptedException e) {
-                    // 被 shutdown 中断，回到循环判断是否退出
-                } catch (RuntimeException e) {
-                    e.printStackTrace();           // 任务异常不能让 Worker 退出
-                }
+    private void work() {
+        while (running || !queue.isEmpty()) {
+            try {
+                Runnable task = queue.poll(100, TimeUnit.MILLISECONDS);
+                if (task != null) task.run();
+            } catch (InterruptedException e) {
+                // 重新检查关闭状态和队列
+            } catch (RuntimeException e) {
+                e.printStackTrace();  // 单个任务失败后继续取任务
             }
         }
     }
 }
 ```
+
+**为什么 `running` 已经是 `volatile`，提交和关闭还要用同一把锁？** 如果只检查标志，提交者可能读到 `true` 后暂停。关闭线程把标志改成 `false`，所有工作线程看见空队列并退出。此时提交者再把任务放进去，就没人处理了。把“检查并入队”和“关闭”互斥，才能避免这个空当。
+
+这版关闭只停止接收，已接收的任务继续跑，空闲线程最多等一轮限时取任务再检查。它省略了单元七的动态扩容、异常退出后补线程和等待终止等功能。

@@ -16,6 +16,9 @@ public class MiniLock {
 
         @Override
         protected boolean tryRelease(int arg) {
+            if (getExclusiveOwnerThread() != Thread.currentThread()) {
+                throw new IllegalMonitorStateException();
+            }
             setExclusiveOwnerThread(null);
             setState(0);                                  // volatile 写：临界区里的修改对下一个线程可见
             return true;                                  // 返回 true，AQS 就去叫醒排在最前面的线程

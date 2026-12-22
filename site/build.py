@@ -33,7 +33,7 @@ CHEATSHEET_MAP = {
     '进程和线程的区别，协程呢': ['u1-1', 'u1-2'],
     'ThreadLocal 原理': ['u9-2'],
     'ConcurrentHashMap 怎么保证安全': ['u10-2'],
-    'volatile 的作用和原理': ['u2-5'],
+    'volatile 的作用和原理': ['u2-4', 'u2-5', 'u2-6'],
     'HashMap 为什么线程不安全': ['u10-1'],
     '死锁条件与预防': ['u10-4'],
     '乐观锁和悲观锁': ['u4-6'],
@@ -44,7 +44,7 @@ CHEATSHEET_MAP = {
     'synchronized 和 ReentrantLock 区别': ['u5-7'],
     'ThreadLocal 内存泄漏': ['u9-3'],
     '锁升级过程': ['u3-5'],
-    '怎么保证线程安全': ['u2', 'u4', 'u5', 'u9'],
+    '怎么保证线程安全': ['u2-8', 'u4-4', 'u5-7', 'u9-2'],
     '什么是可重入，synchronized 怎么实现': ['u3-2'],
     'AQS 是什么': ['u5-3', 'u5-4'],
     '公平锁和非公平锁实现区别': ['u5-5'],
@@ -53,7 +53,7 @@ CHEATSHEET_MAP = {
     '创建线程有几种方式': ['u1-4'],
     '线程有哪些状态': ['u1-5'],
     '什么是 JMM': ['u2-3'],
-    'Java 里有哪些锁': ['u3', 'u4', 'u5', 'u6'],
+    'Java 里有哪些锁': ['u3-5', 'u4-6', 'u5-5', 'u6-5'],
     '任务异常后线程销毁还是复用': ['u7-7'],
     'Future 和 CompletableFuture': ['u8-1', 'u8-2'],
     '并发三大特性': ['u2-2'],
@@ -74,7 +74,7 @@ CHEATSHEET_MAP = {
     'AQS 为什么用双向队列': ['u5-4'],
     'BLOCKED 和 WAITING 的区别': ['u1-5'],
     '偏向锁为什么被废弃': ['u3-5'],
-    'CountDownLatch 和 CyclicBarrier': ['u6-5'],
+    'CountDownLatch 和 CyclicBarrier': ['u6-2', 'u6-3'],
     'shutdown 和 shutdownNow': ['u7-7'],
 }
 
@@ -900,7 +900,7 @@ for k, u in enumerate(units):
         u['id'], html.escape(u['label']), u['body'], pager(prev, nxt)))
 
 doc = page(
-    title=title, description='从线程交错执行学 Java 并发，在正文里对照代码、锁与等待队列的变化。',
+    title=title, description='从 Java 并发高频面试题出发，用代码、实验和分步图解讲清原理与常见追问。',
     favicon=FAVICON, css=CSS, icons=ICONS, mark=MARK, search=SEARCH, repo=REPO,
     nav=render_nav(units), main='\n'.join(views),
     js=script('engine.js', 'demos.js', 'shell.js', 'app.js'),
@@ -917,15 +917,15 @@ redirect.parent.mkdir(exist_ok=True)
 redirect.write_text("""<!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<title>Java 并发学习手册</title>
+<title>{title}</title>
 <script>
 const key = location.hash.slice(1);
 const demo = key === 'monitor' ? 'lifecycle' : key;
 location.replace('../index.html' + (demo && demo !== 'home' ? '#demo-' + demo : ''));
 </script>
-<a href="../index.html">阅读 Java 并发学习手册</a>
+<a href="../index.html">阅读 {title}</a>
 </html>
-""", encoding='utf-8')
+""".format(title=html.escape(title)), encoding='utf-8')
 
 total_mins = sum(u['mins'] for u in units if u['cn'] != '附录')
 print(f'写出 docs/index.html（{demo_count} 个正文演示，{len(sec_ids)} 个小节，估读约 {total_mins} 分钟，{len(CITED_EXAMPLES)} 个示例链接）')

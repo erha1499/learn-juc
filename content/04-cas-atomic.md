@@ -1,14 +1,10 @@
 # 单元四 CAS 与原子类
 
-CAS 是一条 CPU 原子指令：先比较内存里的当前值是否等于预期值，相等才写入新值，失败则重试而不让线程挂起。
-
-单元二用 `synchronized` 修好了卖票程序的超卖，代价是竞争激烈时线程要排队并进入内核态挂起。本单元换一条无锁思路：靠一条 CPU 指令保证“读、改、写”不被其他线程打断。
+**两个线程都读到 5，为什么还能正确地加到 7？** 允许两个线程同时计算，提交时让它们各自确认“当前值还等于我读到的 5 吗”。只有一个能把 5 改成 6，另一个要重读再算。这就是 CAS（比较并交换）配合重试的做法。
 
 ## 4.1 不加锁的 count++
 
-不加锁，多个线程并发执行 `count++` 能算对吗？**可以。用 `AtomicInteger` 替代普通 `int`，结果每次都准确，代价是竞争激烈时会反复重试。**
-
-让 4 个线程各自对同一个计数器加 10 万次，正确结果应为 400000。对照组用普通 `int`，实验组用 JDK 提供的 `AtomicInteger`，每次自增的核心循环如下：
+只改一个计数器时，可以用 `AtomicInteger`。让 4 个线程各加 10 万次，正确总数应为 400000。示例每轮先对普通整数自增，再执行下面的 CAS 循环，分别核对结果并统计重试次数。
 
 ```java
 while (true) {
@@ -18,7 +14,7 @@ while (true) {
 }
 ```
 
-`compareAndSet(v, v + 1)` 就是 CAS：如果计数器现在的值仍是刚才读到的 `v`，就改成 `v + 1` 并返回 `true`；如果已被别的线程修改，则什么都不做并返回 `false`。测试程序顺带统计了 CAS 失败重试的总次数，JDK 17 实测一次的输出：
+`compareAndSet(v, v + 1)` 把比较和更新合成一次原子操作。比较失败就返回 `false`，下一轮重试由外面的循环负责。JDK 17 一次输出如下。
 
 ```text
 应为          400000
@@ -26,48 +22,26 @@ while (true) {
 AtomicInteger 400000，CAS 失败重试 598251 次
 ```
 
-连跑 3 次，普通 `int` 每次都少两三万，`AtomicInteger` 每次都正好是 400000；但失败重试次数 3 次都在 55 万次以上，甚至超过成功的 40 万次。全程没有线程被阻塞，冲突了就重来，结果依然准确；代价是高竞争下大量 CPU 时间花在重试上（见 4.3 节）。
+连跑 3 次，普通计数器都少了两三万，原子计数器都得到 400000。**一次 CAS 失败，丢的是这次尝试，线程还没完成这次自增。** 只有成功才退出循环。这里的重试数用来观察竞争，不能据此比较两种写法的吞吐量。
 
 代码：`examples/AtomicCounter.java`
 
 ## 4.2 CAS 怎么做到原子的
 
-4.1 节的 `compareAndSet` 没加锁，凭什么保证“比较”和“修改”之间不被别的线程插队？**因为 CAS（Compare And Swap，比较并交换）把这两步合进了一条 CPU 原子指令里执行。**
+**CAS 原子地完成“比较当前值和预期值，相等才写入新值”。** 它涉及三个量，分别是要改的位置、预期值和新值。读取旧值、计算新值都可以和其他线程交错。
 
-CAS 接收三个参数：内存位置、预期值和新值。只有内存里的值等于预期值时才会改成新值并返回成功，否则不做修改并返回失败。
-
-硬件上，x86 对应的是 `cmpxchg` 指令。多核环境下会加上 `lock` 前缀锁住对应缓存行，防止其他核心同时修改；`lock` 前缀本身也是一道内存屏障（见 2.5 节），因此 CAS 还顺带具备 `volatile` 读写的可见性效果。
-
-Java 层面通过 `Unsafe` 类的本地方法（`native`，底层由 C++ 调用 CPU 指令）`compareAndSwapInt` 触发这条指令，按“对象引用 + 字段在对象内的内存偏移量”定位要修改的字段。4.1 节手写的循环，正是 `AtomicInteger` 自增的真实实现：
-
-```java
-public class AtomicInteger {
-    private volatile int value;              // volatile 保证可见性
-    private static final long valueOffset;   // value 字段在对象里的偏移量
-
-    public final int getAndIncrement() {
-        return unsafe.getAndAddInt(this, valueOffset, 1);
-    }
-}
-
-// JDK 8 Unsafe 内部实现（JDK 9+ 迁至 jdk.internal.misc.Unsafe，方法改名为 compareAndSetInt，原理相同）
-public final int getAndAddInt(Object o, long offset, int delta) {
-    int v;
-    do {
-        v = getIntVolatile(o, offset);                     // 读最新值
-    } while (!compareAndSwapInt(o, offset, v, v + delta)); // 失败就自旋重试
-    return v;
-}
-```
-
-假设内存里的 `value` 初值是 5，线程 T1 和 T2 同时调用 `getAndIncrement()` 并都读到了 5，接下来会发生什么？
+沿用开头的 5。T1、T2 都算出了 6，T1 先提交成功。T2 提交时发现当前值已经是 6，和预期的 5 不符。T2 重读 6，重新计算并提交 7。
 
 [演示 · 两个线程都读到 5，CAS 会怎么处理？](https://erha1499.github.io/learn-juc/#demo-cas)
 
 > - **第一次** T1 把 5 改成 6 → T2 还以为是 5 → T2 更新失败
 > - **重试** T2 重读得到 6 → 比较并写入 7 → 两次自增都生效
 
-这套“`volatile` 保证可见性 + CAS 保证原子性 + 自旋重试”的组合，也是下一单元 AQS 锁的基础。
+**难道不能失败后直接再试同一个值？** 原来的预期仍是 5，当前已经是 6。一直拿 5 去比可能永远失败。重试要读新值，也要根据新值重新判断业务条件。
+
+### 深入一层（可跳过）：谁保证比较和更新不可分割
+
+Java 层调用 `AtomicInteger.compareAndSet`。JDK 8 通过 `Unsafe.compareAndSwapInt` 请求 JVM 执行原子更新，在 x86 上常用带 `lock` 前缀的 `cmpxchg`。上图用 JDK 8 的 CAS 循环说明原理，实际的 `getAndIncrement()` 也可能被 JVM 优化成专门的原子加法指令。
 
 ## 4.3 CAS 的三个局限
 
@@ -86,16 +60,21 @@ public final int getAndAddInt(Object o, long offset, int delta) {
 解决办法是给引用附带一个单调递增的版本号。JDK 的 `AtomicStampedReference` 每次 CAS 会同时比对引用和版本号（stamp），两者都一致才更新：
 
 ```java
-// 每次修改让版本号加 1，值与版本号同时匹配才成功
-int stamp = ref.getStamp();
-ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);
+int[] s = new int[1];
+Node old, next;
+do {
+    old = top.get(s);        // 同时取引用和版本，假设栈非空
+    next = old.next;
+} while (!top.compareAndSet(old, next, s[0], s[0] + 1));
 ```
+
+T1 读到 A 时记下版本 0。T2 改了三次，引用回到 A，版本却变成 3。T1 提交失败，重新读取才发现 A 的下一个节点已经是 C。
 
 [演示 · AtomicStampedReference：版本号抓出 ABA](https://erha1499.github.io/learn-juc/#demo-aba-stamp)
 
 > - **加版本号** 版本号从 0 变成 3 → T1 首次 CAS 失败 → 重读后正确弹出 A，栈顶变 C
 
-**自旋开销大**：竞争激烈时，大量线程反复 CAS 失败、原地空转，会把 CPU 打满（4.1 节的实验里失败次数已超过成功次数）。计数场景可以用 4.5 节的 `LongAdder` 分散热点；一般业务竞争激烈时直接换用锁。
+**自旋开销。** 冲突时不断重读和重算会占用 CPU。高并发统计可以用 4.5 节的 `LongAdder` 分散更新。重试次数取决于竞争和调度。
 
 **只能保证单个变量的原子性**：需要同时原子更新多个字段时，可以把它们封装成一个不可变对象，用 `AtomicReference` 整体替换引用，或者直接加锁。
 
@@ -112,6 +91,22 @@ ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);
 | `AtomicStampedReference` | 引用 + 整型版本号 | 避免指针或状态反复横跳时的 ABA 问题 |
 | `LongAdder` | 分段累加的长整型 | 高并发统计计数（见 4.5 节） |
 
+**最后一张票，换成原子类就不会超卖吗？** `if (tickets.get() > 0) tickets.decrementAndGet()` 仍有两个独立步骤。两个线程都读到 1，再依次减成 0 和 -1。把库存检查与 CAS 放在同一重试循环里才能解决这个问题。
+
+```java
+private final AtomicInteger tickets = new AtomicInteger(1);
+
+boolean sell() {
+    for (;;) {
+        int left = tickets.get();
+        if (left <= 0) return false;
+        if (tickets.compareAndSet(left, left - 1)) return true;
+    }
+}
+```
+
+另一个线程抢走最后一张票后，当前线程 CAS 失败，下一轮读到 0 就返回 `false`。发券、扣款等外部操作不能随这个循环反复执行。
+
 ## 4.5 LongAdder
 
 既然已经有了 `AtomicLong`，高并发计数场景为什么还要再提供一个 `LongAdder`？**因为 `AtomicLong` 所有线程争抢同一个变量容易频繁重试，`LongAdder` 把争抢分散到了多个 `Cell` 上。**
@@ -119,11 +114,11 @@ ref.compareAndSet(oldNode, nextNode, stamp, stamp + 1);
 具体做法是分段累加：
 
 1. 内部维护一个基础值 `base` 和一个 `Cell[] cells` 数组。
-2. 没有竞争时，直接 CAS 修改 `base`，开销与 `AtomicLong` 相同。
-3. CAS `base` 失败（出现竞争）时初始化 `cells`，每个线程按自己的探针哈希值去 CAS 对应的 `Cell`；冲突增多时扩容 `cells`，上限为 CPU 核数。
+2. 竞争小的时候，优先尝试更新 `base`。
+3. 出现冲突时，可以把更新分散到不同的 `Cell`，降低同时争抢一个位置的概率。
 4. 读取总数时调用 `sum()`，把 `base` 和所有 `Cell` 的值累加返回。
 
-CPU 缓存按“缓存行”（x86 常见为 64 字节）整块搬运。如果两个不同线程修改的 `Cell` 恰好挤在同一个缓存行里，一个核写完会让另一个核整行缓存失效，这种互相拖慢的现象叫**伪共享**。`LongAdder` 在 `Cell` 类上加了 `@Contended` 注解做内存填充，让每个 `Cell` 独占一行。
+相邻的计数值还可能落在同一个 CPU 缓存行，导致两个核明明改不同的值却互相影响，这叫伪共享。JDK 8 用填充减少这种干扰。
 
 分散热点带来两个代价：`sum()` 不加锁，边求和边有线程在累加，返回的不是某一时刻的精确快照；同时 `Cell` 数组和缓存行填充占用更多内存。
 
@@ -131,18 +126,18 @@ CPU 缓存按“缓存行”（x86 常见为 64 字节）整块搬运。如果�
 
 ## 4.6 悲观锁与乐观锁
 
-**悲观锁假设冲突一定会发生、操作前先上锁；乐观锁假设冲突较少、不加锁操作，提交时再校验数据是否被别人改过。**
+**悲观方式先取得独占访问权再修改，乐观方式先计算，提交时检查依据是否仍然有效。** 选择时看冲突频率和重做一次的代价。
 
 学完 `synchronized` 和 CAS 后，可以把这两类并发思想放在一起对比：
 
 | 对比项 | 悲观锁 | 乐观锁 |
 | --- | --- | --- |
-| 基本假设 | 一定会有人并发修改，先加锁占住 | 一般没人同时改，提交时再校验 |
+| 发生冲突前 | 先取得锁 | 先读取，提交时校验 |
 | 典型实现 | `synchronized`、数据库 `select ... for update` | CAS、数据库版本号机制 |
 | 冲突时处理 | 阻塞等待锁释放 | 重试或放弃 |
 | 适用场景 | 写多、竞争激烈、临界区长 | 读多写少、竞争小、操作短 |
 
-数据库里常用**版本号机制**实现乐观锁：`update t set balance = ?, version = version + 1 where id = ? and version = ?`。如果影响行数为 0，说明这期间已有别的事务改过版本号，当前更新放弃或重试。
+比如 `update t set balance = ?, version = version + 1 where id = ? and version = ?`。两笔操作都读到版本 5，第一笔成功改成 6，第二笔拿版本 5 已经匹配不到这行。影响行数为 0 就要检查记录和版本，不能直接当作成功。
 
 Java 里实现乐观锁，常用原子类（CAS）、`AtomicStampedReference`（带版本号的 CAS），或自己在业务对象里维护版本字段。
 
@@ -150,11 +145,15 @@ Java 里实现乐观锁，常用原子类（CAS）、`AtomicStampedReference`（
 
 **问：CAS 你知道吗？有什么问题？**
 
-> CAS 是 Compare And Swap，比较并交换，有三个参数：内存位置、预期值和新值，只有内存里的值等于预期值时才改成新值，否则失败。它是乐观锁的思想，不加锁，失败就自旋重试。原子性由 CPU 的 cmpxchg 指令保证，Java 里通过 Unsafe 调用，AtomicInteger 就是 volatile 的 value 加上 CAS 自旋实现的。它有三个问题：ABA 问题，用 AtomicStampedReference 加版本号解决；竞争激烈时自旋开销大，可以用 LongAdder 分散热点；只能保证一个变量的原子操作，多个变量要封装成 AtomicReference 或直接加锁。
+> CAS 原子地比较当前值和预期值，相等才更新。自增时如果失败，要重新读取并计算。它只看当前值，A 变成 B 又变回 A 可能漏掉，关心变化历史时可以给引用带版本号。同时要注意竞争时重试有开销，多字段约束也不能靠几个独立 CAS 一起保证。
 
 **问：乐观锁和悲观锁有什么区别？**
 
-> 悲观锁认为一定会有人来改，先加锁再操作，比如 synchronized 和 ReentrantLock，适合写多、竞争激烈的场景。乐观锁认为一般没人改，操作时不加锁，提交时再检查有没有被改过，用 CAS 或数据库版本号实现，适合读多写少。
+> 悲观方式先加锁再操作，适合冲突多、重做代价大的更新。乐观方式提交时再验证，冲突就重试或放弃。比如两个人拿到相同库存版本，只有先更新的那笔能匹配旧版本。
+
+**问：高并发计数要用 LongAdder，库存也适合吗？**
+
+> 统计调用次数可以分开累加，降低竞争。LongAdder 的 sum 要逐个读分散的值，并发修改时没有统一快照。扣库存需要原子地判断和扣减，更适合单个原子变量配合 CAS 循环，或者用锁。
 
 ## 自测
 
@@ -163,3 +162,4 @@ Java 里实现乐观锁，常用原子类（CAS）、`AtomicStampedReference`（
 - [ ] 举一个 ABA 真的会出问题的例子。
 - [ ] LongAdder 为什么比 AtomicLong 快？代价是什么？
 - [ ] 为什么不能所有锁都用 CAS？
+- [ ] AtomicInteger 先 get 判断有票，再 decrementAndGet，为什么仍可能超卖？

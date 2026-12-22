@@ -227,19 +227,6 @@ code.js{font-size:11.5px;word-break:break-word;background:none;padding:0;color:v
 .bar{height:6px;border-radius:3px;background:var(--active);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--acc);transition:width .4s var(--ease)}
 
-/* 可见性：双核缓存与总线 */
-.core-c{display:grid;gap:8px;padding:12px;border-radius:10px;background:var(--well)}
-.core-h{display:flex;align-items:center;gap:8px;font-weight:500;font-size:13.5px;color:var(--fg)}
-.cline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line)}
-.cline code{font-size:13px;font-weight:500}
-.mesi{display:inline-flex;align-items:center;justify-content:center;padding:0 6px;height:22px;border-radius:6px;border:1px solid currentColor;
-  font:500 11.5px var(--sans);white-space:nowrap}
-.m-M{color:var(--acc)}.m-E{color:var(--t3)}.m-S{color:var(--ok)}.m-I{color:var(--bad)}
-.bus{display:grid;gap:3px;padding:8px 12px;border-radius:8px;background:var(--soft);font:12px/1.5 var(--mono);color:var(--fg2)}
-.bview{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 12px;border-radius:10px;background:var(--well);font-size:13.5px;color:var(--fg)}
-.bview.exit{background:var(--ok-bg)}
-.bview.forever{background:var(--bad-bg)}
-
 /* 锁升级阶梯 */
 .ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 @container lab (max-width:520px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}}

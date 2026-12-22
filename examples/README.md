@@ -14,12 +14,12 @@ java MarkWordDemo
 
 | 文件 | 对应章节 | 看什么 |
 | --- | --- | --- |
-| `ForeverLoop.java` | 2.0 | `stop` 不加 volatile 时循环停不下来，加上后立刻结束 |
-| `TicketDemo.java` | 2.0 | 4 个线程卖票，余票对不上，而且每次结果不一样 |
+| `ForeverLoop.java` | 2.0 | 文件默认使用 volatile，对照时去掉它观察循环是否退出。普通字段可能一直循环，测试时请设超时 |
+| `TicketDemo.java` | 2.0 | 4 个线程卖票，余票可能异常，偶尔也会是 0 |
 | `SyncBytecode.java` | 2.2、3.1 | 用 `javap -c -v SyncBytecode` 查看 `count++` 的三条指令、`monitorenter`、两个 `monitorexit` 和异常表 |
 | `MonitorStateDemo.java` | 3.2 | 三个线程分别待在 Owner、EntryList、WaitSet；运行期间用 `jstack <进程号>` 看线程栈 |
 | `MarkWordDemo.java` | 3.4 | 读出对象头的 64 位，看无锁、轻量级锁、重量级锁的比特变化 |
-| `AtomicCounter.java` | 4.1 | 4 个线程各加 10 万次：普通 int 会少，AtomicInteger 每次都对，并统计 CAS 失败重试了几次 |
+| `AtomicCounter.java` | 4.1 | 4 个线程各加 10 万次：普通 int 可能少，AtomicInteger 每次都对，并统计 CAS 失败重试了几次 |
 
 ## 锁与同步器（单元五、六）
 
@@ -37,7 +37,7 @@ java MarkWordDemo
 
 | 文件 | 对应章节 | 看什么 |
 | --- | --- | --- |
-| `HashMapRace.java` | 10.1 | 4 个线程同时 put 不同的 key：每轮都丢数据、`size()` 对不上，偶尔有线程卡在红黑树里空转 |
+| `HashMapRace.java` | 10.1 | 4 个线程同时 put 不同的 key：可能丢数据、`size()` 对不上，偶尔有线程卡在红黑树里空转 |
 | `ArrayListRace.java` | 10.3 | 4 个线程同时 add：丢元素、出现 null，坏掉之后每次 add 都越界 |
 
 ## 补充实验（正文没有展开）
@@ -70,5 +70,5 @@ java -javaagent:agent.jar SizeMain
 | `ProducerConsumer.java` | 11.3 | 生产者-消费者：synchronized + wait/notifyAll |
 | `ProducerConsumerCondition.java` | 11.3 | 生产者-消费者：ReentrantLock + 两个 Condition |
 | `WaitForThree.java` | 11.4 | 三个线程都执行完，第四个再执行（CountDownLatch 等写法） |
-| `OrderJoin.java` | 11.4 | 打乱启动顺序，仍按 T1、T2、T3 的顺序执行 |
-| `MiniThreadPool.java` | 11.5 | 手写一个简易线程池：阻塞队列 + Worker 循环取任务 |
+| `OrderJoin.java` | 11.4 | 先演示 join 等待未启动线程的反例，再用两个门闩保证输出顺序 |
+| `MiniThreadPool.java` | 11.5 | 固定线程数和有界队列，停止接收后处理完剩余任务 |

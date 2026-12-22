@@ -1,16 +1,12 @@
 # 单元九 ThreadLocal
 
-**数据不在 `ThreadLocal` 对象里，而在每个 `Thread` 自己身上**：每个线程内部挂着一张 Map，`ThreadLocal` 只是用来查这张 Map 的 key。
+**同一个 `static final ThreadLocal`，为什么小王和小李能查到不同的用户？** `get()` 先看当前在哪个线程，再拿这个 `ThreadLocal` 当键，查当前线程自己的表。
 
-前面单元都在解决“多个线程怎么安全修改同一份共享数据”。还有一条相反的思路——干脆不共享，让每个线程各持一份私有副本，天然省去加锁。`ThreadLocal` 走的就是这条路。
+这个机制隔离的是线程。一个请求换了线程，用户信息可能读不到。两个请求复用同一线程，信息没清理就可能串到下一个请求。
 
 ## 9.1 常见用途
 
-**`ThreadLocal` 用来在同一线程的调用链中透传上下文，或为非线程安全对象提供线程独享的实例。**
-
-- **请求上下文透传**：在请求入口的过滤器或拦截器里放入当前登录用户，后续业务层直接读取，不必层层传参。
-- **隔离线程不安全对象**：例如给每个线程独享一个 `SimpleDateFormat` 实例（它内部共享 `Calendar` 字段保存状态，多线程共用会算错；JDK 8+ 新代码更推荐不可变的 `DateTimeFormatter`）。
-- **框架底层**：Spring 事务管理把当前数据库连接绑定到线程上；日志框架的 MDC 把请求追踪号（`traceId`）绑定到线程上，方便整条链路打日志。
+以订单页为例。请求入口已经查到当前用户，同一线程里的订单服务和日志代码都要用它。可以在入口存一次，业务里调用 `UserContext.get()`，最后清理。
 
 ```java
 public class UserContext {
@@ -31,13 +27,20 @@ try {
 
 ## 9.2 底层存储结构
 
-调用 `threadLocal.set(value)` 时，数据是存在 `ThreadLocal` 对象里的吗？
+**一次 `get()` 要确定两件事，哪张表、哪个键。** JDK 8 的 `Thread` 对象有自己的 `ThreadLocalMap`，表中的条目叫 `Entry`。`HOLDER` 是各线程都能访问的同一个键，值由各线程分别设置。
 
-**不是。数据存在每个 `Thread` 线程自己内部的 `ThreadLocalMap` 里，`ThreadLocal` 只是用来查这张表的 key。**
+| 当前线程 | 查哪张表 | 用哪个键 | 得到谁 |
+| --- | --- | --- | --- |
+| W1 | W1 的 Map | HOLDER | 小王 |
+| W2 | W2 的 Map | HOLDER | 小李 |
 
-可以这样类比：每个线程背着自己的储物柜（`ThreadLocalMap`），`ThreadLocal` 对象是一把共用钥匙，所有线程拿同一把钥匙，打开的却是各自的柜子。
+调用 `HOLDER.set(user)` 时，先找当前线程的表，没有就建一张，再按键写入。调用 `HOLDER.get()` 时，同样先定位当前线程，再查键。第一次没有设置过，就使用初始值，9.1 节的写法默认返回 `null`。
 
-核心源码分布在三个位置：
+**把同一个可变对象分别放进 W1 和 W2 的表里，修改它安全吗？** 两张表存的引用仍指向同一个对象。`ThreadLocal` 不会复制这个对象，修改共享字段依然要考虑同步。
+
+### 深入一层（可跳过）：为什么把表放在 Thread 上
+
+每个线程读写自己的表，避免争用一张全局表。线程结束后也更容易释放对应数据。下面是 JDK 8 的简化查找过程。
 
 ```java
 // 1. Thread 类：数据实际挂在线程自己身上
@@ -64,31 +67,23 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 }
 ```
 
-这里涉及一条 GC 规则：从一个存活线程出发，沿着**强引用**能找到的对象不会被垃圾回收；只剩**弱引用**（`WeakReference`）指向的对象，下次 GC 时会被回收。
-
-- **为什么 Map 放在 `Thread` 里，而不是 `ThreadLocal` 里放一个 `Map<Thread, T>`？** 放在 `Thread` 里，线程销毁时它的 Map 自然跟着回收；而且每个线程只读写自己的 Map，天然无竞争、无需加锁。
-- **哈希冲突怎么处理**：`ThreadLocalMap` 不是 `HashMap`，没有链表，采用**开放地址法（线性探测）**——冲突了就往后顺延找下一个空槽。
+`ThreadLocalMap` 遇到哈希冲突会沿数组继续寻找，这叫线性探测。它用弱引用保存键，下面看这种设计能解决什么问题。
 
 ## 9.3 内存泄漏与脏数据
 
-既然数据挂在线程自己的 Map 里，为什么用完必须在 `finally` 里调用 `remove()`？
+**忘了清理，要先区分键还在不在。** 从存活的工作线程 W 出发，沿 `W → ThreadLocalMap → Entry → value` 都是强引用，垃圾回收器（GC）不能回收这条路径仍能找到的值。Entry 对键的引用则是弱引用，不能单独让键一直存活。
 
-**不清理会引发两个后果：内存泄漏，以及线程池复用时的脏数据。**
+**情况一，方法里临时创建 `ThreadLocal`。** 方法返回后，若外部不再强引用它，GC 可以清掉弱引用，留下 `key = null` 的条目。旧的值仍可能被 W 的表留住，直到失效条目被清理或线程结束。后续访问可能顺带清理这些条目，但没有及时清理的保证。
 
-顺着引用链看：`Thread → ThreadLocalMap → Entry → value` 全是强引用；而 `Entry` 指向 `ThreadLocal`（key）那一条是弱引用。工程中常见的两种写法，忘了清理都会出问题：
-
-- **局部变量写法（如下面演示）**：方法内临时 `new ThreadLocal<>()`，方法返回后外部引用消失，`ThreadLocal` 只剩弱引用，GC 回收它之后 `Entry` 变成 `key = null, value = 大对象`。只要线程池里的工作线程还活着，强引用链就不断，`value` 一直无法回收。
-- **`static final` 写法（如 9.1 节的 `HOLDER`）**：静态字段一直强引用着 `ThreadLocal`，key 永远不会被 GC，弱引用机制根本不会触发；如果不清理，旧的 `value` 依然一直挂在工作线程上。
-
-**为什么 key 要设计成弱引用？** 如果 key 也是强引用，那么局部 `ThreadLocal` 失去外部引用后连 key 都回收不了，key 和 value 一起泄漏。做成弱引用至少能先回收 key，`ThreadLocalMap` 在后续 `get`、`set`、`remove` 时也会顺手清理 `key == null` 的失效条目。但这只是被动清理，不再调用就不会触发，只能降低风险而不能根治：
+为什么不用强引用存键？那样连这个临时键也会被表留住。弱引用让键有机会回收，却不会自动删除整个条目。
 
 [演示 · 忘了 remove()：key 被回收后，value 仍泄漏](https://erha1499.github.io/learn-juc/#demo-tlref)
 
 > - **忘记清理** 局部变量离开作用域 → GC 回收弱引用 key → 工作线程仍经 Map 强引用 value
 
-**线程池场景下比泄漏更严重的风险是脏数据**：工作线程被复用后，上一个请求存的用户信息没清掉，下一个请求调用 `get()` 读到的就是别人的身份信息，直接引发线上安全事故。
+**情况二，继续用 9.1 节的静态 `HOLDER`。** 这个键还在。W 刚处理完小王的请求，没执行 `remove()`。接着 W 处理小李的请求，某条路径在设置用户之前就调用了 `HOLDER.get()`，读出的仍是小王。换一个新建的键无法这样查到旧值。
 
-**唯一可靠的解法：用完在 `finally` 里调用 `remove()`**，从根源切断这条强引用链：
+两种情况都应在设置值的线程里用 `finally` 清理。下面回到情况一，只增加 `remove()`，观察引用链在哪里断开。
 
 [演示 · finally 里 remove()：切断强引用，正常回收](https://erha1499.github.io/learn-juc/#demo-tlref-remove)
 
@@ -96,17 +91,24 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 
 ## 9.4 父子线程传递
 
-父线程里存的 `ThreadLocal` 数据，子线程能直接读到吗？**默认不能。** Java 提供了 `InheritableThreadLocal` 来支持继承，但在线程池场景下依然会失效，需要借助阿里开源的 `TransmittableThreadLocal`（TTL）。
+**请求线程设置了当前用户，再用 `supplyAsync` 查订单，工作线程就能直接取到吗？** 普通 `ThreadLocal` 不会自动跨线程传递。只需要用户 ID 时，提交前取出 ID，显式交给任务最清楚。
 
-- **`InheritableThreadLocal`**：在 `new Thread()` 时，把父线程的 `inheritableThreadLocals` 复制一份给新建的子线程。
-- **在线程池里失效的原因**：它只在**创建线程**那一刻复制一次；线程池里的工作线程早就建好了，后续提交任务时不会重新复制，任务拿到的还是建线程时的旧值。
-- **`TransmittableThreadLocal`（TTL）**：阿里开源的第三方库，把复制时机从“创建线程”改到“**提交任务**”。用 `TtlRunnable` 包装任务后，提交时抓取父线程当前的值，任务执行前写入工作线程，执行完再恢复工作线程原状。常用于异步链路中传递 `traceId` 或多租户 ID。
+- `InheritableThreadLocal` 默认在新建子线程时继承父线程的值。池里 W 创建时可能继承了小王的值，小李提交任务时复用 W，不会重新继承。
+- 需要统一传递追踪号等上下文时，可在提交时捕获，执行前设置，结束后在 `finally` 中恢复工作线程原有的值。`TransmittableThreadLocal`（TTL）配合任务包装是这种做法的一种实现。
 
 ## 面试这样说
 
 **问：谈谈你对 ThreadLocal 的理解。**
 
-> ThreadLocal 让每个线程有自己的变量副本，用来做线程隔离，比如在拦截器里存当前登录用户，后面的 Service 直接取。原理是每个 Thread 对象里有一个 ThreadLocalMap，key 是 ThreadLocal 对象本身，value 是存的值；调用 get 时，先拿当前线程的 Map，再用 ThreadLocal 当 key 去查。它的问题是内存泄漏：Entry 的 key 是弱引用、value 是强引用，ThreadLocal 没有外部引用后 key 会被 GC 回收，但 value 还被线程引用着；线程池的线程不会结束，value 就一直回收不了，还可能让下一个请求读到上一个请求的数据。解决办法是用完在 finally 里调用 remove。
+> 每个线程有自己的 ThreadLocalMap，ThreadLocal 实例当键，set 的对象当值。get 先找当前线程再按键查，所以同一把键在不同线程上可以查到不同的值。它适合同一线程中传递请求上下文，跨线程要显式传递或者在提交任务时捕获。
+
+**问：key 已经是弱引用，为什么还需要 remove？**
+
+> 弱引用只影响键。临时键被回收后，活着的线程仍可能通过条目保留值。静态键还在时，复用同一线程的下个请求甚至能读到旧用户。请求结束时在 finally 中清理当前线程的值，可以避免这两类问题。
+
+**问：父线程设置了用户，线程池里的任务为什么取不到？**
+
+> 普通 ThreadLocal 查的是工作线程自己的表。InheritableThreadLocal 在创建子线程时继承，复用线程不会重新复制。只需要一个用户 ID 就显式传参，需要统一传递上下文则在提交时捕获，执行前设置，执行后恢复。
 
 ## 自测
 
@@ -114,3 +116,4 @@ static class Entry extends WeakReference<ThreadLocal<?>> {
 - [ ] 画出引用链，说明泄漏的是 key 还是 value。
 - [ ] key 为什么设计成弱引用？有了弱引用为什么还要 remove？
 - [ ] 为什么 InheritableThreadLocal 在线程池里不好用？TTL 怎么解决？
+- [ ] W 先服务小王再服务小李，什么条件下小李会读到小王的身份？
