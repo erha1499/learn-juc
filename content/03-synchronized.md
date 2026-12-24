@@ -2,40 +2,53 @@
 
 **先找锁对象，再判断谁能同时进去。** `synchronized` 保证同一时刻只有一个线程持有同一把锁。释放锁之前做的修改，对随后拿到这把锁的线程可见。
 
-两个售票窗口调用同一实例的同步方法，争的是同一个 `this`。换成两个实例，即使方法代码一模一样，也可能同时进入。静态同步方法锁的是类的 `Class` 对象。
-
 ## 3.1 同步块和同步方法怎样加锁
 
-写下 `synchronized` 后，编译器在字节码里生成了什么？**先分清加锁的位置。**
+假设售票类叫 `TicketOffice`。给卖票的实例方法、重置库存的静态方法或一段代码加上 `synchronized`，锁住的分别是谁？
 
-- **同步代码块**：编译出 `monitorenter` 和 `monitorexit` 指令，分别对应加锁和解锁。
-- **同步方法**：没有这两条指令，而是在方法上标记 `ACC_SYNCHRONIZED`，JVM 调用方法时识别到它就自动加锁。
-- 两种写法最终都指向锁对象关联的 Monitor（见 3.2 节）。
+| 写法 | 锁对象 |
+| --- | --- |
+| 实例方法 `synchronized boolean sell()` | 调用方法的实例 `this` |
+| 静态方法 `static synchronized void reset()` | 类对象 `TicketOffice.class` |
+| 代码块 `synchronized (lock) { … }` | 括号里 `lock` 指向的对象 |
 
-像下面这个只有一个正常出口的同步块，编译后通常能看到**两个** `monitorexit`：一个在正常返回出口，一个在异常出口。编译器会为同步块生成异常表——块内抛出任何异常，都会先跳到异常处理路径执行 `monitorexit` 释放锁，再把异常重新抛出。这就是 `synchronized` 抛异常也会自动释放锁的原因，相当于编译器自动补上了 `finally`。
+两个窗口都调用 `a.sell()`，要拿的都是 a 的锁，只能依次进入。换成一个调 `a.sell()`、另一个调 `b.sell()`，如果 a 和 b 是不同对象，就各有一把锁，可以同时进入。
+
+**如果余票是 `static` 字段呢？** a 和 b 共用同一份库存，锁却还有两把。只剩 1 张时，两个窗口可能各拿各的锁，各自通过检查，把同一张票卖了两次。
+
+可以把 `sell` 和重置库存的 `reset` 都改成静态同步方法。它们共用 `TicketOffice.class` 这把锁，卖票和重置就不能同时进行。
+
+**如果只有 `reset` 是静态同步方法呢？** `a.sell()` 锁的是 a，`reset()` 锁的是类对象。即使都写了 `synchronized`，重置操作仍能插在检查和扣票之间。
+
+**持有锁，能挡住别人调用普通方法吗？** 不能。比如不加锁的 `getTickets()` 可以在卖票期间执行，也不能依靠卖票方单方面加锁保证读到新值。所有需要同步的访问都要遵守同一套规则。
+
+**用同步块怎样让所有窗口共用一把锁？** 在类里声明 `private static final Object LOCK = new Object();`，卖票和重置都用 `synchronized (LOCK)`。
+
+`static` 让所有实例共用它，`final` 避免换掉锁对象。如果每次进入方法都临时创建一个 `new Object()` 来加锁，各个窗口就不用等别人了。
+
+**JVM 怎样知道要加锁？** 同步方法带有 `ACC_SYNCHRONIZED` 标志，JVM 调用时自动加锁，方法退出时自动解锁。同步代码块则由编译器生成两种指令，`monitorenter` 负责加锁，`monitorexit` 负责解锁。
+
+**为什么只加锁一次，却有两个 `monitorexit`？** 在 `examples/SyncBytecode.java` 里，同步块只做了一次 `count++`。查看编译结果能找到两个出口。正常执行时，走第一个出口释放锁，再跳过异常处理代码。
 
 [演示 · 正常退出同步块：走第 1 个 monitorexit](https://erha1499.github.io/learn-juc/#demo-bytecode)
 
 > - **正常路径** monitorenter 加锁 → 执行正常出口 monitorexit → goto 跳过异常块返回
 
-当同步块内抛出异常时，流程会查异常表转去走第 2 个 `monitorexit`：
+如果有异常从同步块向外抛出，JVM 会按编译器生成的异常表跳到另一个出口。先释放锁，再继续抛异常。下面假设块内操作抛出了异常，用来说明这条路径。一次退出只会走其中一个出口。
 
 [演示 · 同步块里抛异常：走第 2 个 monitorexit](https://erha1499.github.io/learn-juc/#demo-bytecode-ex)
 
 > - **异常路径** 同步块抛异常 → 查异常表跳到异常处理路径 → 先 monitorexit 解锁再 athrow
 
-## 3.2 Monitor
-每个 Java 对象都可以用作监视器（Monitor）。先看持有、竞争和等条件三件事。HotSpot 在需要时会为对象关联一个 `ObjectMonitor`，这个过程叫锁膨胀。用下面的简化模型就能读懂线程栈。
+## 3.2 Monitor 怎样记录谁持锁、谁在等
 
-| 位置 | 线程在做什么 | 可能看到的状态 |
-| --- | --- | --- |
-| Owner | 持有锁，同一时刻最多一个 | 通常 RUNNABLE，持锁睡眠时也可能是 TIMED_WAITING |
-| EntryList（这里泛指等锁队列） | 等着进入或重新进入同步块 | BLOCKED |
-| WaitSet | 调了 `wait()`，放开这把锁等条件 | WAITING 或 TIMED_WAITING |
+每个 Java 对象都关联一个监视器（Monitor）。可以先把它理解成一套管理锁和等待者的机制。沿着同一把锁看三个线程，名字就表示它们在这次实验中的角色。
 
-三个线程共用同一把锁。`waiter` 先拿锁后调用 `wait()`，释放锁并等待。`owner` 接着拿锁，`blocked` 也想进入同步块。现在 `owner` 调用 `notify()`，然后持锁睡眠。
+1. `waiter` 先拿到锁，发现 `ready` 还是 `false`，调用 `wait()` 放开锁，进入这个对象的等待集合（WaitSet），等别人发通知。
+2. `owner` 成为持锁者（Owner），调用 `sleep`。它睡着了，但仍然持有锁。
+3. `blocked` 也想拿到同一把锁，只能进入等锁队列。图里用 EntryList 表示这组竞争者。
 
-**`waiter` 收到通知能立刻继续执行吗？** 不能。`owner` 睡着仍持锁，`waiter` 只能和 `blocked` 一起等待。等 `owner` 退出同步块，两人都有机会拿到锁。
+**如果 `owner` 把 `ready` 改成 `true`，发出通知后又拿着锁睡了 3 秒呢？** `waiter` 已经不用再等通知，但要拿回锁才能从 `wait()` 返回。它和 `blocked` 现在等的是同一把锁。就算拿回了锁，`waiter` 还会再检查一次 `ready`。
 
 [演示 · 收到 notify 后，waiter 能立刻继续执行吗？](https://erha1499.github.io/learn-juc/#demo-monitordemo)
 
@@ -45,124 +58,124 @@
 > - **owner** 拿到锁 → 调用 notify 后仍持锁 → 退出同步块时释放锁
 > - **blocked** 尝试进入同步块 → 等 owner 释放锁 → 和 waiter 竞争
 
-**同一个线程能再拿一次这把锁吗？** 能，这叫可重入。假设同一个实例的同步方法 A 又调用同步方法 B，进入两次、退出两次。B 返回只退出其中一层，直到 A 也退出，其他线程才有机会拿锁。释放时不会保证按排队顺序交接，所以 `synchronized` 是非公平的。
+**JDK 17 实测。** 在 `examples/MonitorStateDemo.java` 中，让 `owner` 在 `notify()` 前后各睡 3 秒。两次查看线程状态，只有 `waiter` 变了。
 
-**实测：三个线程的状态与 jstack 快照**
+| 线程 | 通知前 | 通知后，锁还没释放 |
+| --- | --- | --- |
+| waiter | WAITING | **BLOCKED** |
+| owner | TIMED_WAITING | TIMED_WAITING |
+| blocked | BLOCKED | BLOCKED |
 
-按上面 `waiter`、`owner`、`blocked` 同样的场景在 JDK 17 上实测（让 `owner` 在调用 `notify()` 前后各 `sleep` 3 秒以便观察状态），在 `notify()` 前后各打印一次三个线程的状态：
+`owner` 退出同步块后，`waiter` 和 `blocked` 都有机会拿到锁。`synchronized` 不保证按到达顺序分配锁，所以称为**非公平锁**。
 
-```text
-notify 前  owner=TIMED_WAITING  blocked=BLOCKED  waiter=WAITING
-notify 后  owner=TIMED_WAITING  blocked=BLOCKED  waiter=BLOCKED
-waiter 被唤醒并重新拿到了锁
-```
+**同一个线程能再拿一次这把锁吗？** 能，这叫可重入。假设同一个实例的同步方法 A 调用了同步方法 B。线程进入两次，就要退出两次。B 返回时只退出一层，直到 A 也退出，其他线程才有机会拿锁。
 
-- **notify 前**：`owner` 拿着锁在 `sleep`，状态是 TIMED\_WAITING，但它依然占着 Owner（`sleep` 不释放锁）；`blocked` 在 EntryList；`waiter` 在 WaitSet。
-- **notify 后**：`owner` 还没退出同步块，`waiter` 从 WaitSet 挪到了 EntryList，状态从 WAITING 变成 **BLOCKED**，必须等 `owner` 释放锁后重新竞争。
+**等锁时能取消吗？** 等进入 `synchronized` 时，既不能设超时，也不能靠发中断来取消取锁。已经拿到锁后调用 `wait()`，则可以限时等待或响应中断。若想在等锁时就响应中断，可以用 5.1 节的 `lockInterruptibly()`。
 
-程序运行时，可以用 JDK 自带的线程栈排查工具 `jstack <进程号>` 查看每个线程停在哪一行、持有或等待哪把锁（下面为 `notify` 前的输出节选）：
+### 深入一层（可跳过）：从线程栈辨认三个角色
+
+用 JDK 的 `jstack <进程号>` 查看线程停在哪里。下面只保留通知前的线程名、状态和锁信息，先看每个线程的状态，再比较尖括号里的对象地址。
 
 ```text
 "waiter" ... in Object.wait()
-   java.lang.Thread.State: WAITING (on object monitor)
-    - waiting on <0x0000000697c1c210> (a java.lang.Object)
+   WAITING (on object monitor)
+   - waiting on <0x0000000697c1c210>
 
 "owner" ... waiting on condition
-   java.lang.Thread.State: TIMED_WAITING (sleeping)
-    - locked <0x0000000697c1c210> (a java.lang.Object)
+   TIMED_WAITING (sleeping)
+   - locked <0x0000000697c1c210>
 
 "blocked" ... waiting for monitor entry
-   java.lang.Thread.State: BLOCKED (on object monitor)
-    - waiting to lock <0x0000000697c1c210> (a java.lang.Object)
+   BLOCKED (on object monitor)
+   - waiting to lock <0x0000000697c1c210>
 ```
 
-| jstack 里的字样 | 含义 | 所在区域 |
-| --- | --- | --- |
-| `- locked <地址>` | 持有这把锁 | Owner |
-| `- waiting to lock <地址>` | 抢锁失败，正在排队 | EntryList |
-| `- waiting on <地址>` | 调用了 wait，在等通知 | WaitSet |
-| `- waiting to re-lock in wait() <地址>` | 已被 notify，正在重新抢锁（notify 后的 waiter） | EntryList |
+三个地址相同，说明它们都与同一个对象有关。`owner` 的 `locked` 表示持锁，`blocked` 的 `waiting to lock` 表示等锁，`waiter` 的 `waiting on` 表示等通知。发出通知后，`waiter` 可能显示 `waiting to re-lock in wait()`，说明它已在尝试重新拿锁。
 
-三个线程后面的对象地址都是 `0x0000000697c1c210`，说明它们围着同一个对象的 Monitor。线上排查锁问题时，按地址归类即可看出谁持锁、谁在排队。另注意两处细节：在完整的 `jstack` 输出中，`waiter` 自己的调用栈里有时还会带一行进入同步块时记录的 `- locked`，调用 `wait()` 后锁实际上已经释放了；`owner` 标题行里虽然印着 `waiting on condition`，但 HotSpot 对 `sleep` 也会这样显示，判断真实状态要看下一行的 `TIMED_WAITING (sleeping)` 和 `- locked`。
+只看线程标题里的 `waiting on condition` 容易误判。这里 `owner` 的状态行写着 `sleeping`，仍然持锁。反过来，`waiter` 的完整栈中即使还留有进入同步块时的 `locked` 记录，调用 `wait()` 后也已经放开了这把锁。
 
-代码：`examples/MonitorStateDemo.java`
+正文中的 EntryList 泛指等锁队列。在经典 HotSpot 的 `ObjectMonitor` 实现里，新来的竞争者可以先进入 `_cxq`，再转到 `_EntryList`。理解两者都在等锁就够了。
 
-**等锁和等通知能被中断吗？** 等进入 `synchronized` 时，中断请求不能取消这次取锁，也不能设置获取超时。`wait()` 则可以限时等待或响应中断，返回或抛出中断异常之前要重新取得锁。需要在等锁阶段就能取消，可以用 5.1 节的 `lockInterruptibly()`。
+## 3.3 wait 为什么要用循环，notify 能唤醒谁
 
-### 深入一层（可跳过）：ObjectMonitor 的实现细节
+**线程只是想暂停一会儿，用 `sleep`。如果它需要等别人修改一个受锁保护的条件，可以用 `wait`，把锁让给对方。**
 
-**源码里的字段**：Owner 对应 `_owner`，重入计数对应 `_recursions`，WaitSet 对应 `_WaitSet`。EntryList 实际由 `_cxq` 和 `_EntryList` 两个队列组成。
-
-**为什么等锁队列分 `_cxq` 和 `_EntryList` 两个？** 多个新线程并发入队时，用 CAS 压入单向链表 `_cxq`（后进先出）代价最低；释放锁时只有 Owner 一个线程操作，它把 `_cxq` 里的节点移到 `_EntryList`，再从中选一个唤醒。这样“多线程入队”只靠 CAS，“出队”无需额外同步。平时学习把两者统称为等锁队列即可。
-
-空闲的 Monitor 可以被 JVM 回收。不要把“当前正在使用的重量级锁不会直接退回轻量级锁”理解成对象终身保持同一种锁状态。
-
-## 3.3 wait 与 notify
-
-**`wait()` 让持锁线程在条件不满足时释放锁并等待，`notify()` / `notifyAll()` 在条件改变后唤醒等待线程。**
-
-**`sleep` 与 `wait` 的区别**
-
-| 对比项 | `Thread.sleep()` | `Object.wait()` |
-| --- | --- | --- |
-| 所属类 | `Thread` 的静态方法 | `Object` 的实例方法 |
-| 是否释放锁 | **不释放** | **释放调用对象的锁**，其他锁不受影响 |
-| 使用前提 | 无需持有监视器 | 必须持有调用对象的监视器，否则抛 `IllegalMonitorStateException` |
-| 唤醒方式 | 时间到或中断 | 通知、超时、中断，也可能虚假唤醒 |
-| 用途 | 暂停执行 | 线程间协作（等待某个条件成立） |
-
-- **`sleep` 会释放 CPU 吗？** 会。线程进入 TIMED\_WAITING 不再占用 CPU，但手里的锁不会放开。
-- **为什么 `wait` 定义在 `Object` 而不是 `Thread`？** 锁挂在对象上，每个对象都可关联一个 Monitor（见 3.2 节）。`wait()` 要释放的是“这个对象的锁”并进入“这个对象的 WaitSet”；`sleep()` 与锁无关，只作用于当前线程，所以放在 `Thread` 上。
-- **为什么 `wait` 前要拿到同一把锁？** A 刚看完条件还没开始等，B 就改好条件并发出通知，这个通知可能错过。双方使用同一把锁，A 就能从检查条件一直保护到进入等待、释放锁，B 这时才能进来修改条件。
-
-**`notify` 与 `notifyAll`，以及为什么必须用 `while`**
-
-- `notify()` 从该对象的 WaitSet 中唤醒**任意一个**线程（规范不保证顺序）；`notifyAll()` 唤醒全部，再由它们竞争锁。
-- 线程醒来后只是回到 EntryList 重新排队，真正拿到锁时条件可能已被其他线程改掉，也可能发生底层虚假唤醒，因此 **`wait()` 必须放在 `while` 循环里重新检查条件**：
+假设队列空着，消费者要等生产者放入一件商品。双方都用 `lock` 保护队列。下面只保留检查、等待和通知，省略中断处理。
 
 ```java
+// 消费者
 synchronized (lock) {
-    while (!condition) {   // 不能用 if
+    while (queue.isEmpty()) {
         lock.wait();
     }
-    // 条件成立，继续执行
+    item = queue.remove();
+}
+
+// 生产者
+synchronized (lock) {
+    queue.add(product);
+    lock.notifyAll();
 }
 ```
 
-当多个线程等待不同条件时，如果只调用 `notify()` 会怎样？**可能叫醒“错的人”，导致全员卡死。**
+**为什么必须先拿到同一把锁？** 如果消费者检查完队列就放锁，生产者可能在它开始等待之前放好商品并发出通知。通知不会存起来，消费者就可能错过它。现在消费者一直持锁到调用 `wait()`，进入等待集合后才释放锁。生产者这时才能进来。
 
-比如三个线程 A、B、C 轮流打印各自字母：A 打印完把轮次改成轮到 B，然后调用 `notify()`；如果 JVM 这次选中了 C，C 醒来发现没轮到自己又回去 `wait()`，B 就会一直等不到通知：
+**如果生产者先放入商品，通知时还没人等呢？** 通知不会保留，但商品在队列里。消费者后来拿到锁，发现队列不空，会直接取走商品。真正决定要不要等的是队列的状态。
+
+**为什么用 `while`，不能用 `if`？** 生产者只放入一件商品，却可能叫醒两个消费者。第一个拿到锁的已经取走商品，第二个拿到锁时队列又空了。`while` 会重新检查，`if` 却会直接往下取。还有一种情况叫虚假唤醒。即使没收到通知、没有超时也没被中断，线程仍可能从等待中返回，所以要复查条件。
+
+**能不能拿着锁睡一会儿再检查？** `sleep` 虽然让出了 CPU，却没释放锁。只要消费者一直占着这把锁，生产者就放不进商品。
+
+| 对比项 | `Thread.sleep` | `Object.wait` |
+| --- | --- | --- |
+| 调用前 | 不要求持锁 | 必须持有调用对象的锁，否则抛出 `IllegalMonitorStateException` |
+| 暂停时 | 保留持有的锁 | 只释放调用对象的锁 |
+| 何时继续 | 到期或被中断 | 收到通知、超时、中断或虚假唤醒后，还要重新拿锁 |
+
+`wait` 定义在 `Object` 上，因为要指定释放哪个对象的锁、进入哪个对象的等待集合。`sleep` 只暂停当前线程，所以是 `Thread` 上的静态方法。
+
+**只通知一个线程会怎样？** `notify()` 从同一个等待集合里任选一个线程。若大家等待的条件不同，就可能叫醒暂时无法继续的线程。
+
+比如 A、B、C 要轮流打印各自的字母。B 和 C 都在等待，A 打印完把下一位改成 B，再调用 `notify()`。假如 JVM 选中了 C，C 看见还没轮到自己又去等。A 下一轮也得等，B 却从没收到通知。三个线程都停下了，没人再发通知。
 
 [演示 · 只用 notify()：叫醒错的线程导致卡死](https://erha1499.github.io/learn-juc/#demo-notifydemo)
 
-> - **只用 notify** A 挑中 C 唤醒 → C 没轮到又睡回去 → 三个线程全员卡死
+> - **只用 notify** JVM 选中 C → C 没轮到，继续等待 → A 也开始等待 → B 没收到通知，三人都停下
 
-换成 `notifyAll()` 把 B 和 C 一起叫起来，即使 C 没轮到睡回去，B 也能拿到锁继续打印：
+换成 `notifyAll()`，等待中的 B、C 都有机会重新拿锁。即使 C 先拿到锁，发现没轮到自己后也会再次等待。B 不会被这次通知漏掉。
 
 [演示 · 改用 notifyAll()：全部叫醒，轮到 B 继续](https://erha1499.github.io/learn-juc/#demo-notifydemo-all)
 
-> - **改用 notifyAll** B 和 C 全进 EntryList → C 没轮到睡回 → B 抢到锁继续打印
+> - **改用 notifyAll** B 和 C 都开始等锁 → C 先拿到锁，发现没轮到自己，继续等待 → B 拿到锁后打印
 
 ## 3.4 对象头里的 Mark Word
 
-**面试讲锁优化，先解释为什么不必每次都挂起线程。** 在本书使用的 64 位 HotSpot 环境里，对象头开头的 8 字节叫 Mark Word。无竞争时，JVM 通常能借助对象头和线程栈记录锁状态。需要管理等待者时，可以改为指向 `ObjectMonitor`。
+前面讲的是 `synchronized` 对程序的保证。下面换到 HotSpot 的实现，解释 JVM 为什么会用不同方式管理同一把锁。
 
-下表比较 JDK 8 经典实现中的几种表示。JDK 15 起偏向锁默认关闭，本书 JDK 17 默认实验不经过偏向状态。
+**没有人争锁时，JVM 能不能少做一点事？** 可以。以本书的 64 位 HotSpot 为例，每个对象开头有一段记录管理信息的对象头，其中前 8 字节叫 Mark Word。JVM 可以在这里记录锁的状态。
+
+没有竞争时，用对象头和线程栈上的记录通常就能管理这把锁。需要管理竞争者或 `wait` 的等待者时，HotSpot 可以让对象头指向专门的 `ObjectMonitor`。这个变化叫**锁膨胀**。
+
+下面是 JDK 8 经典实现中几种标记的对照。重点看每种状态把信息存在了哪里。
 
 | 锁状态 | Mark Word 里存什么 | 末两位 |
 | --- | --- | --- |
-| 无锁 | hashCode（首次调用后写入）、GC 年龄 | 01 |
-| 偏向锁 | 偏向的线程指针、GC 年龄 | 01 |
-| 轻量级锁 | 指向持锁线程栈上 Lock Record（临时锁记录，3.5 节展开）的指针 | 00 |
-| 重量级锁 | 指向 `ObjectMonitor` 的指针 | 10 |
+| 无锁 | 对象年龄、已计算的身份哈希值等 | 01 |
+| 偏向锁 | 偏向哪个线程、对象年龄等 | 01 |
+| 轻量级锁 | 指向持锁线程栈上的锁记录（Lock Record） | 00 |
+| 重量级锁 | 指向 `ObjectMonitor` | 10 |
 
-**没有别的线程竞争，也可能变成重量级锁吗？** 可以。JDK 17 实测中，先对普通对象加锁，末两位从 `01` 变成 `00`，释放后恢复。另一个线程竞争时观察到 `10`。换一个新对象，仅让持锁线程调用一次限时 `wait`，也从 `00` 变成了 `10`，因为要用 Monitor 的等待集合记录等待者。
+**没有别的线程竞争，也会膨胀吗？** 会。在 JDK 17 默认配置下观察了三种情况，偏向锁默认关闭。
 
-下面按位辨认不同的表示。无锁和偏向末两位都是 `01`，再看偏向位区分。
+- 同一个线程单独加锁，末两位从 `01` 变成 `00`，解锁后恢复。
+- 持锁期间另一个线程来竞争，观察到 `10`。
+- 换一个新对象，只有一个线程加锁后调用限时 `wait`，也从 `00` 变成了 `10`。因为 JVM 还需要在等待集合中记录这个线程。
+
+下面对照四种对象头。旧版 HotSpot 启用偏向锁时，无锁和偏向的末两位都是 `01`，要再看倒数第三位才能区分。
 
 [演示 · 从 Mark Word 的低位辨认四种锁状态](https://erha1499.github.io/learn-juc/#demo-markword)
 
-> - **锁标志位** 无锁 001 → 偏向锁 101 → 轻量级锁 00 → 重量级锁 10
+> - **辨认状态** 末两位 00 表示轻量级，10 表示重量级 → 末两位为 01 时，再看末三位，001 无锁，101 偏向
 
 代码：`examples/MarkWordDemo.java`
 
@@ -174,9 +187,13 @@ synchronized (lock) {
 
 ## 3.5 锁升级一定要经过偏向锁吗
 
-**不一定。** JDK 8 常见的讲法把偏向、轻量级、重量级放在一起，分别为频繁由同一线程进入、交替进入、需要管理竞争与等待做优化。它们没有固定的必经顺序。
+**不一定。** 加锁会走哪条路径，要看 HotSpot 版本、启动参数和竞争情况。
 
-启用偏向锁时，T1 反复加锁可复用对象头中的偏向信息。换 T2 时可能要撤销偏向。竞争变多时，撤销会增加协调成本，收益也变小。JDK 15 起默认关闭并废弃该优化。
+JDK 8 开启偏向锁时，假设 T1 经常使用同一把锁。JVM 可以在对象头里记住 T1。T1 退出后再次进入，如果偏向信息仍有效，比对线程标识就能省掉一次更新。
+
+如果换成 T2，就可能需要先撤销这个偏向。锁频繁在不同线程间交接时，协调撤销的成本会抵消收益。JDK 15 起，HotSpot 默认关闭并废弃了偏向锁。
+
+下面的图用到一次 **CAS**。它的意思是“只有当前值仍和预期相同，才把它换成新值”。单元四会解释它怎样避免两个人同时改成功。
 
 [演示 · 启用偏向锁时，竞争怎样改变对象头？](https://erha1499.github.io/learn-juc/#demo-upgrade)
 
@@ -188,28 +205,34 @@ synchronized (lock) {
 
 **换到本书的 JDK 17 默认环境，流程怎样变化？**
 
-1. A 无竞争进入。它在栈上建一条锁记录，保存原来的 Mark Word，用 CAS 尝试把对象头改为指向这条记录。CAS 表示值符合预期才更新，详见单元四。
-2. 若 A 自己再次进入，按重入处理。若 B 同时竞争，锁可能膨胀为重量级锁。B 可以先短暂自旋，仍抢不到再挂起，避免一直占着 CPU。
-3. A 调用 `wait()` 释放锁，B 得以修改条件、通知再退出。A 重新拿到锁后继续。以后对象不再被使用作监视器时，JVM 可以回收空闲的 Monitor。
+1. A 单独进入同步块。在自己的栈上建一条锁记录，保存原来的 Mark Word，再用 CAS 让对象头指向这条记录。此时走的是轻量级锁路径。
+2. B 来竞争。锁可能膨胀，由 `ObjectMonitor` 管理等待者。B 可以先短暂地反复尝试获取锁，这叫自旋。仍然拿不到时再暂停，避免一直占用 CPU。
+3. A 调用 `wait()` 释放锁。B 取得锁，修改条件并通知 A。等 B 退出，A 重新拿到锁，继续执行。
 
-[演示 · synchronized 锁的完整生命周期](https://erha1499.github.io/learn-juc/#demo-lifecycle)
+此时对象头可能仍然指向 `ObjectMonitor`。如果以后它一直空闲，JVM 可以回收它。回收时机由 JVM 决定。
+
+[演示 · JDK 17 下的一次加锁、等待与回收](https://erha1499.github.io/learn-juc/#demo-lifecycle)
 
 > - **加锁与膨胀** 无锁写入 hashCode → A 拿轻量级锁 → B 竞争膨胀为重量级锁
-> - **协作与回收** A 调用 wait 让锁 → B 通知并退出 → A 完成后由 JVM 回收 monitor
+> - **协作与回收** A 调用 wait 让锁 → B 通知并退出 → A 完成 → JVM 可以回收空闲的 Monitor
 
 ## 3.6 JVM 对 synchronized 的其他优化
 
-**除锁升级外，HotSpot 还通过自适应自旋、锁消除和锁粗化进一步压低加锁开销。**
+除了选择不同的锁实现，HotSpot 还会考虑三件事。
 
-- **自适应自旋**：自旋次数不固定，由上次在同一把锁上的自旋结果动态调整——上次自旋抢到了就多转几圈，否则少转甚至直接挂起。
-- **锁消除**。若 JIT 能证明局部 `StringBuffer` 不会被其他线程访问，就可能省掉 `append()` 的同步开销。
-- **锁粗化**。若相邻操作反复锁同一对象，JIT 可能合并加锁范围，减少重复获取和释放。
+- **值得再试几次吗？** 如果这把锁过去经常很快就能拿到，JVM 可能多试几次再暂停线程，这叫自适应自旋。
+- **有必要加锁吗？** 如果即时编译器能证明局部 `StringBuffer` 不会被其他线程访问，就可能省去 `append()` 的同步开销，这叫锁消除。
+- **需要反复加锁吗？** 如果几个相邻操作反复锁同一个对象，编译器可能把它们合并到同一次加锁范围内，这叫锁粗化。
 
 ## 面试这样说
 
 **问：讲一下 synchronized 的底层原理。**
 
-> 先看锁的是哪个对象。同步块锁指定对象，实例同步方法锁 this，静态同步方法锁类对象。同步块有 monitorenter 和 monitorexit，同步方法有同步标志。JVM 保证同一把锁互斥、可重入，解锁前的修改对后来拿锁的线程可见。如果里面调用另一个同锁方法，最外层退出后才真正释放。
+> 先看锁的是哪个对象。同步块锁指定对象，实例同步方法锁 this，静态同步方法锁类对象。同步块有 monitorenter 和 monitorexit，同步方法有同步标志。JVM 通过对象的监视器实现互斥和重入，解锁前的修改对后来拿锁的线程可见。如果里面调用另一个同锁方法，最外层退出后才真正释放。
+
+**问：两个方法都有 synchronized，一定不能同时执行吗？**
+
+> 先看拿的是哪把锁。两个实例同步方法要看接收调用的是不是同一个对象，静态同步方法则锁住类对象。所以一个实例方法和一个静态方法即使操作同一份静态库存，也可能同时执行。需要把库存的检查、扣减和重置统一到同一把锁下。
 
 **问：抢不到 synchronized 锁的线程会怎样？**
 
@@ -229,13 +252,14 @@ synchronized (lock) {
 
 ## 自测
 
-- [ ] wait 为什么必须在 synchronized 里，且要放在 while 里？
-- [ ] Monitor 的三个区域各对应哪种线程状态？被 notify 的线程立刻就能执行吗？在 jstack 里会看到什么？
-- [ ] synchronized 抛异常为什么能自动释放锁？
-- [ ] JDK 17 默认会经过偏向锁吗？轻量级和重量级分别靠什么记录状态？
-- [ ] 偏向锁为什么被废弃？
-- [ ] 旧版 HotSpot 中，已经记录身份哈希值的对象为什么不能再偏向线程？
-- [ ] 为什么 synchronized 是非公平的？
-- [ ] 选读对象头实验时，怎么核对身份哈希值存在哪里？
-- [ ] 只有一个线程、在锁里调用一次 wait()，锁会变成什么状态？为什么？
-- [ ] 同一实例的同步方法 A 调用同步方法 B，B 返回时其他线程能进入 A 吗？
+- [ ] 两个售票窗口用不同的实例，sell 都是同步方法，为什么仍会超卖同一份静态库存？ <!-- q11 -->
+- [ ] 同一实例的同步方法 A 调用同步方法 B，B 返回时，其他线程能进入 A 吗？ <!-- q10 -->
+- [ ] waiter 在 notify 前后分别等什么？owner 睡着时为什么还持有锁？ <!-- q2 -->
+- [ ] 消费者为什么要拿着同一把锁调用 wait，醒来后还要用 while 复查？ <!-- q1 -->
+- [ ] synchronized 抛异常为什么能自动释放锁？ <!-- q3 -->
+- [ ] 为什么 synchronized 是非公平的？ <!-- q7 -->
+- [ ] JDK 17 默认会经过偏向锁吗？轻量级和重量级分别靠什么记录状态？ <!-- q4 -->
+- [ ] 在 JDK 17 的示例里，为什么只有一个线程调用 wait() 也会发生锁膨胀？ <!-- q9 -->
+- [ ] 偏向锁为什么被废弃？ <!-- q5 -->
+- [ ] 选读 · 旧版 HotSpot 中，已记录身份哈希值的对象为什么不能直接偏向某个线程？ <!-- q6 -->
+- [ ] 选读 · 怎么用 3.4 节的对象头实验核对身份哈希值存在哪里？ <!-- q8 -->

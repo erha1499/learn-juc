@@ -10,7 +10,7 @@ public class SemaphoreDemo {
         for (int i = 0; i < 6; i++) {
             ts[i] = new Thread(SemaphoreDemo::access, "t" + (i + 1));
             ts[i].start();
-            Thread.sleep(10);                          // 让线程按 t1..t6 的顺序到达
+            Thread.sleep(10);                          // 错开启动时间方便观察，不保证到达顺序
         }
         for (Thread t : ts) t.join();
     }

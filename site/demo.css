@@ -92,9 +92,9 @@
 .code-h{padding:6px 12px;border-bottom:1px solid var(--line);font:500 12px/1.4 var(--sans);color:var(--fg2)}
 .code-b{position:relative;max-height:300px;overflow:auto;padding:8px 0;font:12px/1.75 var(--mono);color:var(--fg);
   scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
-.ln{display:flex;align-items:center;min-width:100%;width:max-content;padding-right:8px;white-space:pre;transition:background-color .22s var(--ease)}
+.ln{display:flex;align-items:baseline;padding-right:8px;white-space:pre-wrap;transition:background-color .22s var(--ease)}
 .ln .no{flex:none;width:var(--no-w,2.2em);padding-right:8px;text-align:right;font-size:11px;color:var(--mut);opacity:.55;user-select:none}
-.ln .tx{flex:1 0 auto}
+.ln .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .ln.hl{background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 2px 0 0 var(--c)}
 .ln .who{position:sticky;right:6px;flex:none;margin-left:10px;padding:0 6px;border-radius:5px;background:var(--c);color:var(--on-th);
   font:500 10.5px/18px var(--mono)}
@@ -161,7 +161,10 @@ code.js{font-size:11.5px;word-break:break-word;background:none;padding:0;color:v
 
 /* Monitor 的三个区域 */
 .zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@container lab (max-width:460px){.zones{grid-template-columns:minmax(0,1fr)}}
+@container lab (max-width:460px){
+  .zones{grid-template-columns:minmax(0,1fr);gap:6px}
+  .zones .zone{grid-template-columns:6.2em 1fr;align-items:center;min-height:38px;padding:7px 9px}
+}
 .zones4{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .zone{--tone:var(--line2);display:grid;gap:6px;align-content:start;min-height:72px;padding:8px 10px;border-radius:8px;
   background:color-mix(in srgb,var(--tone) 7%,var(--raise));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 32%,var(--line))}
@@ -278,8 +281,13 @@ code.js{font-size:11.5px;word-break:break-word;background:none;padding:0;color:v
 .slot{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:28px;border:1px dashed var(--line2);border-radius:7px}
 .task{padding:1px 7px;border-radius:6px;background:var(--raise);box-shadow:inset 0 0 0 1px var(--line2);font:500 12px/1.6 var(--mono);color:var(--fg)}
 .task.new{color:var(--acc-fg);box-shadow:inset 0 0 0 1px var(--acc)}
-.rej{display:flex;flex-wrap:wrap;gap:6px}
-.rej .task{color:var(--bad);background:var(--bad-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 40%,transparent)}
+@container lab (max-width:700px){
+  .pool-grid .flow{gap:4px}
+  .pool-grid .flow li{padding:5px 9px}
+  .pool-grid .box{padding:10px}
+  .pool-grid .workers,[data-lab="pool-caller"] .workers{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .pool-grid .wk,[data-lab="pool-caller"] .wk{display:flex;align-items:center;gap:9px}
+}
 .caller{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
 
 /* CompletableFuture 时间线 */

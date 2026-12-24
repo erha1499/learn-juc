@@ -1,16 +1,16 @@
 # 单元六 Semaphore、CountDownLatch 与读写锁
 
-**先问谁要等、等什么、要等几轮。** 最多 3 个请求同时访问接口，用 `Semaphore`。主线程等 3 页导入完成，用 `CountDownLatch`。3 个线程每轮都要互相等齐，用 `CyclicBarrier`。读多写少且需要保护一组数据时，再考虑读写锁。
+**同样是三个线程在等，等的东西可能完全不同。** 有的等接口空出一个名额，有的等三页数据全部导入，还有的每轮计算完都要等同伴到齐。先看谁在等、什么条件满足才能继续。
 
-`ReentrantLock` 同一时刻只允许一个线程持锁，属于独占模式。AQS 还支持共享模式，只要规则允许，就能让多个线程通过。
+上一单元的 `ReentrantLock` 同一时刻只允许一个线程持锁，这叫独占模式。AQS 还支持共享模式。只要条件允许，就能让多个线程通过。
 
-## 6.1 Semaphore
+## 6.1 Semaphore 限制同时访问的人数
 
-如果想限制同一时刻最多只有 3 个线程访问某个资源，可以用 **`Semaphore`（信号量）**：它管着一叠许可证，`acquire()` 领取一张，没有剩余就排队等待；`release()` 归还一张：
+**想让最多 3 个线程同时访问接口，可以给它们共用的信号量（`Semaphore`）设置 3 份许可。** 调用 `acquire()` 申请一份，拿不到就等。访问结束后调用 `release()` 归还，其他线程就有机会进来。
 
 ```java
-// 所有调用共用一个信号量，不能每次进方法都新建
-private final Semaphore sem = new Semaphore(3);
+private final Semaphore sem =
+    new Semaphore(3);
 
 void call() throws InterruptedException {
     sem.acquire();
@@ -22,206 +22,183 @@ void call() throws InterruptedException {
 }
 ```
 
-**3 张许可等于每秒最多 3 次吗？** 它限制的是同时在执行的数量。任务很快结束并归还许可，一秒内可能通过很多次。下面让 6 个线程各持有许可 1 秒，JDK 17 一次输出如下（时间取整到 100 毫秒）。
+**3 份许可等于每秒最多 3 次吗？** 不等于。它限制的是同一时刻有多少次访问还没结束。假设一次调用只用 100 毫秒，3 个名额一释放就有人接上，忽略其他开销，一秒能做完 10 批，共 30 次。
 
-```text
-    0 ms  t1 进入，剩余许可 2
-    0 ms  t2 进入，剩余许可 1
-    0 ms  t3 进入，剩余许可 0
- 1000 ms  t2 离开
- 1000 ms  t4 进入，剩余许可 0
- 1000 ms  t1 离开
- 1000 ms  t5 进入，剩余许可 0
- 1000 ms  t3 离开
- 1000 ms  t6 进入，剩余许可 0
- 2000 ms  t4 离开
- 2000 ms  t5 离开
- 2000 ms  t6 离开
-```
+还要看许可由谁共享。假设有两个独立的服务进程，各建一个这样的信号量，那么每个进程最多同时调用 3 次，合起来就可能有 6 次。
 
-前 3 个线程同时进入，`t4` 到 `t6` 在队列里等待；每离开一个就放进一个，任何时刻最多 3 个线程在执行。
+在 `examples/SemaphoreDemo.java` 里，让 6 个线程各占用一份许可约 1 秒。下面把 JDK 17 的一次输出按时间合并，实际进入顺序由调度决定。
 
-代码：`examples/SemaphoreDemo.java`
+| 时间 | 接口内的线程 | 还在等待的线程 |
+| --- | --- | --- |
+| 第一批进入后 | t1、t2、t3 | t4、t5、t6 |
+| 约 1 秒，第一批都已离开 | t4、t5、t6 | 无 |
+| 约 2 秒 | 无 | 无 |
 
-**原理：`state` = 剩余许可证数**。
+**必须等第一批全部离开吗？** 不用。只要有人归还一份许可，就可能有一个等待者进来。表里只选了三个时刻。
 
-- `acquire()`：读出 `state`，计算减 1 后的值。若不小于 0 就 CAS 写回并成功获取（CAS 失败说明有人同时修改，重读再试）；若减 1 后小于 0 则不改 `state`，入队并 `park`。
-- `release()`：自旋 CAS 把 `state` 加 1，然后唤醒排队线程。
+JDK 8 的 `Semaphore` 用 AQS 的 `state` 记录剩余许可。申请一份时，如果还剩 1 份，两个线程可能都读到 1。只有一个能用 CAS 把 1 改成 0。另一个重读后发现不够，只能排队。归还时把 `state` 加 1，排队者就有机会重试。
 
-与 `ReentrantLock` 的差别在于：只要 `state` 够减，多个线程可以同时拿到资源。AQS 为独占和共享两种模式各准备了一套模板方法：
+**为什么要先申请成功，才能进 `try` 和 `finally`？** 信号量不记录持有者。即使一个线程没申请到许可，它也能调用 `release()`。多还一份，原先限制的 3 个名额就可能变成 4 个。
 
-| 模式 | 子类重写 | 同一时刻放行线程数 | 代表工具 |
-| --- | --- | --- | --- |
-| 独占 | `tryAcquire`、`tryRelease` | 1 个 | `ReentrantLock`、写锁 |
-| 共享 | `tryAcquireShared`、`tryReleaseShared` | 多个 | `Semaphore`、`CountDownLatch`、读锁 |
+如果接口不想排队，可以用 `tryAcquire()`，拿不到就返回 `false`。把许可数改成 1 也能实现互斥，但它不支持重入。同一个线程拿走唯一一份许可后再申请，也得等人归还。
 
-共享获取失败时也要排队。JDK 8 的 `tryAcquireShared` 返回负数表示失败，0 表示本次成功但资源已用尽，正数表示成功且后续线程也可能通过。共享模式可以把唤醒向后传播。
+## 6.2 CountDownLatch 等几个任务都结束
 
-使用注意点：
-
-- `new Semaphore(1)` 可充当互斥锁，但**不可重入**，也不记录持有者，任何线程都能调用 `release()`。
-- `release()` 不检查调用方之前是否拿过许可，多调一次就会多出一张许可证；务必与 `acquire()` 成对使用并放进 `finally`。
-- 同样区分公平与非公平，代码差异仍是那一行 `hasQueuedPredecessors()`（见 5.5 节）。
-- 接口限流时常用 `tryAcquire()`：拿不到许可立刻返回 `false`，直接提示“系统繁忙”而不排队。
-
-## 6.2 CountDownLatch
-
-主线程等 3 个子任务都结束再汇总，可以用 `CountDownLatch`（倒计时门闩）。初值取决于需要收到几次完成信号。即使某页失败也要发出结束信号，是否成功要另查结果，见 7.9 节。
+**主线程想等三页数据都处理完再汇总，可以用 `CountDownLatch`（倒计时门闩）。** 创建时把计数设为 3，每页处理结束调用一次 `countDown()`。主线程调用 `await()`，计数归零才继续。
 
 ```java
-CountDownLatch latch = new CountDownLatch(3);
+CountDownLatch latch =
+    new CountDownLatch(3);
 for (int i = 0; i < 3; i++) {
+    int page = i + 1;
     new Thread(() -> {
-        try { doTask(); } finally { latch.countDown(); }  // 放 finally，防止异常导致一直等
+        try {
+            importPage(page);
+        } finally {
+            latch.countDown();
+        }
     }).start();
 }
-latch.await();   // 线上建议用 await(timeout, unit)
-System.out.println("三个任务都已结束，接下来核对结果");
+latch.await();
+// 核对每页的处理结果
 ```
 
-完整可运行代码见 `examples/WaitForThree.java`（11.4 节）。
+**为什么还要核对结果？** 即使第 2 页抛了异常，`finally` 也会发出结束信号。归零只说明收到了三次信号。要判断导入是否成功，还得分别记录每页的结果。7.9 节会继续讨论失败和超时。一个最小的等待示例见 `examples/WaitForThree.java`。
 
-**JDK 8 用 `state` 表示还差几次 `countDown()`。**
+**汇总方能看到工作线程写的结果吗？** 假设三个任务各写结果数组中自己负责的一格，再调用 `countDown()`。[门闩的约定](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CountDownLatch.html)也用到了 2.4 节的 happens-before。每个任务发信号前的写入，在汇总方成功等到计数归零后都可见。若先发信号再写结果，主线程可能在最后一格填好之前就开始汇总。
 
-- `countDown()` → `tryReleaseShared`：CAS 把 `state` 减 1，**减到 0 时返回 `true`**，由 AQS 唤醒排队线程。
-- `await()` → `tryAcquireShared`：`return (getState() == 0) ? 1 : -1;`。只要不为 0 就返回负数，入队 `park`；归零后返回正数 `1`（而不是 `0`），因为门闩一旦打开就不限人数、永远算“还有剩余”，返回正数才会继续触发唤醒传播。
+**如果有 3 个线程都在等，初值也要设成 3 吗？** 先数需要收到几次信号。现在换个例子，W1、W2 各做完一件事，各发一次信号。A、B、C 都要等这两件事完成，所以初值是 **2**。
 
-它与互斥锁的方向正好相反：`await()` 的线程是“获取”一方，只读不改 `state`；修改 `state` 的是 `countDown()` 的线程，它们减完就走，从不阻塞。
+JDK 8 用 `state` 表示还差几次通知。`countDown()` 在计数为正时用 CAS 减 1。`await()` 只检查是否归零，不消耗任何名额。W1 把 2 减到 1 时，三人继续等。W2 把 1 减到 0 后，A 能通过，B、C 也一样。
 
-**等待者有 3 个，门闩就得设为 3 吗？** 上面是 3 个任务、1 个等待者。现在换成 W1、W2 各调一次 `countDown()`，A、B、C 都在 `await()`。初值只要 2。为什么归零后 3 个等待者都能通过？
+**三个人是怎样醒来的？** 假设 A、B、C 已经依次排队并暂停。JDK 8 的 AQS 可以先唤醒 A，A 通过后再让 B 重试，B 再让 C 重试。这叫共享模式的唤醒传播。
 
-**靠JDK 8 共享模式的“唤醒传播”：A 醒来后接着叫醒 B，B 再叫醒 C。** 具体过程如下：
-
-1. 最后一次 `countDown()` 把 `state` 减到 0，唤醒排在最前面的 A。
-2. A 醒来后调 `tryAcquireShared` 返回 `1`（正数，表示还有剩余），A 通过后**接着唤醒**后面的 B。
-3. B 以同样方式唤醒 C。
-
-像推倒一排多米诺骨牌，一次归零就能让所有等待线程陆续醒来；如果换作独占模式，A 醒来后便不会再叫醒 B 和 C。
-
-[演示 · 共享模式传播：归零后 A 接着唤醒 B 和 C](https://erha1499.github.io/learn-juc/#demo-latch)
+[演示 · 共享模式传播：归零后先唤醒 A，怎样轮到 B 和 C](https://erha1499.github.io/learn-juc/#demo-latch)
 
 > - **共享传播** 计数归零唤醒 A → A 通过并唤醒 B → B 再唤醒 C
 
-下面是帮助理解传播作用的假设。若只唤醒 A，A 通过后也不再传播，且没有其他唤醒，B、C 就会一直等下去。
+对照下面的假设，看看这一步为什么必要。假如只唤醒 A，之后完全取消传播，也没有其他唤醒来源，B 和 C 就可能仍停在等待中。
 
 [演示 · 假如只叫醒 A 且不再传播，B 和 C 会怎样？](https://erha1499.github.io/learn-juc/#demo-latch-noprop)
 
-> - **不传播** 计数归零唤醒 A → A 直接离开 → B 和 C 永远卡在 WAITING
+> - **假设不传播** 计数归零唤醒 A → A 直接离开 → 没有其他唤醒时 B、C 仍在等待
 
-`CountDownLatch` 是**一次性**的：计数归零后不能重置，后续再调用 `await()` 会直接返回。
+**同一个门闩只能用一轮。** 计数归零就不能重置。后来再调用 `await()` 的线程也能直接通过。
 
-## 6.3 CyclicBarrier
+### 深入一层（可跳过）：计数已经是 0，为什么获取结果却是 1
 
-**`CyclicBarrier`（循环屏障）让 N 个线程互相等待，全部到齐后一起放行并自动重置计数，可多轮复用。**
+AQS 用 `tryAcquireShared` 的返回值告诉框架这次申请的结果。负数表示没通过，0 表示这次成功但后面的人暂时不能通过，正数表示后面的人还有机会。
 
-`CountDownLatch` 是“一拨线程等另一拨干完”；`CyclicBarrier` 则是 N 个线程彼此等待：先到的在屏障前停下，最后一个到达后大家一起进入下一阶段。构造时还可传入一个回调（`barrierAction`），每轮到齐时由最后到达的线程执行一次：
+JDK 8 中，门闩还没打开时，`tryAcquireShared` 返回 -1。打开后返回 1，表示可以继续让后面的线程尝试。这个 1 描述的是能否继续放行，门闩自己的 `state` 仍为 0。
 
-```java
-CyclicBarrier barrier = new CyclicBarrier(3, () -> System.out.println("3 个都到了"));
-// 每个线程在每一轮：
-doWork();
-barrier.await();     // 没到齐就等；到齐后屏障自动重置，下一轮接着用
-```
+## 6.3 CyclicBarrier 让每一轮都等齐
 
-3 个线程分两轮执行，每轮到齐后汇总一次，JDK 17 实测输出：
-
-```text
-t1 完成第 1 轮，等其他人
-t2 完成第 1 轮，等其他人
-t3 完成第 1 轮，等其他人
-—— 3 个都到了，最后到的 t3 执行汇总 ——
-t1 完成第 2 轮，等其他人
-t2 完成第 2 轮，等其他人
-t3 完成第 2 轮，等其他人
-—— 3 个都到了，最后到的 t3 执行汇总 ——
-```
-
-代码：`examples/CyclicBarrierDemo.java`
-
-**原理**：它没有直接继承 AQS，而是用单元五的 **`ReentrantLock` + `Condition`** 搭出来的。内部维护计数 `count`（初值为 N）：
-
-- 每个线程调 `await()` 时先加锁、将 `count` 减 1；若不为 0 就在 `Condition` 上 `await()`（自动释放锁，让后续线程进来）。
-- 把 `count` 减到 0 的最后一个线程先执行 `barrierAction`，再调 `signalAll()` 唤醒所有人，随后把 `count` 重置为 N 开启新一轮。
-
-| 对比项 | CountDownLatch | CyclicBarrier |
-| --- | --- | --- |
-| 协作方式 | 一个（或多个）线程等其他 N 件事完成 | N 个线程互相等 |
-| 计数线程是否阻塞 | `countDown()` 不阻塞，减完就走 | `await()` 阻塞到全员到齐 |
-| 能否重用 | 不能 | 能，到齐后自动重置 |
-| 底层实现 | AQS 共享模式 | `ReentrantLock` + `Condition` |
-| 到齐回调 | 无 | 支持传入 `barrierAction` |
-
-## 6.4 ReentrantReadWriteLock
-
-面对本地缓存这类读多写少的数据，如果用 `ReentrantLock` 保护，连多个只读线程也得排队，白白浪费并发度。读写锁把一把锁拆成读锁和写锁：**读读共享，读写互斥，写写互斥**。
+**三个线程各算一部分，每一轮都要等彼此算完，才能交换结果并开始下一轮。** 这种互相等待适合用 `CyclicBarrier`（循环屏障）。三个线程共用下面的一个 `barrier`。每个线程只执行自己的循环，完成本轮工作后都调用 `barrier.await()` 报到。
 
 ```java
-ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
-Map<String, Object> cache = new HashMap<>();
+CyclicBarrier barrier =
+    new CyclicBarrier(3, () -> {
+        mergeResults();
+    });
+
+// 三个线程各自执行
+for (int round = 1; round <= 2; round++) {
+    doWork(round);
+    barrier.await();
+}
+```
+
+**最后一个线程到达后，谁来叫醒其他人？** JDK 8 的 `CyclicBarrier` 用 `ReentrantLock` 和 `Condition` 协调这一轮。
+
+1. 前两个线程依次拿锁，把“还差几个人”从 3 减到 2，再减到 1。它们各自在条件队列里等待，同时释放锁。
+2. 最后到达的人把计数减到 0。如果设置了汇总操作，就由它执行。
+3. 汇总成功后，它通知其他人，把计数重置为 3，开启下一轮。其他人重新拿到锁、确认本轮已经结束，就能继续。
+
+在 JDK 17 上运行 `examples/CyclicBarrierDemo.java`，一次实验中，两轮都是 t3 最后到达并执行汇总。**能保证的是由最后到达的人执行，不能保证这个人一定是 t3。**
+
+**有个人没到，其他人一定会收到异常吗？** 看他停在哪一步。
+
+- 已经调用 `await` 的线程在等待中被中断，或用限时版本等到超时，屏障会被打破。其他正在等的线程会收到 `BrokenBarrierException`。
+- 如果有人在 `doWork` 里就抛异常退出，根本没调用 `await`，屏障只知道还差一个人，其他人可能一直等下去。需要给等待设时限，或在失败时通知其他任务一起取消。
+
+**和门闩怎么选？** 三页导入结束后，三个任务各发一次信号就能走，主线程负责等，用 `CountDownLatch`。如果三个线程每轮都要互相等待，下一轮还得再等一次，就用 `CyclicBarrier`。
+
+## 6.4 读写锁怎样让读者并行
+
+**多个线程只查缓存时，可以一起读。有人要改缓存时，就要独占。** 如果所有操作都用同一把互斥锁，几个读者也要排队。`ReentrantReadWriteLock` 为同一份数据提供了读锁和写锁。
+
+```java
+final ReentrantReadWriteLock rw =
+    new ReentrantReadWriteLock();
+Map<String, Object> cache =
+    new HashMap<>();
 
 Object get(String key) {
-    rw.readLock().lock();            // 读锁：多个线程可同时持有
+    rw.readLock().lock();
     try { return cache.get(key); }
     finally { rw.readLock().unlock(); }
 }
 
 void put(String key, Object value) {
-    rw.writeLock().lock();           // 写锁：独占，有人读或写都要等
+    rw.writeLock().lock();
     try { cache.put(key, value); }
     finally { rw.writeLock().unlock(); }
 }
 ```
 
-让 5 个读线程同时读取同一份数据，每次读耗时 500 毫秒，JDK 17 实测（越短越好）：
+在 `examples/ReadWriteDemo.java` 中，5 个线程各读一次，每次持锁睡眠 500 毫秒来模拟读取。JDK 17 的一次实测中，普通互斥锁共耗时 **2520 毫秒**，读锁只用 **506 毫秒**。前者要依次等 5 次，后者的等待时间可以重叠。
 
-```text
-ReentrantLock：      5 个读线程共耗时 2520 ms
-读写锁的 readLock： 5 个读线程共耗时 506 ms
-```
+真实缓存查询的收益还要看每次读多久、有多少写入。
 
-这里用休眠模拟读操作，观察的是读线程能否重叠执行。真实业务能快多少还取决于读写比例和临界区工作量。
+**一个 `state` 怎么同时记录读锁和写锁？** JDK 8 把 32 位整数拆成两半。
 
-代码：`examples/ReadWriteDemo.java`
+- **高 16 位**记读锁的总持有次数。T1 拿两次读锁，T2 拿一次，高位计数就是 3，尽管读者只有两个。
+- **低 16 位**记写锁的持有次数。写锁由一个线程独占，这个线程再次获取时，计数加 1。
 
-**一个 AQS 只有一个 `state`，怎么同时记录读锁和写锁？** 读写锁把 32 位的 `state` 拆成两半用：
+**读到缓存为空，能直接升级成写锁吗？** 不能。首次拿写锁时，要求没有人持有读锁。即使只有自己一个读者，自己的读锁也会挡住写锁。如果一直阻塞在拿写锁这一步，自己也就没机会释放读锁了。
 
-- **高 16 位**：读锁被持有的总次数（共享模式）。只要没有其他线程持有写锁，多个读线程都能 CAS 给高 16 位加 1。
-- **低 16 位**：写锁的重入次数（独占模式）。除了与 `ReentrantLock` 一样的判断外，还要求高 16 位为 0（即当前没有任何读线程）。
+先释放读锁，拿到写锁后**再查一次缓存**。比如 T1、T2 先后发现同一个键缺失，放下各自的读锁。T1 先取得写锁并填好数据。T2 再拿到写锁时若沿用“缓存是空的”这个判断，就会重复加载，甚至覆盖 T1 刚写的值。
 
-**一名读者也不能直接升级吗？** 仅持读锁时，即使没有别的读者，自己的读锁也会挡住写锁。阻塞获取会等住自己，无参 `tryLock()` 会失败。
+**反过来，更新后还要读取，能从写锁降级成读锁吗？** 可以。如果先放写锁再拿读锁，别人可能趁这个间隙改掉刚写的数据。如果一直拿着写锁读取，其他读者又只能等待。
 
-- **支持锁降级**：持有写锁时可以再拿读锁，再释放写锁。用途是刚写完数据后紧接着要读取：如果不降级而一直占着写锁做完耗时的 `use()`，会堵住所有其他读线程；如果先放写锁再拿读锁，空当里又可能被别的写线程篡改数据。先拿读锁再放写锁，既防住写线程篡改，又能让其他读线程并发进入。
-- **要从读转写怎么办？** 先放读锁，再取写锁，拿到后重新检查条件。譬如读到缓存为空，在换锁期间别人可能已经填好了。
+写锁的持有者可以先拿读锁，再放写锁。这样自己使用数据时仍然有读锁保护，其他人可以一起读，写入者则需要等待。
 
 ```java
 rw.writeLock().lock();
 try {
     update();
-    rw.readLock().lock();            // 释放写锁前先拿读锁
+    rw.readLock().lock();   // 先拿读锁
 } finally {
-    rw.writeLock().unlock();         // 降级为读锁
+    rw.writeLock().unlock(); // 再放写锁
 }
 try {
-    use();                           // 期间其他写线程改不了刚写的数据
+    use();  // 现在只持有读锁
 } finally {
     rw.readLock().unlock();
 }
 ```
 
-代价之一是**写饥饿**：如果读请求源源不断，写线程可能迟迟拿不到写锁。
+读写锁本身也有维护计数和排队的成本。读操作很短时，未必能抵消这部分开销。非公平模式下，还要留意是否有线程长期等不到锁。
 
-### 深入一层（可跳过）：更激进的乐观读 StampedLock
+### 深入一层（可跳过）：什么时候可以先读再校验
 
-JDK 8 的 `StampedLock` 把 4.6 节的乐观锁思想用到了读操作上：读的时候不加锁，只领一个版本号（stamp），读完校验期间有没有写线程改过；若被改过，再退回悲观读锁重读。读极多、写极少时吞吐量高于 `ReentrantReadWriteLock`，但代价是**不可重入、不支持 `Condition`**，一般只用于性能敏感的内部工具类，不能直接平替 `ReentrantReadWriteLock`。
+JDK 8 的 `StampedLock` 支持乐观读。比如想同时读出一个点的横纵坐标，先拿到一个标记 `stamp`，再把两个值复制到局部变量。**校验通过后才使用这两个值。** 如果开始时就有人持有写锁，或读取期间有人获得写锁，校验会失败。这时用读锁保护，重新读一遍。
 
 ```java
-long stamp = sl.tryOptimisticRead();   // 乐观读，不加锁
-double cx = x, cy = y;                 // 读入局部变量
-if (!sl.validate(stamp)) {             // 期间有人写过
-    stamp = sl.readLock();             // 退化为悲观读锁
-    try { cx = x; cy = y; } finally { sl.unlockRead(stamp); }
+long stamp = sl.tryOptimisticRead();
+double cx = x, cy = y;
+if (!sl.validate(stamp)) {
+    stamp = sl.readLock();
+    try {
+        cx = x;
+        cy = y;
+    } finally {
+        sl.unlockRead(stamp);
+    }
 }
 ```
+
+写入很少、重读代价很低时，乐观读可能省去一些加锁开销。`StampedLock` 不可重入，也不支持 `Condition`，选择前要先确认代码是否依赖这两种能力。
 
 ## 6.5 AQS 同步器对比
 
@@ -238,7 +215,7 @@ if (!sl.validate(stamp)) {             // 期间有人写过
 
 **问：Semaphore 和 CountDownLatch 的原理？**
 
-> 两者都用 AQS 共享模式。信号量记录剩余许可，拿到许可才能进，用完归还，限制同时访问的数量。门闩记录还要收到几次信号，countDown 减数，await 等到归零。归零之后所有等待者都可以通过，计数不会自动恢复。
+> 两者都用 AQS 共享模式。信号量记录剩余许可，申请时扣掉，用完归还，所以能限制同时访问的数量。门闩记录还要收到几次信号，countDown 让计数减一，await 等计数归零。归零之后所有等待者都可以通过，计数不会自动恢复。
 
 **问：CountDownLatch 和 CyclicBarrier 有什么区别？**
 
@@ -250,10 +227,10 @@ if (!sl.validate(stamp)) {             // 期间有人写过
 
 ## 自测
 
-- [ ] 用 Semaphore 让一个方法最多 5 个线程同时执行，代码怎么写？
-- [ ] Semaphore 和 CountDownLatch 的 state 分别是什么意思？
-- [ ] 共享模式和独占模式差在哪？CountDownLatch 归零时，为什么所有 await 的线程都会醒？
-- [ ] CyclicBarrier 为什么能循环使用？它和 CountDownLatch 有什么区别？
-- [ ] 读写锁的 state 怎么同时记录读和写？
-- [ ] 读锁为什么不能升级成写锁？
-- [ ] 两个任务各发一次完成信号，三个线程等结果，CountDownLatch 初值设多少？
+- [ ] 用 Semaphore 限制同时访问的线程最多 5 个。一次只需 100 毫秒，能保证每秒最多 5 次吗？ <!-- q1 -->
+- [ ] 两个任务各发一次完成信号，三个线程等结果，CountDownLatch 初值设多少？ <!-- q7 -->
+- [ ] Semaphore 和 CountDownLatch 的 state 分别是什么意思？ <!-- q2 -->
+- [ ] 共享模式和独占模式差在哪？CountDownLatch 归零时，为什么所有 await 的线程都会醒？ <!-- q3 -->
+- [ ] CyclicBarrier 能用多轮，CountDownLatch 能吗？如果有人在到达屏障之前就抛异常呢？ <!-- q4 -->
+- [ ] 读到缓存缺失，先放读锁再拿写锁，为什么要检查两次？可以直接升级吗？ <!-- q6 -->
+- [ ] 读写锁的 state 怎么同时记录读和写？ <!-- q5 -->

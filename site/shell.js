@@ -32,8 +32,11 @@ syncBar();
 /* 桌面侧栏收起 / 展开 */
 const navFoldBtn = $('.nav-fold'), navUnfoldBtn = $('.nav-unfold'), navCloseBtn = $('.nav-close');
 function setCollapsed(val) {
+  const focusNav = side.contains(document.activeElement) || document.activeElement === navUnfoldBtn;
   if (val) root.dataset.nav = 'collapsed';
   else delete root.dataset.nav;
+  side.inert = val;
+  if (focusNav) (val ? navUnfoldBtn : navFoldBtn).focus({preventScroll: true});
   try { localStorage.setItem('juc-nav-collapsed', val ? '1' : '0'); } catch (e) {}
 }
 if (navFoldBtn) navFoldBtn.addEventListener('click', () => setCollapsed(true));
@@ -47,7 +50,7 @@ const mobile = matchMedia('(max-width: 860px)');
 function setNav(open) {
   body.classList.toggle('nav-open', open);
   menu.setAttribute('aria-expanded', String(open));
-  side.inert = mobile.matches && !open;
+  side.inert = mobile.matches ? !open : root.dataset.nav === 'collapsed';
   $('main').inert = $('.topbar').inert = open;
   if (open) {
     revealInNav();

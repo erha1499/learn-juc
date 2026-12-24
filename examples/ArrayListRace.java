@@ -2,7 +2,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * 单元十 10.2：4 个线程同时往一个 ArrayList 里 add，结果对不对。
+ * 单元十 10.3：4 个线程同时往一个 ArrayList 里 add，结果对不对。
  * 每个线程 add 10 万次，正确结果是 400000。跑 3 轮，最后用 Collections.synchronizedList 做对照。
  */
 public class ArrayListRace {
@@ -39,7 +39,7 @@ public class ArrayListRace {
 
     interface Job { void run(int t); }
 
-    /** 4 个线程在同一时刻开始写，写完再返回。 */
+    /** 4 个线程等同一个开始信号，全部结束后再返回。 */
     static void run(Job job) throws InterruptedException {
         CountDownLatch go = new CountDownLatch(1);
         Thread[] ts = new Thread[THREADS];

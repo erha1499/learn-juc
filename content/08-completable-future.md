@@ -1,103 +1,165 @@
 # 单元八 Future 与 CompletableFuture
 
-订单页要同时查用户和订单，两个结果都回来才能拼成页面。**两个 `Future` 也能并行查询。`CompletableFuture` 的优势是能提前写下结果之间的依赖，以及失败时怎么办。**
+订单页要查用户和订单，两个结果都回来才能拼成页面。**只用普通 `Future`，也可以把两个任务先交给线程池并行执行。换用 `CompletableFuture`，还能提前告诉程序，结果到了以后做什么、失败了怎么办。**
 
 ## 8.1 Future 与 FutureTask
 
-`submit` 返回的 `Future` 是取结果的凭证。可以先提交两次，再取结果。`get()` 遇到尚未完成的任务才会等待，也可以指定超时。`isDone()` 只表示已结束，失败或取消也算。`FutureTask` 同时实现了 `Runnable` 和 `Future`，所以既能交给线程执行，又能保存结果或异常。
+**提交任务和等待结果是两件事。** `pool.submit(...)` 返回的 `Future` 代表这次计算。调用 `get()` 取结果时，如果结果还没准备好，调用线程就会等待。
 
-**先交一个任务就 `get()`，拿到结果才交第二个，会怎样？** 两次查询就被串行化了。把两次提交都放在取结果之前，线程池有空闲线程时就能并行查。不过，两个结果齐了该谁合并、一个失败了怎么处理，仍要由调用方安排。
+若最多愿意等 1 秒，可以用 `get(1, TimeUnit.SECONDS)`。时间到了还没等到结果，它会抛出 `TimeoutException`，后台任务可能还在跑。
+
+`isDone()` 返回 `true` 能证明成功吗？不能。正常返回、抛出异常和取消都会让它变成 `true`。甚至在取消成功后，任务代码也可能还没有停。
+
+假设用户和订单都可以用已有的用户 ID 查询。把两次查询都提交给线程池，再去取第一个结果。只要有两个空闲线程，两次查询就有机会同时进行。
+
+```java
+Future<User> userF = pool.submit(
+    () -> queryUser(id));
+Future<Orders> orderF = pool.submit(
+    () -> queryOrders(id));
+
+User user = userF.get();
+Orders orders = orderF.get();
+```
+
+**两次 `get()` 是按顺序写的，查询也会串行吗？** 不会因此串行。等用户结果时，订单查询早就提交了，另一个线程可以继续查。如果把 `userF.get()` 移到第二次提交之前，才会变成等用户查完再发起订单查询。
+
+**那 `FutureTask` 是什么？** 它同时实现了 `Runnable` 和 `Future`。线程池把它当任务执行，提交者用它取结果。上一个单元讲的 `submit` 能保存任务异常，就是因为它默认用了这层包装。
 
 ## 8.2 并行查询与结果合并
 
-用户查询要 1.0 秒，订单查询要 1.4 秒，合并要 0.1 秒。主线程另有 0.6 秒的独立工作。假设两次查询同时开始，忽略调度开销，下面是推算的总耗时。
+**两个查询已经并行了，主线程还有必要一直等吗？** 假设用户查询要 1.0 秒，订单查询要 1.4 秒，两者同时开始。主线程另有 0.6 秒的独立工作，最后还要花 0.1 秒合并查询结果。下面忽略调度开销，只推算时间。
 
-| 做法 | 主线程何时做独立工作 | 耗时 |
+| 做法 | 主线程怎样安排这 0.6 秒 | 总耗时 |
 | --- | --- | --- |
-| 两次提交后立即 `get()` | 等 1.4 秒，合并后再做 | 2.1 秒 |
-| 同样用 `Future`，延后 `get()` | 先做，等到 1.4 秒再合并 | 1.5 秒 |
-| `thenCombine` 登记合并动作 | 先做，再 `join()` 等页面 | 1.5 秒 |
+| 提交后立刻 `get()` | 等到 1.4 秒，合并后再做 | 2.1 秒 |
+| 还是用 `Future`，稍后再 `get()` | 先做，再等 0.8 秒，最后合并 | 1.5 秒 |
+| 用 `thenCombine` 提前安排合并 | 先做，再等页面准备好 | 1.5 秒 |
 
-**哪一步省下了 0.6 秒？** 独立工作和查询重叠了。后两种写法一样快，区别在于第三种可以让两个结果就绪时自动触发合并。
+第一种做法把三段时间串在一起，`1.4 + 0.1 + 0.6 = 2.1` 秒。后两种都把独立工作安排在查询期间，总共只要 `1.4 + 0.1 = 1.5` 秒。**省下的时间来自工作重叠。**
+
+第三种做法的好处是，主线程不用亲自逐个取结果。它可以登记一个回调，也就是“等两个查询都成功后要运行的代码”。这里的 `pool` 是已经建好的线程池，查询函数分别返回用户和订单数据。
 
 ```java
-ExecutorService pool = new ThreadPoolExecutor(...);   // 自定义线程池
-
 CompletableFuture<User> userF =
-        CompletableFuture.supplyAsync(() -> userService.get(id), pool);
-CompletableFuture<List<Order>> orderF =
-        CompletableFuture.supplyAsync(() -> orderService.list(id), pool);
+    CompletableFuture.supplyAsync(
+        () -> queryUser(id), pool);
+CompletableFuture<Orders> orderF =
+    CompletableFuture.supplyAsync(
+        () -> queryOrders(id), pool);
 
-// 两个查询并行执行，都完成后合并结果；出错时返回兜底页面
 CompletableFuture<Page> pageF = userF
-        .thenCombine(orderF, (user, orders) -> new Page(user, orders))
-        .exceptionally(ex -> {
-            log.error("build page failed", ex);
-            return Page.empty();
-        });
+    .thenCombine(orderF, Page::new)
+    .exceptionally(ex -> {
+        log.error("查询页面失败", ex);
+        return Page.empty();
+    });
 
-doOtherWork();              // 0.6 秒，和两个查询没有依赖
-Page page = pageF.join();   // 结果未就绪，仍会等待
+doOtherWork();
+Page page = pageF.join();
 ```
 
-这里 `supplyAsync` 提交查询，`thenCombine` 等两个查询都成功才合并，`exceptionally` 在链路失败时返回兜底页面。假设线程池正常接收任务，主线程在第 0.6 秒调用 `join()`，还要再等 0.9 秒。
+`supplyAsync` 提交有结果的查询。`thenCombine` 把两个成功的结果交给 `Page` 的构造方法，生成页面。如果查询或合并失败，`exceptionally` 负责记录错误并返回空页面。
 
-[演示 · Future 立即 get()：主线程干等 1.4 秒，总耗时 2.1 秒](https://erha1499.github.io/learn-juc/#demo-cf)
+**改用 `join()` 就不用等了吗？** 主线程做完独立工作时只过去 0.6 秒，离页面就绪还有 0.9 秒。此时调用 `pageF.join()` 仍会等待。这里等的是页面结果。单元一的 `thread.join()` 等的是线程终止，名字一样，等待的对象不同。
+
+[演示 · 两次提交后立刻 get()，总耗时 2.1 秒](https://erha1499.github.io/learn-juc/#demo-cf)
 
 > - **立即 get** 提交两个查询 → main 阻塞等待 1.4 秒 → 合并后再做其他工作，总计 2.1 秒
 
-下面这次执行中，最后查完订单的 `pool-2` 接着合并。对照上图，留意主线程那段 0.6 秒的工作移到了哪里。
+再看提前安排合并的做法。主线程先去做独立工作。这次假设订单查询最后完成，由刚查完订单的 `pool-2` 接着合并结果。
 
-[演示 · CompletableFuture 登记回调：主线程先干活，总耗时 1.5 秒](https://erha1499.github.io/learn-juc/#demo-cf-async)
+[演示 · 先做独立工作，两个查询完成后自动合并](https://erha1499.github.io/learn-juc/#demo-cf-async)
 
 > - **登记回调** thenCombine 只登记不等 → main 先做 0.6 秒其他工作 → pool-2 顺手合并，总计 1.5 秒
 
-## 8.3 常用 API
+## 8.3 转换结果、串联查询和合并结果
 
-**`CompletableFuture` 同时实现了 `Future` 和 `CompletionStage`，常用方法按用途分为“任务编排”和“异常处理与取结果”两组。**
+**先看两次查询有没有依赖。** 查订单只需要已有的用户 ID，可以和查用户一起发起。如果查权限还需要从用户资料里拿到组织编号，就得等用户查询成功后再发起。
 
-创建方式有三种：`supplyAsync(supplier, executor)`（有返回值）、`runAsync(runnable, executor)`（无返回值）和 `completedFuture(value)`（包装已有结果）。
-
-**串联与组合**：
-
-| 场景 | 方法 | 说明 |
+| 接下来要做什么 | 选哪个方法 | 什么时候得到结果 |
 | --- | --- | --- |
-| 结果转换 | `thenApply(r -> ...)` | 拿上一步结果，返回新的普通值 |
-| 消费结果 | `thenAccept(r -> ...)` / `thenRun(() -> ...)` | 前者拿结果无返回，后者不拿结果 |
-| 串联异步任务 | `thenCompose(r -> asyncTask(r))` | 拿上一步结果，返回一个新的 `CompletableFuture` 并展平 |
-| 合并两个独立任务 | `thenCombine(other, (r1, r2) -> ...)` | 两个都完成后合并两者的结果 |
-| 等待多个任务 | `allOf(cfs...)` / `anyOf(cfs...)` | 全部完成 / 任一完成即返回 |
+| 从用户资料里取名字 | `thenApply` | 取出名字就完成 |
+| 根据用户资料异步查权限 | `thenCompose` | 权限查询也完成才有最终结果 |
+| 把用户和订单拼成页面 | `thenCombine` | 两项都成功才能合并 |
 
-注意区分 **`thenApply` 和 `thenCompose`**：如果回调函数返回普通对象（例如 `user -> user.getName()`），用 `thenApply`；如果回调函数本身又发起一次异步调用、返回新的 `CompletableFuture`（例如 `user -> queryOrdersAsync(user)`），用 `thenApply` 会套出 `CompletableFuture<CompletableFuture<T>>`，需要用 `thenCompose` 把它“拍平”成一层（类似 Stream API 的 `map` 与 `flatMap`）。
+**查权限时误用 `thenApply` 会怎样？** 假设 `queryRolesAsync(u)` 返回 `CompletableFuture<Roles>`，其中 `Roles` 是权限列表。下面是两种独立写法。都能拿到权限，差别在于要取几层结果。
 
-**异常处理与取结果**：
+```java
+// 写法一，先拿到异步查询，再取它的结果
+Roles a = userF
+    .thenApply(u -> queryRolesAsync(u))
+    .join().join();
 
-| 场景 | 方法 | 说明 |
+// 写法二，组合后直接拿到最终结果
+Roles b = userF
+    .thenCompose(u -> queryRolesAsync(u))
+    .join();
+```
+
+第一种写法，第一次 `join()` 拿到的是 `CompletableFuture<Roles>`，还要再调用一次才能取出权限列表。第二种写法，`thenCompose` 把两段异步操作串起来，调用一次 `join()` 就能拿到 `Roles`。两种写法都得等权限查完。
+
+**谁执行回调？** 不带 `Async` 的回调可能由完成查询的工作线程执行。如果登记时结果已经就绪，也可能由登记它的线程当场执行。需要把耗时操作明确交给某个线程池，可以用 `thenApplyAsync(fn, pool)`。
+
+### 深入一层（可跳过）：其他常用的异步操作
+
+| 想做什么 | 可以选什么 |
+| --- | --- |
+| 只提交动作，无须返回业务结果 | `runAsync` |
+| 已有结果，想接着安排后续操作 | `completedFuture` |
+| 上一步成功后打印它返回的值 | `thenAccept` |
+| 上一步成功后发通知，不用它的返回值 | `thenRun` |
+| 等一组任务全部完成，或只等最先完成的一个 | `allOf` 或 `anyOf`，最先完成的也可能失败 |
+
+## 8.4 查询失败后，让异常继续传递还是返回默认值
+
+**订单查询失败，`join()` 会抛异常还是拿到空页面？** 看失败之后有没有人把异常处理成正常结果。
+
+1. 回到 8.2 节，订单查询失败，`thenCombine` 就不会调用页面构造方法。
+2. 失败传给 `exceptionally`，它返回 `Page.empty()`。因此最终的 `pageF.join()` 拿到的是空页面。
+3. 去掉这段恢复逻辑，原来的查询异常就会继续传递。此时 `join()` 通常抛出 `CompletionException`，`get()` 则抛出需要显式处理的 `ExecutionException`。
+
+如果“没有订单”和“查询失败”必须显示成两种状态，就不能把两者都处理成空页面。根据你想保留什么来选回调。
+
+| 回调 | 什么时候运行 | 对结果有什么影响 |
 | --- | --- | --- |
-| 异常兜底 | `exceptionally(ex -> ...)` | 仅在异常时触发，返回默认值 |
-| 统一处理 | `handle((r, ex) -> ...)` | 正常与异常都触发，可改写结果 |
-| 观察结果 | `whenComplete((r, ex) -> ...)` | 成功和失败时都执行，回调正常返回时保留原结果 |
-| 取结果 | `join()` / `get()` | `get()` 抛受检异常须显式处理，`join()` 抛未受检的 `CompletionException` |
+| `exceptionally` | 失败时 | 可以返回备用值 |
+| `handle` | 成功和失败时 | 根据结果或异常计算新结果 |
+| `whenComplete` | 成功和失败时 | 适合记录日志。回调正常返回时，保留原结果或异常 |
 
-**谁执行回调？** 不带 `Async` 的后续动作可能由完成前一步的线程执行，登记时结果已经就绪也可能由登记线程执行，不能依赖固定线程名。需要把耗时操作交给指定池时，用 `thenApplyAsync(fn, pool)` 等显式传入执行器。
+**三个查询里有一个先失败，其他两个还没结束，`allOf` 会怎样？** 调用 `allOf` 会立即得到一个新的异步结果。这个结果要等三项都结束才完成。只要其中一项失败，汇总结果就会异常完成。
 
-## 8.4 异常处理
-
-**订单服务失败，`join()` 会抛异常还是拿到空页面？** 在 8.2 节的代码里，合并函数不会执行。异常沿链传给 `exceptionally`，它成功返回 `Page.empty()`，所以最后拿到的是空页面。去掉兜底，对失败的页面任务调用 `join()` 才会抛出 `CompletionException`。业务需要分清“没有订单”和“查询失败”时，应保留失败状态。
-
-**三个查询中一个先失败，`allOf` 会马上返回吗？** 它要等全部结束。若有任务失败，汇总任务也会异常完成。全部成功时，`allOf(f1, f2, f3).join()` 只表示等齐了，具体结果仍要从各个任务取。若只想记录错误并向上传递，可用正常返回的 `whenComplete` 记录日志。
+如果三项都成功，`allOf(f1, f2, f3).join()` 也只表示等齐了。要取得三份数据，还得分别从 `f1`、`f2`、`f3` 读取。
 
 ## 8.5 为什么要自定义线程池
 
-调用 `CompletableFuture.supplyAsync` 时不传自定义线程池，会出什么问题？
+**阻塞查询长时间占住公共线程池，其他业务也可能受到影响。** 在 JDK 8、17 中，`supplyAsync` 未指定执行器时通常会用公共的 `ForkJoinPool.commonPool()`。如果它的并行度不足 2，默认会为每个任务新建线程。
 
-**阻塞查询占住共享池时，其他任务也会排队。** 在 JDK 8、17 中，未指定执行器的 `supplyAsync` 通常用公共的 `ForkJoinPool.commonPool()`。公共池并行度不足 2 时，默认会为每个任务新建线程。慢查询应按下游容量设置独立的有界线程池并处理拒绝。
+慢查询可以按下游容量单独配置有界线程池，同时处理提交失败。这样即使查询排队，也不会把公共池的线程一起占满。
 
-**换了自定义池就安全了吗？** 假设固定池只有两个线程，两个父任务各占一个线程，又把子任务放进同一个池的队列，随后都调用 `join()`。两个工作线程都在等待，子任务永远轮不到执行。可以改用 `thenCompose` 表达依赖，让父任务返回后腾出线程，也可以把阻塞任务隔离到另一个池。
+**换了自己的线程池，还可能卡住吗？** 假设固定线程池只有两条工作线程。
+
+1. 两个父任务各占一条线程。它们分别向同一个池提交一个子任务。
+2. 两个父任务都调用子任务的 `CompletableFuture.join()` 等结果，继续占着线程。
+3. 两个子任务排在队列里。只有父任务先返回，才有线程能来取它们。双方就这样一直等下去。
+
+**怎样把线程腾出来？** 回到查权限的例子。假设两个用户查询都由这个固定池执行，随后也把权限查询提交到同一个池。下面两种写法任选其一。
+
+```java
+// 回调占着工作线程等权限
+userF.thenApply(u -> queryRolesAsync(u).join());
+
+// 回调交出异步结果，工作线程可以接别的任务
+userF.thenCompose(u -> queryRolesAsync(u));
+```
+
+第一种写法中，如果两个回调都在工作线程里等，权限查询就没有线程执行。第二种写法中，回调提交完查询就返回，工作线程可以去取队列里的任务。调用方仍然要等到权限查完才能使用结果。
 
 ### 深入一层（可跳过）：后续动作是怎么被触发的
 
-`CompletableFuture` 内部有两个核心字段：`volatile Object result`（保存结果或异常）和 `volatile Completion stack`（保存依赖它的后续回调，用 CAS 压栈维护的无锁链表）。注册 `thenApply` 时，若 `result` 已就绪就直接执行，否则把回调压入 `stack`；任务完成时先用 CAS 写入 `result`，再调用 `postComplete()` 依次弹出并触发后续回调。本质上依然是“volatile + CAS”的无锁套路。
+以 JDK 8 为例。`result` 记录当前任务的结果或异常，`stack` 保存等它完成后要执行的动作。两个字段都用 `volatile` 声明。
+
+如果登记 `thenApply` 时结果已经准备好，就可以直接运行回调。否则，先用 CAS 把后续动作放进 `stack`。当任务完成时，完成方写入 `result`，再由 `postComplete()` 等逻辑取出这些动作，尝试触发它们。
 
 ## 面试这样说
 
@@ -115,8 +177,9 @@ Page page = pageF.join();   // 结果未就绪，仍会等待
 
 ## 自测
 
-- [ ] Future 有哪些不足？CompletableFuture 各用什么方法解决？
-- [ ] thenApply 和 thenCompose 的区别？
-- [ ] exceptionally、handle、whenComplete 的区别？
-- [ ] 为什么要给 CompletableFuture 传自定义线程池？
-- [ ] 订单查询的例子里，普通 Future 能做到 1.5 秒吗？那为什么还要用 thenCombine？
+- [ ] 订单查询的例子里，普通 Future 能做到 1.5 秒吗？那为什么还要用 thenCombine？ <!-- q5 -->
+- [ ] Future 有哪些不足？CompletableFuture 各用什么方法解决？ <!-- q1 -->
+- [ ] 从用户资料取名字和异步查权限，分别用 thenApply 还是 thenCompose？异步查权限时误用 thenApply 会得到什么？ <!-- q2 -->
+- [ ] 订单查询失败，想返回空页面或仅记录失败，exceptionally、handle、whenComplete 怎么选？ <!-- q3 -->
+- [ ] 为什么要给 CompletableFuture 传自定义线程池？ <!-- q4 -->
+- [ ] 三个请求中一个先失败，另外两个还在执行，allOf 返回的结果现在能结束吗？ <!-- q6 -->

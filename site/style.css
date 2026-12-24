@@ -267,11 +267,12 @@ blockquote p{margin:0}
 .unit-meta a:hover{color:var(--acc-fg);text-decoration-color:var(--acc)}
 p.core{font-size:1.08em;color:var(--fg)}
 
-/* 代码块：右侧给复制按钮留白，避免遮挡首行文字 */
+/* 保留代码缩进，长行在阅读栏内折行。复制按钮只占首行右侧的空间。 */
 .cb{position:relative;margin:28px 0}
-pre{margin:0;background:var(--code);border:1px solid var(--line);padding:18px 48px 18px 22px;border-radius:14px;overflow:auto;
+pre{margin:0;background:var(--code);border:1px solid var(--line);padding:18px 22px;border-radius:14px;overflow:auto;
   font:13.5px/1.7 var(--mono);tab-size:4;color:var(--fg)}
-pre code{background:none;padding:0;border-radius:0;font-size:inherit;overflow-wrap:normal}
+pre code{background:none;padding:0;border-radius:0;font-size:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.js .cb pre::before{content:"";float:right;width:32px;height:24px}
 pre[data-lang=text]{color:var(--fg2)}
 .c-kw{color:var(--c-kw)}.c-str{color:var(--c-str)}.c-com{color:var(--c-com);font-style:italic}.c-num{color:var(--c-num)}.c-ty{color:var(--c-ty)}
 .copy{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:30px;height:30px;padding:0;
@@ -501,13 +502,14 @@ tr.flash td{animation:flash 1.6s ease-out}
   .sec-hd{margin:52px 0 12px}
   h3{font-size:18px;margin:36px 0 8px}
   .cb{margin:24px -16px}
-  pre{padding:14px 46px 14px 16px;border-width:1px 0;border-radius:0;font-size:13px}
-  .cb.wide-l1 pre{padding-top:42px;padding-right:16px}
+  pre{padding:14px 16px;border-width:1px 0;border-radius:0;font-size:13px}
+  .js .cb pre::before{height:27px}
   .copy{opacity:1}
   .tbl{margin:24px -16px;padding:0 16px}
   table{font-size:13.5px}
-  th{white-space:nowrap}
-  td{min-width:5em}
+  th,td{padding:9px 7px;overflow-wrap:anywhere}
+  th.nw{white-space:normal}
+  td{min-width:4em}
   td.num{min-width:0}
   #home-1 .tbl{margin:20px 0;padding:0}
   #home-1 th{white-space:normal;font-size:12.5px;line-height:1.35}

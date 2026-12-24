@@ -15,11 +15,11 @@ public class PrintABCPark {
     private static void print(char ch, int myTurn, java.util.function.Supplier<Thread> next) {
         for (int i = 0; i < TIMES; i++) {
             while (state != myTurn) {
-                LockSupport.park();                // 没轮到就睡；被 unpark 或虚假唤醒后重新检查
+                LockSupport.park();                // 返回后重新检查轮次，不能假定已经轮到自己
             }
             System.out.print(ch);
-            state = (myTurn + 1) % 3;              // volatile 写，下一个线程一定能看到
-            LockSupport.unpark(next.get());        // 先 unpark 后 park 也不会丢
+            state = (myTurn + 1) % 3;              // 用 volatile 写入下一轮的编号
+            LockSupport.unpark(next.get());        // 若后继尚未启动，它启动后会先检查 state
         }
     }
 }

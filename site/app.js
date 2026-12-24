@@ -26,11 +26,18 @@ function show(el, pos) {
   if (det) art.classList.add('locating');
   for (let d = det; d; d = d.parentElement.closest('details')) d.open = true;
 
-  const rowEl = pos && pos.rowId && document.getElementById(pos.rowId);
-  const canRestore = pos && pos.view === art.id && pos.width === innerWidth && typeof pos.y === 'number';
+  const rowEl = el.closest('.cs-tbl tbody tr[id]');
+  // 站内搜索可以命中速查表里被筛掉的题目。先显示它，再定位。
+  const wasHidden = rowEl && rowEl.hidden;
+  if (wasHidden) resetCsFilter();
+  const canRestore = !wasHidden && pos && pos.view === art.id && pos.width === innerWidth && typeof pos.y === 'number';
   if (canRestore) {
     scrollTo(0, pos.y);
-    if (rowEl) flash(rowEl);
+    if (rowEl) {
+      const r = rowEl.getBoundingClientRect();
+      if (r.bottom <= SPY || r.top >= innerHeight) rowEl.scrollIntoView({block: 'center'});
+      flash(rowEl);
+    }
   } else if (rowEl) {
     rowEl.scrollIntoView({block: 'center'});
     flash(rowEl);
@@ -42,7 +49,8 @@ function show(el, pos) {
   if (det) art.classList.remove('locating');
 
   const sec = el.closest('section[id]');
-  pin = sec ? {sec, demo: el.closest('.lab'), y: scrollY} : null;
+  const anchor = rowEl || el.closest('.lab');
+  pin = sec || anchor ? {sec, anchor, y: scrollY} : null;
   spyId = null;
   syncReturnPill();
   spy();
@@ -221,8 +229,11 @@ function spy() {
   if (!current) return;
   const secs = $$('section[id]', current);
   let k = -1;
-  const rect = pin?.demo?.getBoundingClientRect();
-  if (pin && (Math.abs(scrollY - pin.y) < 4 || (rect && rect.top <= SPY && rect.bottom > SPY))) k = secs.indexOf(pin.sec);
+  const rect = pin?.anchor?.getBoundingClientRect();
+  // 速查题按行定位，浏览器打开分享链接时可能会再次滚动到表头下方。
+  const pinnedVisible = rect && rect.bottom > SPY
+    && (pin.anchor.matches('tr') ? rect.top < innerHeight : rect.top <= SPY);
+  if (pin && (Math.abs(scrollY - pin.y) < 4 || pinnedVisible)) k = secs.indexOf(pin.sec);
   else {
     pin = null;
     while (k + 1 < secs.length && secs[k + 1].getBoundingClientRect().top <= SPY) k++;
@@ -231,7 +242,7 @@ function spy() {
   const sec = secs[k];
   const atEnd = innerHeight + scrollY >= root.scrollHeight - 2;
   track(secs, sec, atEnd);
-  const id = pin?.demo?.id || sec?.id || current.id;
+  const id = pin?.anchor?.id || sec?.id || current.id;
   if (id === spyId) return;
   spyId = id;
   history.replaceState(positionHere(), '', '#' + id);
@@ -474,7 +485,8 @@ function search() {
     const a = document.createElement('a');
     const secEl = it.sec && it.sec.closest('section[id]');
     a.className = 'hit';
-    a.href = '#' + (it.demo ? it.el.id : secEl?.id || it.art.id);
+    const row = it.el.closest('.cs-tbl tbody tr[id]');
+    a.href = '#' + (it.demo ? it.el.id : row?.id || secEl?.id || it.art.id);
     const where = it.art.dataset.label + (it.sec ? ' · ' + textOf(it.sec) : '') + (it.demo ? ' · 步骤 ' + (it.step + 1) : '');
     a.innerHTML = '<div class="where">' + esc(where) + '</div><div class="snip">' + snippet(it.text, terms) + '</div>';
     hitTarget.set(a, {el: it.el, step: it.step});
@@ -522,6 +534,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- 高频速查表（#u12）按单元与关键词即时筛选 ---------- */
 const csBar = $('.cs-bar');
+let resetCsFilter;
 if (csBar) {
   const csRows = $$('.cs-tbl tbody tr');
   const csBtns = $$('.cs-units button', csBar);
@@ -543,10 +556,10 @@ if (csBar) {
     const filtered = !!csUnit || !!terms.length;
     csCnt.textContent = filtered ? `${shown} / ${csRows.length}` : String(csRows.length);
     if (csEmpty) csEmpty.hidden = shown > 0;
+    if (pin?.anchor?.hidden) { pin = null; spy(); }
   };
 
-  csBtns.forEach(btn => btn.addEventListener('click', () => {
-    const u = btn.dataset.u || '';
+  const selectUnit = u => {
     csUnit = (csUnit === u && u !== '') ? '' : u;
     csBtns.forEach(b => {
       const on = (b.dataset.u || '') === csUnit;
@@ -554,7 +567,13 @@ if (csBar) {
       b.setAttribute('aria-pressed', String(on));
     });
     filterCs();
-  }));
+  };
+  csBtns.forEach(btn => btn.addEventListener('click', () => selectUnit(btn.dataset.u || '')));
+  resetCsFilter = () => {
+    clearTimeout(csTimer);
+    csInput.value = '';
+    selectUnit('');
+  };
   csInput.addEventListener('input', () => { clearTimeout(csTimer); csTimer = setTimeout(filterCs, 80); });
   csInput.addEventListener('keydown', e => { if (e.key === 'Escape') { csInput.value = ''; filterCs(); csInput.blur(); } });
   if (csClear) csClear.addEventListener('click', () => { csInput.value = ''; filterCs(); csInput.focus(); });
@@ -583,8 +602,6 @@ $$('.sec-toggle[data-toggle-sec]').forEach(btn => {
 const copyTimers = new WeakMap();
 for (const box of $$('.cb')) {
   const pre = $('pre', box), code = $('code', pre);
-  const firstLine = (code.textContent.split('\n')[0] || '');
-  if (firstLine.length > 32) box.classList.add('wide-l1');
   if (pre.dataset.lang === 'java') code.innerHTML = code.textContent.split('\n').map(hiJava).join('\n');
   const b = document.createElement('button');
   b.className = 'copy';

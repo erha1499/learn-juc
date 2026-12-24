@@ -1,110 +1,103 @@
 # 单元五 ReentrantLock 与 AQS
 
-**为什么已经有 `synchronized`，还要用 `ReentrantLock`？** 两者都能让同一个线程重入，后者还允许给等锁设超时、响应中断、选择公平策略和按条件分别通知。代价是必须自己保证解锁。
+**如果售票窗口最多只愿意等锁 1 秒，怎么办？** `synchronized` 不能给获取锁设置时限。`ReentrantLock` 可以设超时、响应中断，还能选择公平策略。代价是要自己负责解锁。
 
-面试追问实现时，沿着一个问题往下看。T1 占着锁，T2、T3 该在哪里等？锁释放时怎样继续？这部分通用工作由 AQS 负责。
+先看怎样用这把锁，再回答一个实现问题。T1 拿着锁，T2、T3 该在哪里等？T1 释放锁后，它们怎么知道可以继续了？
 
 ## 5.1 ReentrantLock 用法
 
-把单元二 4 个线程并发减余票的代码换成 `ReentrantLock`，写法如下：
+`Lock` 是 Java 提供的锁接口，`ReentrantLock` 是其中一种实现。回到单元二，余票是售票对象上的实例字段。四个窗口都调用这一个售票对象的 `sell()`，因此共用它的 `lock`。
 
 ```java
-private final ReentrantLock lock = new ReentrantLock();
+private final ReentrantLock lock =
+    new ReentrantLock();
 
 public void sell() {
-    lock.lock();            // 加锁，抢不到就等
+    lock.lock();
     try {
         if (tickets > 0) {
             tickets--;
         }
     } finally {
-        lock.unlock();      // 必须在 finally 里解锁
+        lock.unlock();
     }
 }
 ```
 
-相比 `synchronized`，使用 `ReentrantLock` 要注意两点：
+**为什么先 `lock()`，再进入 `try`？** 只有拿到锁，才需要负责释放它。进入 `try` 之后，无论正常返回还是抛出异常，都能由 `finally` 调用 `unlock()`。如果漏掉这一步，其他售票窗口就可能一直等下去。
 
-- **必须在 `finally` 里解锁**：`synchronized` 抛异常时由编译器生成的异常表自动解锁（见 3.1 节）；`ReentrantLock` 是普通 Java 对象，临界区抛异常而没走到 `unlock()`，锁就会永远不释放。
-- **`lock()` 写在 `try` 外面**：如果加锁本身失败（例如带中断的加锁被中断），线程并没有拿到锁，不应该再去 `finally` 里释放一把不属于自己的锁。
-
-名字里的 Reentrant 表示**可重入**：与 `synchronized` 一样，同一线程可以再次获取自己已经持有的锁，但加了几次锁就要解几次。
-
-多写一个 `try-finally`，换来 `synchronized` 不具备的四项能力：
-
-- `tryLock()` / `tryLock(1, TimeUnit.SECONDS)`：拿不到锁就立刻（或等待超时后）返回 `false`，不死等。
-- `lockInterruptibly()`：等锁期间可以响应 `interrupt()` 中断（等待 `synchronized` 锁不能被中断）。
-- `new ReentrantLock(true)` 在竞争时优先照顾已排队的线程，见 5.5 节。
-- `lock.newCondition()`：一把锁配多个独立等待队列（见 5.6 节）。
-
-`tryLock` 常用于接口快速失败，或避免两个线程互相死等对方的锁（死锁，见 10.4 节）：
+**最多等 1 秒怎么写？** 将上面的 `lock.lock()` 换成下面的判断。限时获取还可能因中断抛出 `InterruptedException`，这里选择交给调用方处理。
 
 ```java
-if (lock.tryLock(1, TimeUnit.SECONDS)) {   // 最多等 1 秒（会抛受检异常 InterruptedException，需捕获或声明）
+public boolean sell()
+        throws InterruptedException {
+    if (!lock.tryLock(1, TimeUnit.SECONDS)) {
+        return false;  // 等锁超时
+    }
     try {
-        // 临界区
+        if (tickets <= 0) return false;
+        tickets--;
+        return true;
     } finally {
         lock.unlock();
     }
-} else {
-    // 1 秒内没拿到锁：返回“系统繁忙”或改做其他处理
 }
 ```
 
+返回 `true` 表示卖出一张票。这里为简化示例，把超时和无票都记为未售出。注意，1 秒只限制等锁的时间，拿到锁后的业务耗时另算。
+
+**不想继续等锁时，中断有用吗？** 普通 `lock()` 不会因为收到中断就放弃获取锁。可以换成 `lockInterruptibly()`，等锁期间收到中断就抛出 `InterruptedException`。如果一刻都不想等，用无参 `tryLock()`，拿不到就返回 `false`。
+
+名字里的 Reentrant 表示**可重入**。同一线程可以再次拿到自己持有的锁，加锁几次就要解锁几次。
+
 ## 5.2 等待 ReentrantLock 的线程状态
 
-3.2 节看到，抢不到 `synchronized` 锁的线程状态是 BLOCKED。换成 `ReentrantLock`，抢不到锁的线程还是 BLOCKED 吗？
+**同样在等锁，线程状态取决于它停在哪个操作上。** 进入 `synchronized` 时要等对象监视器，状态是 BLOCKED。调用 `ReentrantLock.lock()` 时，排队的线程可以用 `LockSupport.park()` 暂停，这时通常看到 WAITING。
 
-**普通 `lock()` 在队列中挂起时通常是 WAITING。** 它用 `LockSupport.park()` 暂停。限时获取锁可能看到 TIMED_WAITING，尚在尝试获取时也可能是 RUNNABLE。
+JDK 17 上运行 `examples/LockStateDemo.java`。`owner` 持锁睡眠 3 秒，`t2` 和 `t3` 先后来取锁。在 `owner` 睡眠期间，观察到两个线程排队。
 
-做一组对照实验：同样让 `owner` 线程拿着 `ReentrantLock` 休眠 3 秒，`t2` 和 `t3` 先后来抢，打印锁对象、排队线程数和三个线程的状态。JDK 17 实测输出：
+| 线程 | 正在做什么 | 当时的状态 |
+| --- | --- | --- |
+| owner | 持有锁，正在睡眠 | TIMED_WAITING |
+| t2、t3 | 停在 `park()` 等锁 | WAITING |
 
-```text
-java.util.concurrent.locks.ReentrantLock@7e9e5f8a[Locked by thread owner]
-排队线程数=2
-owner=TIMED_WAITING  t2=WAITING  t3=WAITING
-t2 拿到了锁
-t3 拿到了锁
-```
+这一次 `t2` 先拿到锁，`t3` 随后拿到。一次运行的顺序不能证明锁是公平的。改用限时 `tryLock`，等待时还可能看到 TIMED_WAITING。线程刚开始尝试获取锁时，也可能仍是 RUNNABLE。
 
-运行期间用 `jstack -l <进程号>` 查看线程栈（节选）：
+### 深入一层（可跳过）：从线程栈找出谁持有 ReentrantLock
+
+用 `jstack -l <进程号>` 查看线程栈。先在等待者的 `parking to wait for` 后面找到对象地址，再去找哪个线程的 `Locked ownable synchronizers` 里有同一个地址。下面是一次运行的节选。
 
 ```text
 "owner" ... waiting on condition
-   java.lang.Thread.State: TIMED_WAITING (sleeping)
+   TIMED_WAITING (sleeping)
    Locked ownable synchronizers:
-	- <0x0000000697c1b278> (a java.util.concurrent.locks.ReentrantLock$NonfairSync)
+   - <0x0000000697c1b278> (…NonfairSync)
 
 "t2" ... waiting on condition
-   java.lang.Thread.State: WAITING (parking)
-	- parking to wait for  <0x0000000697c1b278> (a java.util.concurrent.locks.ReentrantLock$NonfairSync)
-	at java.util.concurrent.locks.LockSupport.park(java.base@17.0.16/LockSupport.java:211)
-	at java.util.concurrent.locks.AbstractQueuedSynchronizer.acquire(java.base@17.0.16/AbstractQueuedSynchronizer.java:715)
+   WAITING (parking)
+   - parking to wait for
+     <0x0000000697c1b278> (…NonfairSync)
+   at …LockSupport.park(…)
+   at …AbstractQueuedSynchronizer.acquire(…)
 ```
 
-对照 3.2 节的输出，能看到三个关键差异：
-
-- **排队有序**：排队线程数是 2，先排队的 `t2` 先拿到锁。
-- **状态是 WAITING 而非 BLOCKED**：BLOCKED 只在等 `synchronized` 锁时出现；这里的线程是被 `LockSupport.park()` 挂起的，与 Monitor 无关。
-- **底层是 `AbstractQueuedSynchronizer`（AQS）**：排队和挂起由 AQS 完成，而 `NonfairSync` 是 `ReentrantLock` 交给 AQS 的“抢锁规则”。
-
-线上排查注意：`ReentrantLock` 的持有者不会像 `synchronized` 那样显示在调用栈的 `- locked` 行里，执行 `jstack` 时必须加上 `-l` 参数，对照 `Locked ownable synchronizers` 里的对象地址（这里是 `0x0000000697c1b278`），才能看出谁持锁、谁在等。
-
-代码：`examples/LockStateDemo.java`
+两处地址都是 `0x0000000697c1b278`，所以 `owner` 持有的正是 `t2` 等的锁。`NonfairSync` 表示这把锁使用默认的非公平策略。`t2` 调用栈中的 `AbstractQueuedSynchronizer` 负责安排它等待，下面就看这部分工作。
 
 ## 5.3 AQS 和锁各负责什么
 
-**AQS（AbstractQueuedSynchronizer，抽象队列同步器）负责组织等待，具体的锁决定什么时候能拿到资源。** 用一把可重入锁走一遍。
+**锁决定谁有资格拿到它，AQS 负责让暂时拿不到的线程排队、暂停和重试。** AQS 全称是 AbstractQueuedSynchronizer，中文叫抽象队列同步器。除了锁，下一单元的信号量等工具也会复用它。
 
-1. T1 先用 CAS 把 `state` 从 0 改成 1，记录自己是持有者。再次加锁时发现持有者是自己，计数变成 2。
-2. T2、T3 发现锁被占用，加入 AQS 的同步队列，重试仍失败才挂起。队列记录谁在等锁。
-3. T1 第一次解锁，计数从 2 回到 1，T2 还不能拿。第二次归零才完全释放，AQS 可以唤醒 T2。T2 要重新尝试获取。
+AQS 提供一个整数 `state`。在 `ReentrantLock` 里，它记录**持锁者还需要解锁多少次**。谁持有锁则单独记录。看 T1 连续加两次锁时会发生什么。
 
-这里的 `state` 是 AQS 提供的 `volatile int`。释放时更新状态，后续成功获取同一把锁的线程就能看到之前临界区里的修改。**`state` 怎么解释由子类决定**，到单元六它还可以表示剩余许可数。
+1. 锁空闲，`state` 是 0。T1 用 CAS 把它改成 1，并记录自己是持有者。
+2. T1 再加一次锁。持有者就是自己，允许进入，`state` 加到 2。如果换成 T2 来申请，就要等待。
+3. T1 第一次解锁，`state` 从 2 减到 1。T1 仍持锁。第二次解锁减到 0，才轮到别人竞争。
 
-独占模式下，子类通过 `tryAcquire` 和 `tryRelease` 实现获取与释放规则，AQS 的 `acquire`、`release` 负责重试、排队和唤醒。若只判断从 0 改成 1 才算成功，同一线程再次加锁就会等自己。可重入锁要额外记录持有者和次数。
+**为什么还要记录持有者？** 只看 `state = 1`，无法区分是 T1 自己再次进入，还是 T2 第一次来抢。若一律要求从 0 改到 1 才算成功，T1 就会在第二次加锁时等自己。
 
-**为什么先发唤醒信号也不一定丢？** 对已启动的线程，`unpark(t)` 可预留一份许可，最多一份。`park()` 有许可就消耗它并返回，不要求先持锁，也不会替你释放锁。中断或虚假返回也可能让它继续，所以醒来仍要检查条件。相比之下，`wait()` 要持有对应监视器，等待时会释放它，`notify()` 不能为未来的等待者存通知。
+这些规则由 `ReentrantLock` 内部的 AQS 子类实现。一次只让一个线程持有锁，叫**独占模式**。拿锁时 AQS 的 `acquire` 调用子类的 `tryAcquire` 问“能拿到吗”，释放时 `release` 调用 `tryRelease` 问“完全放开了吗”。
+
+`state` 声明为 `volatile int`。解锁前的修改，对后来成功拿到同一把锁的线程可见。这和 `synchronized` 提供的可见性保证一致。
 
 ### 深入一层（可跳过）：用 MiniLock 验证不可重入
 
@@ -112,32 +105,37 @@ t3 拿到了锁
 
 ```java
 public class MiniLock {
-    private final Sync sync = new Sync();
+  private final Sync sync = new Sync();
 
-    private static class Sync extends AbstractQueuedSynchronizer {
-        @Override
-        protected boolean tryAcquire(int arg) {
-            // arg 为 lock() 传入的 1；MiniLock 不可重入，直接按 0/1 切换
-            if (compareAndSetState(0, 1)) {                       // CAS 把 state 从 0 改成 1
-                setExclusiveOwnerThread(Thread.currentThread());  // 记下持锁线程
-                return true;
-            }
-            return false;                     // 失败返回 false，排队交给 AQS
-        }
-
-        @Override
-        protected boolean tryRelease(int arg) {
-            if (getExclusiveOwnerThread() != Thread.currentThread()) {
-                throw new IllegalMonitorStateException();
-            }
-            setExclusiveOwnerThread(null);
-            setState(0);                      // 改回 0：锁空出来
-            return true;                      // 返回 true，AQS 去叫醒队头线程
-        }
+  private static class Sync
+      extends AbstractQueuedSynchronizer {
+    protected boolean tryAcquire(int n) {
+      if (!compareAndSetState(0, 1)) {
+        return false;
+      }
+      setExclusiveOwnerThread(
+          Thread.currentThread());
+      return true;
     }
 
-    public void lock()   { sync.acquire(1); } // acquire、release 由 AQS 实现
-    public void unlock() { sync.release(1); }
+    protected boolean tryRelease(int n) {
+      Thread me = Thread.currentThread();
+      if (getExclusiveOwnerThread() != me) {
+        throw new IllegalMonitorStateException();
+      }
+      setExclusiveOwnerThread(null);
+      setState(0);
+      return true;
+    }
+  }
+
+  public void lock() {
+    sync.acquire(1);
+  }
+
+  public void unlock() {
+    sync.release(1);
+  }
 }
 ```
 
@@ -145,117 +143,110 @@ public class MiniLock {
 
 ## 5.4 AQS 的排队与唤醒
 
-**为什么叫醒了 T2，却还不能说 T2 已经拿到锁？** 把上面的例子简化为 T1 只加锁一次，按 JDK 8 的独占模式跟着 T2、T3 走。表里分开看三件事。
+**唤醒只让等待者有机会再试一次。** 以 JDK 8 的独占模式为例，这一轮 T1 只加锁一次，T2、T3 依次来等。先把等待者排成一列，这就是 AQS 的**同步队列**。
 
-- `state` 表示重入次数，持有者另有记录。
-- `head` 是队列的头节点，`thread` 字段为空。它标记等待队列的起点，不能据此推断谁在持锁。
-- `*` 表示后继把前驱标成了 `SIGNAL`，提醒释放时需要唤醒后继。
+第一次需要排队时，AQS 先创建一个空的头节点 `head`，再把等待线程所在的节点接到后面。`head` 用来标出队列起点，持锁者另有记录。下表的队列从左往右读，最左边是 `head`。
 
-| 步骤 | 发生了什么 | state | 持有者 | 队列 |
-| --- | --- | --- | --- | --- |
-| ① | T1 调 `lock()`：CAS 把 `state` 从 0 改 1，成功，完全不碰队列 | 1 | T1 | 空 |
-| ② | T2 调 `lock()`：CAS 失败。队列为空，先补建一个**虚拟 `head`**，再把 T2 接在后面 | 1 | T1 | head → T2 |
-| ③ | T2 给前驱（`head`）打记号 `*`，然后 `park` 挂起 | 1 | T1 | head\* → T2 |
-| ④ | T3 调 `lock()`：CAS 失败，接到 T2 后面，给 T2 打记号 `*`，然后 `park` | 1 | T1 | head\* → T2\* → T3 |
-| ⑤ | T1 调 `unlock()`：`state` 归 0，清空持有者；看到 `head` 有记号，擦掉记号并 `unpark` 后继 T2 | 0 | 无 | head → T2\* → T3 |
-| ⑥ | T2 醒来，发现前驱是 `head`，再次 CAS 成功；T2 的节点成为新的 `head` | 1 | T2 | head(T2)\* → T3 |
-| ⑦ | T2 释放时同样叫醒 T3，T3 拿到锁后成为新的 `head` | 1 | T3 | head(T3) |
+| 发生了什么 | 持锁者与次数 | 同步队列 |
+| --- | --- | --- |
+| T1 拿到锁 | T1，1 次 | 尚未创建 |
+| T2、T3 依次排队 | T1，1 次 | head → T2 → T3 |
+| T1 释放，唤醒 T2 | 无，0 次 | head → T2 → T3 |
+| T2 重试成功 | T2，1 次 | head → T3 |
+| T2 释放，T3 取得锁 | T3，1 次 | head |
 
-第 ⑤ 步最关键。`state` 已经归零，谁都没拿锁，`head` 还留着。直到第 ⑥ 步，T2 抢到锁，原来代表 T2 的节点才成为新的 `head`，并清空节点里的线程引用。
+**排好队，T2 还要一直占着 CPU 试吗？** 不用。T2 排在 `head` 后面，会先重试。T1 仍然持锁时，T2 可以调用 `LockSupport.park()` 暂停。T3 前面还有 T2，也在队列里等待。
 
-**被唤醒不等于已经拿到锁。** T2 醒来后必须重新执行 CAS；如果此时恰好有新线程把锁抢走（下一节的非公平锁），T2 只能重新给前驱打记号、继续 `park`。这和 3.3 节“`wait` 醒来后要用 `while` 重新检查条件”是同一个道理。
+**T1 释放锁时做了什么？** T1 清空持有者，把 `state` 改成 0，再通过 `unpark(T2)` 让 T2 有机会继续执行。到这里，锁已经空了，T2 却还没拿到锁。
 
-**为什么用双向队列？** 等待者要向前判断自己是否轮到、跳过已取消的前驱。释放时通常向后找需要唤醒的人。JDK 8 入队先接好 `prev`，更新队尾成功后才补 `next`，所以后向链接暂时缺失时，还能从队尾沿 `prev` 查找。
+**T2 什么时候才真正持锁？** T2 需要自己用 CAS 把 0 改成 1。成功后，T2 的节点才成为新的 `head`，节点里的线程引用随之清空，持有者另外记录为 T2。此时 `head` 后面的第一个等待者变成了 T3。
+
+**如果 T2 还没来得及睡，唤醒会不会丢？** 对已启动的 T2，`unpark(T2)` 可以先留下一份许可。T2 之后执行 `park()` 时会用掉这份许可，直接返回。许可最多留一份，连续给两次也不能抵消两次等待。
+
+这和 `wait()` 不同。`notify()` 只会通知当时已经在等待集合里的线程。`wait()` 要求先持有相应对象的锁，等待时还会释放它。`park()` 既不要求先持锁，也不会替你释放锁。中断等原因也可能让它返回，返回后仍要检查能不能拿锁。
+
+**为什么用双向队列？** 每个节点的 `prev` 指向前面的人，`next` 指向后面的人。等待者往前看，判断自己是不是排在第一位，也能跳过已取消的节点。释放锁时往后看，寻找要唤醒的等待者。
 
 ### 深入一层（可跳过）：JDK 8 怎样避免错过唤醒
 
-如果 T2 刚决定要睡，T1 正好释放锁怎么办？T2 标记前驱后会回到循环重试。若锁已经空闲，重试就可能成功。若唤醒刚好发生在 `park()` 之前，还有那份许可。
+以 T2 排在 `head` 后面为例。图里的 `SIGNAL` 写在前一个节点上，意思是“我后面有人可能要睡，释放锁时记得通知他”。
 
-- **`addWaiter`**：把当前线程包成 `Node`，先设 `node.prev = tail`，再 CAS 把 `tail` 指向自己，成功后才设 `前驱.next = node`。队列为空时先用 CAS 放入虚拟 `head`。
-- **`acquireQueued`**：一个循环。前驱是 `head` 就调 `tryAcquire`，成功则 `setHead(node)`（清空节点里的 `thread`）并让旧 `head` 出队；否则调 `shouldParkAfterFailedAcquire` 将前驱 `waitStatus` 设为 `SIGNAL`（顺带跳过已取消的前驱）。第一次打完记号不会立刻睡，而是回到循环头再试一次，仍失败才 `parkAndCheckInterrupt()`。
-- **`waitStatus` 取值**：`0` 为初始值；`SIGNAL(-1)` 表示需要唤醒后继；`CANCELLED(1)` 表示超时或被中断、已放弃排队；`CONDITION(-2)` 表示节点在条件队列里（见 5.6 节）；`PROPAGATE(-3)` 用于共享模式（见单元六）。
-- **中断处理**：`acquire` 排队期间不直接抛中断异常，只记录中断状态，拿到锁后用 `selfInterrupt()` 补上标志；`lockInterruptibly()` 走 `acquireInterruptibly`，被中断时直接抛异常并取消节点。
+1. T2 取锁失败，把前一个节点的状态设为 `SIGNAL`。它不会立刻睡下，而是回到循环再试。
+2. 如果 T1 已经释放了锁，T2 可能直接拿到。如果锁仍被占用，T2 确认前一个节点有标记后，才调用 `park()`。
+3. 如果通知恰好落在最后一次检查和 `park()` 之间，预留的许可仍能让 T2 继续。
+
+入队时也有一个短暂的空隙。JDK 8 先设新节点的 `prev`，再用 CAS 更新队尾，最后才补前一个节点的 `next`。如果此时从头往后找不到合适的等待者，还可以从队尾沿 `prev` 往前找。
+
+JDK 8 中，普通 `lock()` 的等待者若因中断从 `park()` 返回，AQS 会记下这次中断并继续尝试获取锁。等到成功拿锁后，再恢复中断标志。
 
 ## 5.5 公平锁与非公平锁
 
-回到 5.4 节第 ⑤ 步：T1 刚刚释放锁并叫醒 T2，T2 还没来得及重新 CAS。这时新来的线程 T4 调用 `lock()`，该让它直接抢，还是排到队尾？
+假设 T1 刚释放锁，T2 收到唤醒信号，还没来得及执行 CAS。这时新来的 T4 调用 `lock()`。**T4 能不能抢在 T2 前面拿到锁？**
 
-这就是**非公平锁**与**公平锁**的分岔点。
+默认的**非公平锁**允许 T4 直接尝试把 `state` 从 0 改成 1。如果 T4 先成功，T2 醒来时锁已经被占用，只好再等。也有可能是 T2 先成功。非公平只表示允许插队。
 
-**非公平锁**允许新来的 T4 直接尝试把 0 改成 1。本次 T4 成功，T2 虽然醒了，却发现锁已被占，只好继续等。T4 也可能输给 T2，非公平只表示允许插队。
-
-先看默认非公平锁下，T1 连续加锁两次、T2 和 T3 排队，T1 放锁唤醒 T2 时新来的 T4 如何直接插队：
+下面把前面两节连起来。T1 先重入一次，T2、T3 排队。图中 `head` 和 `tail` 标记队头和队尾，`SIGNAL` 表示后面有等待者需要被唤醒。看到 T1 第二次解锁时，注意 T4 的动作。
 
 [演示 · 非公平锁：T2 刚被唤醒，新来的 T4 插队成功](https://erha1499.github.io/learn-juc/#demo-aqs)
 
-> - **非公平锁** T1 释放锁唤醒 T2 → 新来的 T4 直接 CAS 插队 → T2 白醒重新 park
+> - **非公平锁** T1 释放锁唤醒 T2 → 新来的 T4 直接 CAS 插队 → T2 没拿到锁，再次 park
 
-**公平锁**在空闲时先用 `hasQueuedPredecessors()` 检查有没有更早的等待者。这次 T4 看到 T2 在前，排到了 T3 后面，T2 顺利取锁。以下是两种策略尝试从 0 变为 1 时的区别。
-
-```java
-// JDK 8 公平锁尝试首次获取，c 为当前 state
-if (c == 0) {
-    if (!hasQueuedPredecessors() && compareAndSetState(0, acquires)) { ... }
-}
-```
-
-同样是 T1 刚放锁唤醒 T2 的瞬间，换成公平锁后 T4 的去向完全不同：
+**公平锁**用 `new ReentrantLock(true)` 创建。沿用同一个场景，只看 T1 即将完全释放锁的时刻。T4 发现锁空闲，还会调用 `hasQueuedPredecessors()` 检查是否有人更早排队。这里 T2、T3 都在前面，所以 T4 去队尾等，T2 得以先拿锁。
 
 [演示 · 公平锁：T4 看到有人排队，转到队尾](https://erha1499.github.io/learn-juc/#demo-aqs-fair)
 
 > - **公平锁** T1 释放锁唤醒 T2 → T4 查队列发现有人 → 转到队尾，T2 顺利拿锁
 
-**允许插队为什么可能提高吞吐？** 4 个线程各加锁解锁 10 万次，临界区只记录本次持有者是否与上次不同，首次持有也记一次。JDK 17 测了 3 轮，下面是第 1 轮。相同工作量看耗时，另一列帮助判断是否经常由同一线程连续拿锁。
+**如果排队时 T1 还没解锁，自己又调了一次公平锁的 `lock()` 呢？** T1 是持有者，可以直接重入。要是连它也必须等在 T2 后面，T2 在等 T1 放锁，T1 却没法继续执行到解锁那一步，双方就卡住了。公平检查针对的是来争空闲锁的线程。
+
+**允许插队为什么可能提高吞吐量？** 吞吐量看的是同样长的时间能做完多少次操作。刚释放锁的线程可能仍在 CPU 上执行。如果它马上又需要这把锁，直接拿到就能继续做事，省去等另一个线程恢复运行的时间。
+
+让 4 个线程各加锁、解锁 10 万次。锁内只记录持有者是否换人，第一次也计一次。总工作量相同，耗时越短，说明完成这些操作越快。下面是 JDK 17 三轮实验中第一轮的数据。
 
 | 锁 | 耗时 | 换手计数（含首次） |
 | --- | --- | --- |
 | 非公平 | 7 ms | 8642 |
 | 公平 | 964 ms | 398842 |
 
-非公平锁下，仍在 CPU 上运行的线程可以连续拿锁。这与较少的换手和较短的总耗时相符。实验没有统计 `park`、`unpark` 次数，也没有测每个线程最长等了多久。不能把这次差距当成固定倍数，或把换手少直接当成更公平。
+40 万次加锁中，非公平锁只记录到 8642 次换手，说明同一线程经常连续拿锁。这有助于解释它为什么在这次短任务实验中更快。实验没有统计唤醒次数，也没有测每个人等了多久，不能据此推断固定的性能倍数。
 
 代码：`examples/FairVsUnfair.java`
 
 **公平锁保证谁先执行吗？** 它在常规获取路径上优先考虑排队者，不能决定操作系统的调度顺序。尤其要注意，无参 `tryLock()` 在公平锁空闲时也可以插队。默认非公平策略可能让部分线程等待更久。
 
-## 5.6 Condition
+## 5.6 Condition 怎样分开通知生产者和消费者
 
-用 `synchronized` 时，所有等待条件的线程都挤在同一个 WaitSet 里。`ReentrantLock` 怎么按不同条件分开唤醒？**通过 `Condition`，为一把锁挂上多个独立的条件队列。**
+**同一把锁上有两类等待者，怎样只通知其中一类？** 回到 3.3 节的商品队列。现在队列有容量上限。队列满了，生产者要等空位。队列空了，消费者要等商品。如果共用一个对象的等待集合，`notify()` 可能叫醒暂时无法继续的人。
 
-用法上，`Condition` 由锁对象创建，与 `synchronized` 的 `wait` / `notify` 一一对应，规则也完全相同（**必须先持锁再调用，`await()` 必须放在 `while` 循环里**，原因见 3.3 节）：
-
-| synchronized | ReentrantLock |
-| --- | --- |
-| `synchronized (obj) { ... }` | `lock.lock(); try { ... } finally { lock.unlock(); }` |
-| `obj.wait()` | `cond.await()` |
-| `obj.notify()` / `obj.notifyAll()` | `cond.signal()` / `cond.signalAll()` |
-
-区别在于一把锁可以创建多个 `Condition`。以经典的生产者-消费者模型为例：几个线程往定长数组 `items` 里放元素（`count` 记录当前元素数），另几个线程往外取；数组满时生产者等“队列不满”，数组空时消费者等“队列不空”，各自用一个 `Condition`：
+`ReentrantLock` 可以创建多个 `Condition`，每个条件都有自己的等待队列。`notFull` 表示“还有空位”，`notEmpty` 表示“有商品可取”。**等待哪个条件，就在它上面调用 `await()`。让哪个条件成立，就在它上面调用 `signal()`。**
 
 ```java
-final Condition notFull  = lock.newCondition();   // 生产者在这里等
-final Condition notEmpty = lock.newCondition();   // 消费者在这里等
+Condition notFull = lock.newCondition();
+Condition notEmpty = lock.newCondition();
 
-// 生产者 put（已持有 lock，items 为定长数组，count 为当前个数）：
-while (count == items.length) notFull.await();    // 满了就等
-// ……放入元素并 count++……
-notEmpty.signal();                                // 只叫醒消费者
+// 生产者已拿到 lock，count 是已有商品数
+while (count == items.length) {
+    notFull.await();
+}
+putItem();
+count++;
+notEmpty.signal();
 ```
 
-如果用 `synchronized`，生产者和消费者都挤在同一个 WaitSet 里，`notify()` 可能叫醒另一个生产者，只能用 `notifyAll()` 把所有人一起叫起来。有了两个 `Condition`，就能只唤醒需要干活的那一类线程（完整代码见 11.3 节和 `examples/ProducerConsumerCondition.java`）。
+生产者等空位，放入商品后通知消费者。反过来，消费者等商品，取走一件后通知生产者。两边都要持锁操作，用 `while` 重新检查条件，并在 `finally` 中解锁。完整代码见 11.3 节。
 
-**原理**：每个 `Condition` 维护一条自己的**条件队列**（单向链表），与 5.4 节那条等锁的**同步队列**相互独立：
+**生产者 P 调了 `signal()`，消费者 C1 就能拿走商品了吗？** 还不能。它先要从“等商品”转为“等锁”。
 
-- **`await()`**：把当前线程包成节点加入条件队列，**完全释放锁**（无论重入了几次都一次归零，并记下重入次数以便恢复），然后 `park` 挂起。
-- **`signal()`**：把条件队列的头节点**移到同步队列的队尾**。
-- 被移过去的线程和其他等锁线程一样，等着被叫醒、重新竞争锁，拿到锁并恢复重入次数后才从 `await()` 返回。
-
-**生产者已经 `signal()`，消费者为什么还不能取数据？** 消费者 C1 只是从等待数据的队列换到了等锁队列。生产者 P 仍持锁，直到 P 解锁、C1 重新获取并检查队列非空，才能取走元素。
+1. **等商品。** C1、C2 发现队列为空，先后调用 `notEmpty.await()`。各自进入条件队列，完全释放锁并等待。
+2. **等锁。** P 放入一件商品，调用 `notEmpty.signal()`。C1 的节点从条件队列转入同步队列，C2 继续等商品。P 这时仍然持锁。
+3. **重新检查。** P 解锁后，C1 还要重新拿到锁，恢复调用 `await()` 前的持有次数。等 `await()` 返回，C1 再检查队列，确认有商品才取。
 
 [演示 · 生产者 signal 后，等待的消费者去了哪里？](https://erha1499.github.io/learn-juc/#demo-cond)
 
 > - **等待数据** C1、C2 先后 await → 进入条件队列 → 等生产者放入数据
 > - **收到通知** 生产者 signal → C1 转入同步队列 → 重新拿到锁后检查数据
+
+**已经只叫醒 C1，为什么还要用 `while`？** 假设锁是非公平的。P 放锁后，刚到的消费者 C3 可能抢在 C1 前面拿到锁，取走唯一的商品。等 C1 终于拿到锁，队列又空了。
 
 ## 5.7 synchronized 与 ReentrantLock 对比
 
@@ -285,12 +276,12 @@ notEmpty.signal();                                // 只叫醒消费者
 
 ## 自测
 
-- [ ] ReentrantLock 的 unlock 为什么必须放在 finally 里？lock() 为什么写在 try 外面？
-- [ ] 等 ReentrantLock 的线程是什么状态？和等 synchronized 的线程有什么不同？
-- [ ] 借 AQS 写一把锁，子类要实现哪两个方法？排队和唤醒是谁做的？
-- [ ] T1 持有锁，T2、T3 排队。T1 释放后，state、head 和队列分别怎么变？head 节点的 thread 为什么是 null？
-- [ ] 公平锁在获取时多检查什么？非公平锁为什么可能更快？
-- [ ] Condition 的 await 和 signal 分别做了什么？收到 signal 就持锁了吗？
-- [ ] park/unpark 和 wait/notify 有什么区别？
-- [ ] 练习：给 `MiniLock` 加上可重入和公平。参考答案见 `examples/MyFairLock.java`。
-- [ ] 公平锁刚释放，T2 已在排队，刚来的 T4 调无参 tryLock 能成功吗？
+- [ ] ReentrantLock 的 unlock 为什么必须放在 finally 里？lock() 为什么写在 try 外面？ <!-- q1 -->
+- [ ] 等 ReentrantLock 的线程是什么状态？和等 synchronized 的线程有什么不同？ <!-- q2 -->
+- [ ] 借 AQS 写独占锁，判断能否获得和释放锁、排队和唤醒各由谁负责？ <!-- q3 -->
+- [ ] T1 释放锁、T2 刚被唤醒时谁持锁？T2 成功拿锁后，head 和 T3 在哪里？ <!-- q4 -->
+- [ ] 公平锁在获取时多检查什么？非公平锁为什么可能更快？ <!-- q5 -->
+- [ ] 公平锁刚释放，T2 已在排队，刚来的 T4 调无参 tryLock 能成功吗？ <!-- q9 -->
+- [ ] 生产者只 signal 了 C1，C1 返回后为什么还得检查队列？ <!-- q6 -->
+- [ ] park/unpark 和 wait/notify 有什么区别？ <!-- q7 -->
+- [ ] 选读 · 给 MiniLock 增加可重入和公平策略，获取与释放时分别要改什么？ <!-- q8 -->

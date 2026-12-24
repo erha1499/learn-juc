@@ -440,6 +440,8 @@ def h2(text):
 
 
 def quiz_item(qid, text):
+    if text in USED_QUESTIONS:
+        raise SystemExit(f'自测题重复：{text}')
     USED_QUESTIONS.add(text)
     ans = ANSWERS.get(text)
     if ans is None:
@@ -505,7 +507,7 @@ def render_cheatsheet_table(b, units_by_num, sec_titles):
     )
     table = (
         '<div class="tbl cs-tbl"><table><thead><tr>'
-        '<th>问题</th><th>一句话答法</th><th class="num nw">篇数</th><th class="num nw">出处</th>'
+        '<th>问题</th><th>回答要点</th><th class="num nw">篇数</th><th class="num nw">出处</th>'
         '</tr></thead><tbody>' + ''.join(rows_html) + '</tbody></table></div>'
         '<p class="cs-empty" hidden>无匹配题目</p>'
     )
@@ -529,7 +531,7 @@ def render_unit(lines, num, prereqs=None):
     sec = None
     deep_open = qa_open = False
     mode = None
-    quiz_n = 0
+    quiz_ids = set()
     cs_placeholder = None
 
     def close_qa():
@@ -616,12 +618,22 @@ def render_unit(lines, num, prereqs=None):
                 html.escape(q), CHEV, inline(a['text'])))
             i += 2
             continue
+        if mode == 'interview' and b['t'] == 'quote':
+            raise SystemExit(f'{uid} 有未归入问题的口述答案，请为每道题保留一份答案：{b["text"][:30]}')
         close_qa()
         if mode == 'quiz' and b['t'] == 'list' and b['check']:
             items = []
             for it in b['items']:
-                quiz_n += 1
-                items.append(quiz_item('%s-q%d' % (uid, quiz_n), it['text']))
+                # 题号沿用旧版进度键，调整教学顺序时随题目移动。
+                match = re.fullmatch(r'(.+?)\s+<!-- (q[1-9]\d*) -->', it['text'])
+                if not match:
+                    raise SystemExit(f'{uid} 自测题末尾缺少进度编号：{it["text"]}')
+                question, key = match.groups()
+                qid = f'{uid}-{key}'
+                if qid in quiz_ids:
+                    raise SystemExit(f'自测题进度编号重复：{qid}')
+                quiz_ids.add(qid)
+                items.append(quiz_item(qid, question))
             out.append(
                 '<div class="qz-meter">'
                 '<div class="qz-track"><i></i></div>'
@@ -648,7 +660,7 @@ def render_unit(lines, num, prereqs=None):
     return {
         'id': uid, 'num': num, 'cn': cn, 'no': unit_no(cn), 'title': title, 'sub': sub,
         'body_parts': '\n'.join(out), 'toc': toc, 'sec_mins': sec_mins, 'mins': total_mins,
-        'demos': demos, 'quiz_n': quiz_n, 'prereqs': prereqs or [], 'cs_table': cs_placeholder,
+        'demos': demos, 'quiz_n': len(quiz_ids), 'prereqs': prereqs or [], 'cs_table': cs_placeholder,
         'label': ('附录' if cn == '附录' else '单元' + cn) + ' ' + title,
     }
 
@@ -657,7 +669,7 @@ def build_unit_header(u, units_by_num, cs_count=0):
     meta = []
     if u['cn'] == '附录':
         if cs_count:
-            meta.append(f'<span>{cs_count} 道高频题</span>')
+            meta.append(f'<span>{cs_count} 道速查题</span>')
         meta.append('<span>覆盖单元 1–10</span>')
     else:
         meta.append(f'<span>约 {u["mins"]} 分钟</span>')

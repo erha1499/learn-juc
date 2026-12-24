@@ -1,5 +1,5 @@
 public class ForeverLoop {
-    static volatile boolean stop = false;            // 加上 volatile 后循环就能停下
+    static volatile boolean stop = false;            // 写入 true 后，循环再次读取就能看到
 
     public static void main(String[] args) throws InterruptedException {
         new Thread(() -> {
@@ -9,7 +9,7 @@ public class ForeverLoop {
         }).start();
 
         int i = 0;
-        while (!stop) {                     // JIT 优化后可能变成 while (true)
+        while (!stop) {                     // 去掉 volatile 后，循环可能重复使用旧值
             i++;
         }
         System.out.println("循环结束，i = " + i);
