@@ -1044,9 +1044,9 @@ const ABC_ALL_CODE = [{id: 'X', lines: [
 ]}];
 const ABC_COND_CODE = [{id: 'X', lines: [
   'lock.lock(); try {',
-  '  while (state != id) conds[id].await();',
+  '  while (state != myTurn) conds[myTurn].await();',
   '  System.out.print(ch);',
-  '  state = (id + 1) % 3;',
+  '  state = (myTurn + 1) % 3;',
   '  conds[state].signal();',
   '} finally { lock.unlock(); }'
 ]}];

@@ -35,21 +35,21 @@ C 先拿到锁，发现 `0 != 2`，就调用 `wait()`，释放锁并等待。A �
 
 > - **notifyAll** A 打印后通知 B 和 C → C 拿锁后还得等 → B 打印后通知 A 和 C → A 还得等，C 打印
 
-**怎样只通知下一个线程？** 用同一把 `ReentrantLock` 创建三个 `Condition`，逐个放入 `conds` 数组。只替换上面循环里的同步块，`id` 就是自己的轮次。
+**怎样精准只叫醒下一个该打印的线程，不做无谓唤醒？** 用同一把 `ReentrantLock` 创建三个 `Condition` 条件队列，放进数组 `conds[0..2]`，让 A、B、C 各自等在专属队列上。只替换上面循环里的同步块，参数沿用 `myTurn`：
 
 ```java
 lock.lock();
 try {
-    while (state != id) conds[id].await();
+    while (state != myTurn) conds[myTurn].await();
     System.out.print(ch);
-    state = (id + 1) % 3;
+    state = (myTurn + 1) % 3;
     conds[state].signal();
 } finally {
     lock.unlock();
 }
 ```
 
-A 把轮次改成 1 后，只通知在 `conds[1]` 上等待的 B。**如果 B 还没开始等呢？** 这次通知不会保留，但 `state` 已经是 1。B 以后拿到锁时检查条件，就能直接打印。
+A 打印完把 `state` 改成 1 后，精准调用 `conds[1].signal()`，只叫醒等在 1 号条件队列上的 B，C 全程继续安睡不会被误叫醒。**万一 A 调 `signal()` 时 B 还没启动到 `await()` 那一步，通知岂不是落空了？** 没关系：信号虽然不会存留，但 `state` 已经改成了 1；等 B 稍后拿到锁走到 `while (state != myTurn)` 时，发现 `1 == 1` 条件已经成立，根本不会进 `await()`，直接往下打印！
 
 [演示 · 三个 Condition 分开等，A 只通知 B](https://erha1499.github.io/learn-juc/#demo-abc-cond)
 
@@ -105,7 +105,7 @@ static void print(int remainder)
 }
 ```
 
-**上一题要用 `while`，这里为什么能写 `if`？** 这里的 `if` 只决定本轮打印还是等待。`wait()` 返回后已经到了循环末尾，下一步会先检查 `num <= 100`，再检查奇偶性。醒来后没有直接打印的机会。
+**前面一直强调 `wait()` 必须用 `while` 循环复查，这里为什么写了 `if` 也没出错？** 仔细看 `LOCK.wait()` 所在的位置：它写在 `else` 分支的末尾！线程从 `wait()` 醒来后，下面已经没有打印代码了，而是直接回到外层 `while (num <= 100)` 重新进入下一轮循环，再次经过 `num <= 100` 和 `if (num % 2 == remainder)` 双重检查——本质上外层 `while` 已经替它完成了复查。**千万注意**：如果你习惯把等待写在打印前面（即 `while (num % 2 != remainder) LOCK.wait();` 然后紧跟打印），那就绝对不能把 `while` 写成 `if`，否则遇到虚假唤醒，或者偶数线程打完 100 叫醒奇数线程时，奇数线程不复查往下走就会多打出 101！
 
 **为什么 `notify()` 就够了？** 只有这两个线程在 `LOCK` 上等待。一个正在打印，等待集合里最多只有另一个，不会通知错人。
 
@@ -270,7 +270,7 @@ public synchronized void shutdown() {
 
 像 2.1 节里卖票一样，要把检查和后续操作一起保护。提交与关闭共用一把锁，关闭就不能插在检查和入队之间。
 
-**关闭后，已经接收的任务怎么办？** 看 `while` 里的两个条件。只要还在接收，或者队列还有任务，线程就继续取。取不到时最多等 100 毫秒，再检查一次，这样空闲线程也有机会发现池子已经关闭。
+**关闭后，已经在队列里的存量任务怎么办，空闲线程又怎么退出？** 看下面 `work()` 循环的 `while (running || !queue.isEmpty())`：只要池子还没关，**或者队列里还有没跑完的存量任务**，工作线程就继续取活干，保证已入队的任务不丢失。同时取任务不用无限死等的 `take()`，而是用最多等 100 毫秒的 `poll(100, MILLISECONDS)`——否则一旦空闲线程早就卡在 `take()` 上，后面 `shutdown()` 只把 `running` 改成 `false` 却没发中断，线程就会永远卡在 `take()` 退不出来；改成限时 `poll`（或者在 `shutdown()` 里遍历工作线程发 `interrupt()`），空闲线程最多 100 毫秒就能醒来检查 `while` 条件，发现池子已关且队列已空，干净退出。
 
 ```java
 private void work() {
