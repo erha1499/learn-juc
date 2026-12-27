@@ -66,11 +66,13 @@
 @container lab (max-width:540px){
   .stepper{width:100%;justify-content:space-between}
   .stepper .dots{margin:0 auto}
-  .btn{width:36px;height:36px}
+  .btn{width:42px;height:42px}
+  .dots button{width:20px;height:36px}
+  .dots button.cur{width:26px}
 }
 
 /* 旁白 */
-.narr{display:grid;gap:2px;min-height:52px;align-content:start;padding:2px 0 2px 12px;border-left:2px solid var(--acc)}
+.narr{display:grid;gap:2px;min-height:52px;align-content:start;padding:2px 0 2px 12px;border-left:2px solid var(--acc);touch-action:pan-y}
 .narr.in{animation:say-in .26s var(--ease)}
 @keyframes say-in{from{opacity:0;transform:translateY(3px)}}
 .narr-t{margin:0;font:500 15.5px/1.45 var(--sans);color:var(--fg)}
@@ -78,7 +80,7 @@
 .narr-p b{font-weight:600;color:var(--fg)}
 
 /* 画布：有代码时左右对照，无代码时单栏居中 */
-.bench{display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.2fr);gap:14px;align-items:start}
+.bench{display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.2fr);gap:14px;align-items:start;touch-action:pan-y}
 .bench.solo{grid-template-columns:minmax(0,1fr)}
 @container lab (max-width:700px){
   .bench{grid-template-columns:minmax(0,1fr)}

@@ -1,4 +1,4 @@
-/* 交互手册：读到哪一节、阅读进度与估时、搜索、速查表筛选、代码块复制、自测掌握度与演示挂载。 */
+/* 交互手册：读到哪一节、阅读进度与估时、Fuse.js 模糊搜索与 ⌘K 面板、速查表筛题、Prism 代码着色、自测掌握度与 tinykeys 快捷键。 */
 const SPY = 96;                      // 标题滚到离顶部这么近，就算读到了这一节
 const RING_C = 2 * Math.PI * 6;
 const results = $('.results'), q = $('#q'), qClear = $('.search .clear'), navViews = $('.nav-views');
@@ -29,7 +29,7 @@ function show(el, pos) {
   const rowEl = el.closest('.cs-tbl tbody tr[id]');
   // 站内搜索可以命中速查表里被筛掉的题目。先显示它，再定位。
   const wasHidden = rowEl && rowEl.hidden;
-  if (wasHidden) resetCsFilter();
+  if (wasHidden && resetCsFilter) resetCsFilter();
   const canRestore = !wasHidden && pos && pos.view === art.id && pos.width === innerWidth && typeof pos.y === 'number';
   if (canRestore) {
     scrollTo(0, pos.y);
@@ -55,6 +55,7 @@ function show(el, pos) {
   syncReturnPill();
   spy();
   rail();
+  syncToTop();
 }
 
 /* ---------- 阅读位置、左轨进度与无感已读追踪 ---------- */
@@ -118,16 +119,16 @@ function paintProg() {
   } else if (firstUnread) {
     nextResume = {href: firstUnread.href, label: '继续阅读：' + firstUnread.label};
   }
-  if (progGo) progGo.title = nextResume.label;
+  if (progGo) progGo.setAttribute('data-tip', nextResume.label);
   if (homeStart) {
     if (readSet.size > 0 && leftMin > 0 && firstUnread) {
       homeStart.textContent = '继续阅读';
       homeStart.setAttribute('href', firstUnread.href);
-      homeStart.title = nextResume.label;
+      homeStart.setAttribute('data-tip', nextResume.label);
     } else {
       homeStart.textContent = '从头读';
       homeStart.setAttribute('href', '#u1');
-      homeStart.removeAttribute('title');
+      homeStart.removeAttribute('data-tip');
     }
   }
   if (progNotice) { progTxt.textContent = progNotice; return; }
@@ -153,8 +154,10 @@ function paintRead() {
     if (li) li.classList.toggle('read', done);
     if (t) {
       if (!t.firstElementChild) t.innerHTML = icon('check');
-      t.title = done ? '标为未读' : '标为已读';
-      t.setAttribute('aria-label', t.title);
+      const tip = done ? '标为未读' : '标为已读';
+      t.setAttribute('data-tip', tip);
+      t.removeAttribute('title');
+      t.setAttribute('aria-label', tip);
     }
   });
   unitItems.forEach((item, uid) => {
@@ -166,15 +169,18 @@ function paintRead() {
     item.classList.toggle('read', isDone);
     item.classList.toggle('part', isPart);
     if (t) {
+      let tip;
       if (isPart) {
         t.innerHTML = ringSvg(done / total);
-        t.title = `已读 ${done}/${total} 节 · 点击整单元标为已读`;
+        tip = `已读 ${done}/${total} 节 · 点击整单元标为已读`;
       } else {
         if (t.dataset.kind !== 'ck') t.innerHTML = icon('check');
-        t.title = isDone ? '整单元标为未读' : '整单元标为已读';
+        tip = isDone ? '整单元标为未读' : '整单元标为已读';
       }
       t.dataset.kind = isPart ? 'ring' : 'ck';
-      t.setAttribute('aria-label', t.title);
+      t.setAttribute('data-tip', tip);
+      t.removeAttribute('title');
+      t.setAttribute('aria-label', tip);
     }
     const ur = $(`.ur[data-u="${uid}"]`);
     if (ur) {
@@ -182,14 +188,15 @@ function paintRead() {
       ur.classList.toggle('part', isPart);
       if (isDone) {
         ur.innerHTML = icon('check') + '已读';
-        ur.title = `本单元 ${total} 节已全部读完`;
+        ur.setAttribute('data-tip', `本单元 ${total} 节已全部读完`);
       } else if (isPart) {
         ur.textContent = `${done}/${total} 节`;
-        ur.title = `已读 ${done} 节，共 ${total} 节`;
+        ur.setAttribute('data-tip', `已读 ${done} 节，共 ${total} 节`);
       } else {
         ur.textContent = ur.dataset.mins + ' 分钟';
-        ur.title = `预计阅读 ${ur.dataset.mins} 分钟`;
+        ur.setAttribute('data-tip', `预计阅读 ${ur.dataset.mins} 分钟`);
       }
+      ur.removeAttribute('title');
     }
   });
   paintProg();
@@ -288,10 +295,10 @@ let ticking = false;
 addEventListener('scroll', () => {
   if (ticking) return;
   ticking = true;
-  requestAnimationFrame(() => { ticking = false; spy(); rail(); });
+  requestAnimationFrame(() => { ticking = false; spy(); rail(); syncToTop(); });
 }, {passive: true});
 
-/* 侧栏目录交互：原位预览小节、手动切换单节 / 整单元已读 */
+/* 侧栏目录交互：原位预览小节、手动切换单节 / 整单元已读（整单元支持撤销） */
 toc.addEventListener('click', e => {
   const pk = e.target.closest('.u-peek');
   if (pk) {
@@ -300,22 +307,27 @@ toc.addEventListener('click', e => {
     if (item.classList.contains('on')) {
       const folded = item.classList.toggle('folded');
       pk.setAttribute('aria-expanded', String(!folded));
-      pk.title = folded ? '展开小节' : '收起小节';
+      pk.setAttribute('data-tip', folded ? '展开小节' : '收起小节');
       if (!folded) setTimeout(rail, 240);
     } else {
       const open = item.classList.toggle('peek');
       pk.setAttribute('aria-expanded', String(open));
-      pk.title = open ? '收起小节' : '预览小节';
+      pk.setAttribute('data-tip', open ? '收起小节' : '预览小节');
     }
     return;
   }
   const t = e.target.closest('.t');
   if (!t) return;
   if (t.dataset.u) {
+    const prev = new Set(readSet);
     const keys = $$(`.secs[data-view="${t.dataset.u}"] a[data-min][data-key]`).map(a => a.dataset.key);
     const allDone = keys.every(k => readSet.has(k));
     keys.forEach(k => (allDone ? readSet.delete(k) : readSet.add(k)));
     saveRead();
+    toast(allDone ? '整单元已标为未读' : '整单元已标为已读', {
+      type: allDone ? 'info' : 'ok',
+      undo: () => { readSet = prev; saveRead(); }
+    });
   } else if (t.dataset.key) {
     const key = t.dataset.key;
     if (readSet.has(key)) readSet.delete(key); else readSet.add(key);
@@ -325,17 +337,34 @@ toc.addEventListener('click', e => {
 
 if (progGo) progGo.addEventListener('click', () => go(nextResume.href));
 
-/* 导出 / 导入（同时备份已读小节与自测掌握度） */
-function pulseIcon(btn, ico) {
+/* 导出 / 导入（同时备份已读小节与自测掌握度，导入支持一键撤销） */
+function pulseIcon(btn, icoName) {
   btn.innerHTML = icon('check');
   btn.classList.add('ok');
-  setTimeout(() => { btn.innerHTML = icon(ico); btn.classList.remove('ok'); }, 1500);
+  setTimeout(() => { btn.innerHTML = icon(icoName); btn.classList.remove('ok'); }, 1500);
 }
 const allQuizLis = $$('section.quiz .qz');
+function snapshotQuiz() {
+  return new Set(allQuizLis.filter(li => li.classList.contains('done')).map(li => li.dataset.qid));
+}
+function applyQuizSet(qSet) {
+  let cnt = 0;
+  allQuizLis.forEach(li => {
+    const ok = qSet.has(li.dataset.qid);
+    const cb = $('.qz-cb', li);
+    cb.checked = ok;
+    li.classList.toggle('done', ok);
+    store.set('juc-course-' + li.dataset.qid, ok ? '1' : '0');
+    if (ok) cnt++;
+  });
+  $$('section.quiz').forEach(quizMeter);
+  unitMarks();
+  return cnt;
+}
 if (progExp) {
   progExp.addEventListener('click', () => {
-    const quizDone = allQuizLis.filter(li => li.classList.contains('done')).map(li => li.dataset.qid);
-    const data = JSON.stringify({v: 1, read: [...readSet].sort(), quiz: quizDone.sort()}, null, 2);
+    const quizDone = [...snapshotQuiz()].sort();
+    const data = JSON.stringify({v: 1, read: [...readSet].sort(), quiz: quizDone}, null, 2);
     const blob = new Blob([data], {type: 'application/json'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -345,6 +374,7 @@ if (progExp) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     pulseIcon(progExp, 'export');
     flashProg('已导出');
+    toast('已导出学习进度（JSON）', {type: 'ok'});
   });
 }
 if (progImp && progFile) {
@@ -355,55 +385,101 @@ if (progImp && progFile) {
     try {
       const d = JSON.parse(await file.text());
       if (!d || (!Array.isArray(d.read) && !Array.isArray(d.quiz))) throw new Error('bad');
+      const prevRead = new Set(readSet);
+      const prevQuiz = snapshotQuiz();
       let rCnt = 0, qCnt = 0;
       if (Array.isArray(d.read)) {
         readSet = new Set(d.read.filter(k => validReadKeys.has(k)));
         rCnt = readSet.size;
         saveRead();
       }
-      if (Array.isArray(d.quiz)) {
-        const qSet = new Set(d.quiz);
-        allQuizLis.forEach(li => {
-          const ok = qSet.has(li.dataset.qid);
-          const cb = $('.qz-cb', li);
-          cb.checked = ok;
-          li.classList.toggle('done', ok);
-          store.set('juc-course-' + li.dataset.qid, ok ? '1' : '0');
-          if (ok) qCnt++;
-        });
-        $$('section.quiz').forEach(quizMeter);
-        unitMarks();
-      }
+      if (Array.isArray(d.quiz)) qCnt = applyQuizSet(new Set(d.quiz));
       pulseIcon(progImp, 'import');
       flashProg(`已导入 ${rCnt} 节 · ${qCnt} 题`);
+      toast(`已导入 ${rCnt} 节 · ${qCnt} 题`, {
+        type: 'ok',
+        undo: () => { readSet = prevRead; saveRead(); applyQuizSet(prevQuiz); }
+      });
     } catch (e) {
       flashProg('格式无效');
+      toast('进度文件格式无效，请选择导出的 JSON 文件', {type: 'err'});
     }
   });
 }
 
-/* ---------- 搜索：结构直达条置顶 + 正文与演示步骤命中 + ↑/↓ 选择 ---------- */
-let index = null, sel = -1, searched = '';
+/* ---------- 搜索索引：精确多词匹配 + Fuse.js 模糊容错与缩写别名 ---------- */
+const ALIAS_RULES = [
+  [/ConcurrentHashMap/i, 'chm'],
+  [/ReentrantLock/i, 'rl lock'],
+  [/ReentrantReadWriteLock|读写锁/i, 'rwl readwrite'],
+  [/ThreadLocal/i, 'tl itl ttl'],
+  [/CompletableFuture/i, 'cf future'],
+  [/CountDownLatch/i, 'cdl latch'],
+  [/CyclicBarrier/i, 'cb barrier'],
+  [/ThreadPoolExecutor|线程池/i, 'tpe pool'],
+  [/synchronized/i, 'sync monitor'],
+  [/双重检查|DCL|单例/i, 'dcl singleton'],
+  [/happens-before/i, 'hb jmm'],
+  [/CopyOnWrite/i, 'cow'],
+  [/Semaphore/i, 'sem 信号量'],
+  [/Atomic|CAS|ABA/i, 'cas aba atomic']
+];
+function aliasesFor(str) {
+  const out = [];
+  for (const [re, al] of ALIAS_RULES) if (re.test(str)) out.push(al);
+  return out.join(' ');
+}
+
+let index = null, fuse = null, sel = -1, searched = '';
 const stripTags = s => String(s).replace(/<[^>]+>/g, '');
 const textOf = el => {
   if (!el) return '';
-  const no = el.tagName === 'H2' && $('.no', el);
-  return (no ? no.textContent + ' ' + el.textContent.slice(no.textContent.length) : el.textContent).replace(/\s+/g, ' ').trim();
+  if (el.tagName === 'H2') {
+    const clone = el.cloneNode(true);
+    $$('.h-link', clone).forEach(n => n.remove());
+    const no = $('.no', clone);
+    return (no ? no.textContent + ' ' + clone.textContent.slice(no.textContent.length) : clone.textContent).replace(/\s+/g, ' ').trim();
+  }
+  return el.textContent.replace(/\s+/g, ' ').trim();
 };
 
 function buildIndex() {
   index = [];
   for (const art of views) {
     let sec = null;
-    for (const el of art.querySelectorAll('h1,h2,p,li,th,td,pre,blockquote,summary,.ans,.qz-a>div,.lab')) {
+    for (const el of art.querySelectorAll('h1,h2,p,li,th,td,pre,blockquote,summary,.ans,.qz-a>div,.lab,.cs-tbl tbody tr[id]')) {
+      if (el.matches('.cs-tbl tbody tr[id]')) {
+        const qText = textOf($('.cs-q-cell', el));
+        const aText = textOf($('.cs-a-cell', el));
+        const freq = ($('.cs-freq', el)?.textContent || '').trim();
+        const combined = qText + ' ' + aText;
+        const al = aliasesFor(combined);
+        index.push({
+          el, art, sec, kind: 'cs', badge: '速查', title: qText, text: aText, meta: freq ? freq + ' 篇' : '',
+          where: '高频速查表', aliases: al, low: (combined + ' ' + al).toLowerCase(), struct: true, href: '#' + el.id
+        });
+        continue;
+      }
+      if (el.closest('.cs-tbl tbody tr[id]')) continue;
       if (el.matches('.lab')) {
         const title = textOf($('.lab-title', el));
-        const low = [title, textOf(sec), art.dataset.label, el.dataset.lab].join(' ').toLowerCase();
-        index.push({el, art, sec, text: title, title, badge: '演示', low, head: true, struct: true, demo: true});
+        const where = art.dataset.label + (sec ? ' · ' + textOf(sec) : '');
+        const al = aliasesFor(title + ' ' + where + ' ' + el.dataset.lab);
+        index.push({
+          el, art, sec, kind: 'demo', badge: '演示', title, text: title, where, aliases: al,
+          low: (title + ' ' + where + ' ' + el.dataset.lab + ' ' + al).toLowerCase(),
+          struct: true, demo: true, href: '#' + el.id
+        });
         if (Array.isArray(el._steps)) {
           el._steps.forEach((st, idx) => {
             const stText = (st.t + ' ' + stripTags(st.d)).replace(/\s+/g, ' ').trim();
-            if (stText) index.push({el, art, sec, text: stText, low: stText.toLowerCase(), head: false, struct: false, demo: true, step: idx});
+            if (stText) {
+              index.push({
+                el, art, sec, kind: 'step', title: st.t, text: stText,
+                where: where + ' · 步骤 ' + (idx + 1), aliases: '',
+                low: stText.toLowerCase(), struct: false, demo: true, step: idx, href: '#' + el.id
+              });
+            }
           });
         }
         continue;
@@ -413,20 +489,71 @@ function buildIndex() {
       const text = textOf(el);
       if (!text) continue;
       const struct = el.tagName === 'H1' || el.tagName === 'H2';
-      let badge = '', title = text;
+      let badge = '', title = text, href = '#' + art.id;
       if (el.tagName === 'H1') {
         badge = art.id === 'home' ? '导读' : art.id === 'u12' ? '附' : art.id.slice(1);
       } else if (el.tagName === 'H2') {
         const noEl = $('.no', el);
         if (noEl) { badge = noEl.textContent.trim(); title = text.slice(badge.length).trim(); }
         else badge = art.id === 'home' ? '导读' : art.id.slice(1);
+        href = '#' + (el.closest('section[id]')?.id || art.id);
+      } else {
+        href = '#' + (el.closest('section[id]')?.id || art.id);
       }
-      index.push({el, art, sec, text, title, badge, low: text.toLowerCase(), head: el === sec, struct});
+      const where = art.dataset.label + (sec && el !== sec ? ' · ' + textOf(sec) : '');
+      const al = struct ? aliasesFor(title + ' ' + where) : '';
+      index.push({
+        el, art, sec, kind: struct ? 'sec' : 'body', badge, title: struct ? title : '', text, where, aliases: al,
+        low: (text + (al ? ' ' + al : '')).toLowerCase(), struct, href
+      });
     }
+  }
+  if (typeof window.Fuse === 'function') {
+    fuse = new window.Fuse(index, {
+      keys: [
+        {name: 'title', weight: 3.2},
+        {name: 'aliases', weight: 2.6},
+        {name: 'where', weight: 1.4},
+        {name: 'text', weight: 1.0}
+      ],
+      ignoreLocation: true,
+      threshold: 0.34,
+      minMatchCharLength: 2,
+      includeScore: true
+    });
   }
 }
 
+function queryIndex(raw, limits = {struct: 24, body: 80}) {
+  const clean = raw.trim();
+  const terms = clean.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return {struct: [], body: [], terms: []};
+  if (!index) buildIndex();
+
+  const seen = new Set();
+  const structHits = [], bodyHits = [];
+  const pushHit = (it, fuzzy) => {
+    if (seen.has(it)) return;
+    seen.add(it);
+    const bucket = it.struct ? structHits : bodyHits;
+    const cap = it.struct ? limits.struct : limits.body;
+    if (bucket.length < cap) bucket.push({it, fuzzy});
+  };
+
+  for (const it of index) {
+    if (terms.every(t => it.low.includes(t))) pushHit(it, false);
+  }
+  if (fuse && clean.length >= 2 && (structHits.length < 8 || bodyHits.length < 16)) {
+    const fHits = fuse.search(clean, {limit: 50});
+    for (const r of fHits) {
+      if (r.score <= 0.36) pushHit(r.item, true);
+    }
+  }
+  return {struct: structHits, body: bodyHits, terms};
+}
+
 function highlight(text, terms) {
+  if (!terms.length) return esc(text);
   const re = new RegExp(terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
   let out = '', last = 0;
   text.replace(re, (m, i) => {
@@ -439,12 +566,14 @@ function highlight(text, terms) {
 
 function snippet(text, terms) {
   const low = text.toLowerCase();
-  const at = Math.max(0, Math.min(...terms.map(t => low.indexOf(t)).filter(i => i >= 0)));
+  const idxs = terms.map(t => low.indexOf(t)).filter(i => i >= 0);
+  const at = idxs.length ? Math.min(...idxs) : 0;
   const from = Math.max(0, at - 24), to = Math.min(text.length, at + 90);
   const part = (from ? '…' : '') + text.slice(from, to) + (to < text.length ? '…' : '');
   return highlight(part, terms);
 }
 
+/* ---------- 侧栏搜索 ---------- */
 function moveSel(delta) {
   const items = $$('.hit', results);
   if (!items.length) return;
@@ -455,40 +584,33 @@ function moveSel(delta) {
 
 function search() {
   searched = q.value;
-  const terms = searched.toLowerCase().split(/\s+/).filter(Boolean);
+  const hasQ = !!searched.trim();
   if (qClear) qClear.hidden = !q.value;
-  if (navViews) navViews.hidden = !!terms.length;
-  toc.hidden = !!terms.length;
-  results.hidden = !terms.length;
+  if (navViews) navViews.hidden = hasQ;
+  toc.hidden = hasQ;
+  results.hidden = !hasQ;
   sel = -1;
-  if (!terms.length) { rail(); revealInNav(); return; }
-  if (!index) buildIndex();
-  const match = index.filter(it => terms.every(t => it.low.includes(t)));
-  const structHits = match.filter(it => it.struct).slice(0, 24);
-  const bodyHits = match.filter(it => !it.struct).slice(0, 80);
+  if (!hasQ) { rail(); revealInNav(); return; }
+  const {struct, body: bHits, terms} = queryIndex(searched);
   const nodes = [];
-  for (const it of structHits) {
+  for (const {it} of struct) {
     const a = document.createElement('a');
-    const secEl = it.sec && it.sec.closest('section[id]');
     a.className = 'hit hit-struct';
-    a.href = '#' + (it.demo ? it.el.id : it.el.tagName === 'H1' ? it.art.id : (secEl?.id || it.art.id));
+    a.href = it.href;
     a.innerHTML = '<span class="hn">' + esc(it.badge) + '</span><span class="ht">' + highlight(it.title, terms) + '</span>';
     hitTarget.set(a, {el: it.el});
     nodes.push(a);
   }
-  if (structHits.length && bodyHits.length) {
+  if (struct.length && bHits.length) {
     const sep = document.createElement('div');
     sep.className = 'hit-sep';
     nodes.push(sep);
   }
-  for (const it of bodyHits) {
+  for (const {it} of bHits) {
     const a = document.createElement('a');
-    const secEl = it.sec && it.sec.closest('section[id]');
     a.className = 'hit';
-    const row = it.el.closest('.cs-tbl tbody tr[id]');
-    a.href = '#' + (it.demo ? it.el.id : row?.id || secEl?.id || it.art.id);
-    const where = it.art.dataset.label + (it.sec ? ' · ' + textOf(it.sec) : '') + (it.demo ? ' · 步骤 ' + (it.step + 1) : '');
-    a.innerHTML = '<div class="where">' + esc(where) + '</div><div class="snip">' + snippet(it.text, terms) + '</div>';
+    a.href = it.href;
+    a.innerHTML = '<div class="where">' + esc(it.where) + '</div><div class="snip">' + snippet(it.text, terms) + '</div>';
     hitTarget.set(a, {el: it.el, step: it.step});
     nodes.push(a);
   }
@@ -498,7 +620,7 @@ function search() {
 }
 
 let timer;
-q.addEventListener('input', () => { if (qClear) qClear.hidden = !q.value; clearTimeout(timer); timer = setTimeout(search, 120); });
+q.addEventListener('input', () => { if (qClear) qClear.hidden = !q.value; clearTimeout(timer); timer = setTimeout(search, 100); });
 if (qClear) qClear.addEventListener('click', () => { q.value = ''; search(); q.focus(); });
 q.addEventListener('keydown', e => {
   if (e.key === 'Escape') { q.value = ''; search(); if (!mobile.matches) q.blur(); }
@@ -513,26 +635,201 @@ q.addEventListener('keydown', e => {
   }
 });
 
-/* 全局快捷键：/ 搜索，\ 收起侧栏，[ / ] 翻上下单元 */
-document.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
-      || document.activeElement.isContentEditable) return;
-  if (e.key === '/') {
-    e.preventDefault();
-    if (mobile.matches) setNav(true);
-    else if (root.dataset.nav === 'collapsed') setCollapsed(false);
-    q.focus();
-    q.select();
-  } else if (e.key === '\\' && !mobile.matches) {
-    e.preventDefault();
-    setCollapsed(root.dataset.nav !== 'collapsed');
-  } else if ((e.key === '[' || e.key === ']') && current) {
-    const link = $(e.key === '[' ? '.pager .prev' : '.pager .next', current);
-    if (link) { e.preventDefault(); link.click(); }
-  }
-});
+/* ---------- 全局 ⌘K / Ctrl+K 命令与搜索面板 ---------- */
+const cmdkDlg = $('#cmdk'), cmdkIn = $('.cmdk-in', cmdkDlg), cmdkList = $('.cmdk-list', cmdkDlg);
+const cmdkClear = $('.cmdk-clear', cmdkDlg), cmdkClose = $('.cmdk-close', cmdkDlg);
+let cmdkIdx = 0, cmdkActions = [], cmdkTimer = null;
 
-/* ---------- 高频速查表（#u12）按单元与关键词即时筛选 ---------- */
+function getQuickCommands() {
+  const cmds = [
+    {badge: '续读', title: nextResume.label, sub: '', run: () => go(nextResume.href)},
+    {badge: '附', title: '高频面试题速查表', sub: '47 道真题按单元与关键词筛选', run: () => go('#u12')},
+    {badge: '主题', title: '切换深浅色主题', sub: '浅色 / 深色平滑过渡', run: () => toggleTheme()},
+  ];
+  if (!mobile.matches) {
+    const col = root.dataset.nav === 'collapsed';
+    cmds.push({badge: '目录', title: col ? '展开左侧目录' : '收起左侧目录', sub: '快捷键 \\', run: () => setCollapsed(!col)});
+  }
+  cmds.push({badge: '帮助', title: '快捷键一览', sub: '快捷键 ?', run: () => toggleKbdDlg(true)});
+  return cmds;
+}
+
+function renderCmdk(raw) {
+  if (!cmdkList) return;
+  const val = (raw || '').trim();
+  if (cmdkClear) cmdkClear.hidden = !raw;
+  cmdkActions = [];
+  const frag = document.createDocumentFragment();
+
+  const addGroup = (label, items) => {
+    if (!items.length) return;
+    const h = document.createElement('div');
+    h.className = 'cmdk-gh';
+    h.textContent = label;
+    frag.appendChild(h);
+    for (const item of items) {
+      const idx = cmdkActions.length;
+      cmdkActions.push(item.run);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cmdk-it' + (idx === 0 ? ' on' : '');
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+      btn.dataset.idx = idx;
+      btn.innerHTML =
+        '<span class="cmdk-b">' + esc(item.badge) + '</span>' +
+        '<span class="cmdk-m"><span class="cmdk-t">' + item.titleHtml + '</span>' +
+        (item.subHtml ? '<span class="cmdk-s">' + item.subHtml + '</span>' : '') + '</span>' +
+        (item.meta ? '<span class="cmdk-r">' + esc(item.meta) + '</span>' : '');
+      frag.appendChild(btn);
+    }
+  };
+
+  if (!val) {
+    if (recentJumps.length) {
+      addGroup('最近访问', recentJumps.map(r => ({
+        badge: r.badge, titleHtml: esc(r.title), subHtml: esc(r.where),
+        run: () => go(r.hash)
+      })));
+    }
+    addGroup('快捷操作', getQuickCommands().map(c => ({
+      badge: c.badge, titleHtml: esc(c.title), subHtml: esc(c.sub), run: c.run
+    })));
+  } else {
+    const {struct, body: bHits, terms} = queryIndex(val, {struct: 18, body: 24});
+    const secs = struct.filter(x => x.it.kind === 'sec');
+    const demos = struct.filter(x => x.it.kind === 'demo');
+    const cs = struct.filter(x => x.it.kind === 'cs');
+    const qLow = val.toLowerCase();
+    const matchedCmds = getQuickCommands().filter(c => (c.title + ' ' + c.sub + ' ' + c.badge).toLowerCase().includes(qLow));
+
+    addGroup('章节', secs.slice(0, 8).map(({it}) => ({
+      badge: it.badge, titleHtml: highlight(it.title, terms), subHtml: esc(it.art.dataset.label),
+      run: () => { go(it.href, {el: it.el}); flash(it.el); }
+    })));
+    addGroup('高频速查', cs.slice(0, 6).map(({it}) => ({
+      badge: '速查', titleHtml: highlight(it.title, terms), subHtml: snippet(it.text, terms), meta: it.meta,
+      run: () => { go(it.href, {el: it.el}); }
+    })));
+    addGroup('交互演示', demos.slice(0, 6).map(({it}) => ({
+      badge: '演示', titleHtml: highlight(it.title, terms), subHtml: esc(it.where),
+      run: () => { go(it.href, {el: it.el}); flash(it.el); }
+    })));
+    addGroup('正文与步骤', bHits.slice(0, 14).map(({it}) => ({
+      badge: it.demo ? '步骤' : '正文', titleHtml: snippet(it.text, terms), subHtml: esc(it.where),
+      run: () => { go(it.href, {el: it.el, step: it.step}); flash(it.el); }
+    })));
+    addGroup('操作', matchedCmds.map(c => ({
+      badge: c.badge, titleHtml: highlight(c.title, terms), subHtml: esc(c.sub), run: c.run
+    })));
+  }
+
+  cmdkIdx = 0;
+  cmdkList.replaceChildren(frag);
+  if (!cmdkActions.length) cmdkList.innerHTML = '<div class="cmdk-empty">未找到匹配内容</div>';
+  cmdkList.scrollTop = 0;
+}
+
+function setCmdkSel(next) {
+  const btns = $$('.cmdk-it', cmdkList);
+  if (!btns.length) return;
+  cmdkIdx = (next + btns.length) % btns.length;
+  btns.forEach((b, k) => {
+    const on = k === cmdkIdx;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  btns[cmdkIdx].scrollIntoView({block: 'nearest'});
+}
+
+function openCmdk() {
+  if (!cmdkDlg) return;
+  hideTip();
+  hidePreview();
+  if (kbdDlg && kbdDlg.open) kbdDlg.close();
+  if (cmdkDlg.open) { cmdkDlg.close(); return; }
+  cmdkIn.value = '';
+  renderCmdk('');
+  cmdkDlg.showModal();
+  cmdkIn.focus();
+}
+
+if (cmdkDlg) {
+  cmdkIn.addEventListener('input', () => { clearTimeout(cmdkTimer); cmdkTimer = setTimeout(() => renderCmdk(cmdkIn.value), 70); });
+  cmdkClear?.addEventListener('click', () => { cmdkIn.value = ''; renderCmdk(''); cmdkIn.focus(); });
+  cmdkClose?.addEventListener('click', () => cmdkDlg.close());
+  cmdkDlg.addEventListener('click', e => { if (e.target === cmdkDlg) cmdkDlg.close(); });
+  cmdkList.addEventListener('pointermove', e => {
+    const b = e.target.closest('.cmdk-it');
+    if (b && +b.dataset.idx !== cmdkIdx) setCmdkSel(+b.dataset.idx);
+  });
+  cmdkList.addEventListener('click', e => {
+    const b = e.target.closest('.cmdk-it');
+    if (!b) return;
+    const fn = cmdkActions[+b.dataset.idx];
+    cmdkDlg.close();
+    if (fn) fn();
+  });
+  cmdkIn.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); cmdkDlg.close(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setCmdkSel(cmdkIdx + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setCmdkSel(cmdkIdx - 1); }
+    else if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      clearTimeout(cmdkTimer);
+      const fn = cmdkActions[cmdkIdx];
+      cmdkDlg.close();
+      if (fn) fn();
+    }
+  });
+}
+
+$('.nav-cmdk')?.addEventListener('click', openCmdk);
+$('.bar-search')?.addEventListener('click', openCmdk);
+
+/* ---------- tinykeys 全局快捷键（自动适配 ⌘/Ctrl，隔离输入与组合键，不泄漏 /） ---------- */
+function isEditing(e) {
+  const el = document.activeElement;
+  return !!(e.isComposing || (el && (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable)));
+}
+const hasOpenDialog = () => !!((cmdkDlg && cmdkDlg.open) || (kbdDlg && kbdDlg.open));
+
+if (window.tinykeys && typeof window.tinykeys.tinykeys === 'function') {
+  window.tinykeys.tinykeys(window, {
+    '$mod+k': e => {
+      e.preventDefault();
+      openCmdk();
+    },
+    '/': e => {
+      if (isEditing(e) || hasOpenDialog()) return;
+      e.preventDefault();
+      if (mobile.matches || root.dataset.nav === 'collapsed') openCmdk();
+      else { q.focus(); q.select(); }
+    },
+    '\\': e => {
+      if (isEditing(e) || hasOpenDialog() || mobile.matches) return;
+      e.preventDefault();
+      setCollapsed(root.dataset.nav !== 'collapsed');
+    },
+    '[': e => {
+      if (isEditing(e) || hasOpenDialog() || !current) return;
+      const link = $('.pager .prev', current);
+      if (link) { e.preventDefault(); link.click(); }
+    },
+    ']': e => {
+      if (isEditing(e) || hasOpenDialog() || !current) return;
+      const link = $('.pager .next', current);
+      if (link) { e.preventDefault(); link.click(); }
+    },
+    'Shift+?': e => {
+      if (isEditing(e) || (cmdkDlg && cmdkDlg.open)) return;
+      e.preventDefault();
+      toggleKbdDlg();
+    }
+  });
+}
+
+/* ---------- 高频速查表（#u12）按单元 + Fuse.js 模糊关键词筛选 ---------- */
 const csBar = $('.cs-bar');
 let resetCsFilter;
 if (csBar) {
@@ -540,17 +837,32 @@ if (csBar) {
   const csBtns = $$('.cs-units button', csBar);
   const csInput = $('.cs-input', csBar), csClear = $('.cs-clear', csBar);
   const csCnt = $('.cs-cnt', csBar), csEmpty = $('.cs-empty');
+  const csData = csRows.map(tr => {
+    const qText = ($('.cs-q-cell', tr)?.textContent || '').trim();
+    const aText = ($('.cs-a-cell', tr)?.textContent || '').trim();
+    const al = aliasesFor(qText + ' ' + aText);
+    return {tr, q: qText, a: aText, al, low: (qText + ' ' + aText + ' ' + al).toLowerCase()};
+  });
+  const csFuse = typeof window.Fuse === 'function' ? new window.Fuse(csData, {
+    keys: [{name: 'q', weight: 3}, {name: 'al', weight: 2.5}, {name: 'a', weight: 1}],
+    ignoreLocation: true, threshold: 0.35, minMatchCharLength: 2
+  }) : null;
   let csUnit = '', csTimer;
 
   const filterCs = () => {
-    const terms = csInput.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const raw = csInput.value.trim();
+    const terms = raw.toLowerCase().split(/\s+/).filter(Boolean);
     if (csClear) csClear.hidden = !csInput.value;
+    let fuzzyRows = null;
+    if (csFuse && raw.length >= 2) {
+      fuzzyRows = new Set(csFuse.search(raw).map(r => r.item.tr));
+    }
     let shown = 0;
-    for (const tr of csRows) {
-      const okU = !csUnit || (tr.dataset.units || '').split(',').includes(csUnit);
-      const okQ = !terms.length || terms.every(t => tr.textContent.toLowerCase().includes(t));
+    for (const d of csData) {
+      const okU = !csUnit || (d.tr.dataset.units || '').split(',').includes(csUnit);
+      const okQ = !terms.length || terms.every(t => d.low.includes(t)) || (fuzzyRows && fuzzyRows.has(d.tr));
       const vis = okU && okQ;
-      tr.hidden = !vis;
+      d.tr.hidden = !vis;
       if (vis) shown++;
     }
     const filtered = !!csUnit || !!terms.length;
@@ -574,10 +886,28 @@ if (csBar) {
     csInput.value = '';
     selectUnit('');
   };
-  csInput.addEventListener('input', () => { clearTimeout(csTimer); csTimer = setTimeout(filterCs, 80); });
+  csInput.addEventListener('input', () => { clearTimeout(csTimer); csTimer = setTimeout(filterCs, 70); });
   csInput.addEventListener('keydown', e => { if (e.key === 'Escape') { csInput.value = ''; filterCs(); csInput.blur(); } });
   if (csClear) csClear.addEventListener('click', () => { csInput.value = ''; filterCs(); csInput.focus(); });
 }
+
+/* ---------- 小节标题复制直达链接 ---------- */
+$$('article.unit section[id] > h2, article.unit .sec-hd > h2').forEach(h => {
+  const sec = h.closest('section[id]');
+  if (!sec) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'h-link';
+  b.setAttribute('aria-label', '复制本节链接');
+  b.setAttribute('data-tip', '复制本节链接');
+  b.innerHTML = icon('link');
+  b.addEventListener('click', () => {
+    const hash = '#' + sec.id;
+    history.replaceState(positionHere(), '', hash);
+    copyText(location.origin + location.pathname + hash, '已复制本节链接');
+  });
+  h.append(b);
+});
 
 /* ---------- 面试这样说 & 自测：全部展开 / 收起 ---------- */
 $$('.sec-toggle[data-toggle-sec]').forEach(btn => {
@@ -598,15 +928,18 @@ $$('.sec-toggle[data-toggle-sec]').forEach(btn => {
   sync();
 });
 
-/* ---------- 代码块：Java 上色与右上角复制 ---------- */
+/* ---------- 代码块：Prism.js 上色（Java / SQL）与右上角复制 ---------- */
 const copyTimers = new WeakMap();
 for (const box of $$('.cb')) {
   const pre = $('pre', box), code = $('code', pre);
-  if (pre.dataset.lang === 'java') code.innerHTML = code.textContent.split('\n').map(hiJava).join('\n');
+  const lang = pre.dataset.lang;
+  if (lang && window.Prism && Prism.languages[lang]) {
+    code.innerHTML = hiCode(code.textContent, lang);
+  }
   const b = document.createElement('button');
   b.className = 'copy';
   b.type = 'button';
-  b.title = '复制';
+  b.setAttribute('data-tip', '复制代码');
   b.setAttribute('aria-label', '复制');
   b.innerHTML = icon('copy');
   b.addEventListener('click', async () => {
@@ -614,12 +947,12 @@ for (const box of $$('.cb')) {
     b.classList.remove('swap');
     void b.offsetWidth;
     b.classList.add('swap');
-    try {
-      await navigator.clipboard.writeText(code.textContent);
+    const ok = await copyText(code.textContent, '已复制代码');
+    if (ok) {
       b.innerHTML = icon('check');
       b.classList.add('ok');
       b.setAttribute('aria-label', '已复制');
-    } catch (e) {
+    } else {
       getSelection().selectAllChildren(pre);
     }
     copyTimers.set(b, setTimeout(() => {
@@ -638,7 +971,8 @@ function quizMeter(sec) {
   $('i', m).style.width = (all.length ? 100 * ok / all.length : 0) + '%';
   const cnt = $('.qz-cnt', m);
   if (cnt) cnt.textContent = ok + ' / ' + all.length;
-  m.title = ok + ' / ' + all.length;
+  m.setAttribute('data-tip', ok + ' / ' + all.length);
+  m.removeAttribute('title');
   m.classList.toggle('full', !!all.length && ok === all.length);
 }
 function unitMarks() {
@@ -647,7 +981,9 @@ function unitMarks() {
     const full = ok > 0 && ok === all.length;
     m.innerHTML = ok ? (full ? icon('check') : '') + ok + ' / ' + all.length : '';
     m.classList.toggle('full', full);
-    m.title = ok ? '自测掌握 ' + ok + ' 题，共 ' + all.length + ' 题' : '';
+    if (ok) m.setAttribute('data-tip', '自测掌握 ' + ok + ' 题，共 ' + all.length + ' 题');
+    else m.removeAttribute('data-tip');
+    m.removeAttribute('title');
   });
 }
 $$('section.quiz').forEach(sec => {
@@ -660,6 +996,12 @@ $$('section.quiz').forEach(sec => {
       li.classList.toggle('done', cb.checked);
       quizMeter(sec);
       unitMarks();
+      if (cb.checked) {
+        const all = $$('.qz', sec);
+        if (all.length && all.every(x => x.classList.contains('done'))) {
+          toast('本单元自测已全部掌握', {type: 'ok'});
+        }
+      }
     });
   });
   quizMeter(sec);

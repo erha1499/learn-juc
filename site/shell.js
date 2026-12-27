@@ -1,4 +1,4 @@
-/* 教程的深浅色、侧栏收起与抽屉、单元切换、浏览位置记忆与跨节往返。 */
+/* 教程的深浅色、侧栏收起与抽屉、单元切换、浏览位置记忆、最近跳转与跨节往返。 */
 const root = document.documentElement;
 const body = document.body;
 const views = $$('article.view');
@@ -8,6 +8,7 @@ const SITE = document.title;
 const hitTarget = new WeakMap();      // 搜索结果链接 → {el, step}
 const returnPill = $('.return-pill');
 let current = null;
+const recentJumps = [];
 
 try { history.scrollRestoration = 'manual'; } catch (e) { /* 老浏览器没有这个属性 */ }
 const decode = h => { try { return decodeURIComponent(h); } catch (e) { return h; } };
@@ -73,7 +74,13 @@ mobile.addEventListener('change', () => setNav(false));
 menu.addEventListener('click', () => setNav(true));
 if (navCloseBtn) navCloseBtn.addEventListener('click', closeNav);
 $('.scrim').addEventListener('click', closeNav);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && body.classList.contains('nav-open')) closeNav(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    hideTip();
+    hidePreview();
+    if (body.classList.contains('nav-open')) closeNav();
+  }
+});
 
 /* 切换视图：更新导航、总览按钮和标题 */
 function switchView(art) {
@@ -90,13 +97,37 @@ function switchView(art) {
     const pk = $('.u-peek', item);
     if (pk) {
       pk.setAttribute('aria-expanded', String(on));
-      pk.title = on ? '收起小节' : '预览小节';
+      pk.setAttribute('data-tip', on ? '收起小节' : '预览小节');
     }
   });
   document.title = first ? SITE : art.dataset.label + ' · ' + SITE;
   barTitle.textContent = first ? 'learn-juc' : art.dataset.label;
   revealInNav();
   return true;
+}
+
+/* 记录最近跳转，供 ⌘K 空态快速回访 */
+function recordRecent(hash, dest) {
+  if (!hash || hash === '#home' || hash === '#main') return;
+  const art = dest.closest('article.view');
+  if (!art) return;
+  let title = art.dataset.label, badge = art.id === 'u12' ? '附' : art.id.slice(1);
+  if (dest.matches('.lab')) {
+    title = ($('.lab-title', dest)?.textContent || '').trim();
+    badge = '演示';
+  } else if (dest.matches('section[id]')) {
+    const h = $('h2', dest);
+    const no = h && $('.no', h);
+    if (no) { badge = no.textContent.trim(); title = h.textContent.slice(badge.length).trim(); }
+    else if (h) title = art.dataset.label + ' · ' + h.textContent.trim();
+  } else if (dest.matches('tr[id]')) {
+    title = ($('.cs-q-cell', dest)?.textContent || '').trim();
+    badge = '速查';
+  }
+  const idx = recentJumps.findIndex(r => r.hash === hash);
+  if (idx >= 0) recentJumps.splice(idx, 1);
+  recentJumps.unshift({hash, title, badge, where: art.dataset.label});
+  if (recentJumps.length > 5) recentJumps.pop();
 }
 
 /* 滚动位置记忆与跨节跳读往返 */
@@ -123,6 +154,7 @@ function syncReturnPill() {
     returnPill.hidden = true;
     delete returnPill.dataset.return;
   }
+  body.classList.toggle('has-return', !returnPill.hidden);
 }
 
 function originLabel() {
@@ -134,6 +166,8 @@ function originLabel() {
 }
 
 function go(hash, hit, link) {
+  hideTip();
+  hidePreview();
   if (hash === '#main') {
     closeNav();
     const heading = current && $('h1', current);
@@ -167,6 +201,7 @@ function go(hash, hit, link) {
     rememberPosition();
     history.pushState({view: destArt.id, width: innerWidth, y: restore ? restore.y : 0, from: nextFrom}, '', hash);
   }
+  recordRecent(hash, dest);
   closeNav();
   show(dest, restore);
   if (hit && hit.step != null && dest._goto) dest._goto(hit.step);
@@ -176,8 +211,19 @@ document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]');
   if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
+  const href = a.getAttribute('href');
   const hit = hitTarget.get(a);
-  go(a.getAttribute('href'), hit, a);
+  if (a.classList.contains('lab-title')) {
+    const url = location.origin + location.pathname + href;
+    copyText(url, '已复制演示链接');
+    if (decode(location.hash) !== decode(href)) {
+      history.replaceState(positionHere(), '', href);
+    }
+    const lab = a.closest('.lab');
+    if (lab) setActiveDemo(lab);
+    return;
+  }
+  go(href, hit, a);
   if (hit && hit.el) flash(hit.el);
 });
 addEventListener('popstate', e => { closeNav(); show(target(location.hash), e.state); });

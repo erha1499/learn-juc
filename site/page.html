@@ -23,44 +23,81 @@ try {
 <body>
 {{icons}}
 <a class="skip" href="#main">跳到正文</a>
-<button type="button" class="icon nav-unfold" aria-label="展开目录" title="展开目录（\）"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
+<div class="corner-left">
+  <button type="button" class="icon nav-unfold" aria-label="展开目录" data-tip="展开目录" data-kbd="\"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
+  <button type="button" class="icon nav-cmdk" aria-label="搜索" data-tip="快速搜索" data-kbd="$mod+K"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+</div>
 <header class="topbar">
-  <button class="icon menu" type="button" aria-label="目录" title="目录" aria-controls="contents" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <button class="icon menu" type="button" aria-label="目录" aria-controls="contents" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <span class="bar-title"></span>
-  <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
-  <a class="icon gh" href="{{repo}}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg></a>
+  <button class="icon bar-search" type="button" aria-label="搜索"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
+  <button class="icon theme" type="button" aria-label="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
+  <a class="icon gh" href="{{repo}}" target="_blank" rel="noopener" aria-label="GitHub"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg></a>
   <span class="bar-prog" aria-hidden="true"></span>
 </header>
-<a class="icon gh gh-corner" href="{{repo}}" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg></a>
+<a class="icon gh gh-corner" href="{{repo}}" target="_blank" rel="noopener" aria-label="GitHub" data-tip="GitHub 仓库"><svg class="i" aria-hidden="true"><use href="#i-github"/></svg></a>
 <div class="wrap">
   <nav class="side" id="contents" aria-label="目录">
     <div class="brand">
       <a href="#home">{{mark}}learn-juc</a>
       <div class="brand-acts">
-        <button class="icon theme" type="button" aria-label="深浅色" title="深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
-        <button class="icon nav-fold" type="button" aria-label="收起目录" title="收起目录（\）"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
-        <button class="icon nav-close" type="button" aria-label="关闭目录" title="关闭"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <button class="icon theme" type="button" aria-label="深浅色" data-tip="切换深浅色"><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <button class="icon nav-fold" type="button" aria-label="收起目录" data-tip="收起目录" data-kbd="\"><svg class="i" aria-hidden="true"><use href="#i-panel"/></svg></button>
+        <button class="icon nav-close" type="button" aria-label="关闭目录"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
     </div>
 {{search}}
     <div class="nav-views" aria-label="总览">
-      <a class="nv" href="#home" data-view="home" title="导读"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>导读</span></a>
-      <a class="nv" href="#u12" data-view="u12" title="高频面试题速查表"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>速查表</span></a>
+      <a class="nv" href="#home" data-view="home" data-tip="全书导读"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span>导读</span></a>
+      <a class="nv" href="#u12" data-view="u12" data-tip="高频面试题速查表"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><span>速查表</span></a>
     </div>
     <div class="results" hidden></div>
     <div class="toc">{{nav}}</div>
     <div class="prog">
       <span class="prog-bar" aria-hidden="true"></span>
-      <button type="button" class="prog-go" title="继续阅读"><span class="prog-txt" aria-live="polite"></span><svg class="i prog-arr" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-      <button type="button" class="icon prog-exp" aria-label="导出" title="导出进度"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg></button>
-      <button type="button" class="icon prog-imp" aria-label="导入" title="导入进度"><svg class="i" aria-hidden="true"><use href="#i-import"/></svg></button>
+      <button type="button" class="prog-go" data-tip="继续阅读"><span class="prog-txt" aria-live="polite"></span><svg class="i prog-arr" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button type="button" class="icon prog-exp" aria-label="导出" data-tip="导出进度"><svg class="i" aria-hidden="true"><use href="#i-export"/></svg></button>
+      <button type="button" class="icon prog-imp" aria-label="导入" data-tip="导入进度"><svg class="i" aria-hidden="true"><use href="#i-import"/></svg></button>
       <input type="file" class="prog-file" accept=".json,application/json" hidden>
     </div>
   </nav>
   <div class="scrim"></div>
   <main id="main">{{main}}</main>
 </div>
+<button type="button" class="icon to-top" aria-label="回到顶部" data-tip="回到顶部" hidden><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button>
 <a class="return-pill" href="#u12" hidden><svg class="i" aria-hidden="true"><use href="#i-back"/></svg><span></span></a>
+<dialog class="cmdk" id="cmdk" aria-label="搜索与跳转">
+  <div class="cmdk-head">
+    <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" class="cmdk-in" placeholder="搜索章节、演示、速查题或正文…" aria-label="搜索章节、演示、速查题或正文" autocomplete="off" spellcheck="false">
+    <button type="button" class="cmdk-clear" aria-label="清空" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <button type="button" class="cmdk-close" aria-label="关闭"><kbd>Esc</kbd></button>
+  </div>
+  <div class="cmdk-list" role="listbox" aria-label="搜索结果"></div>
+  <div class="cmdk-foot" aria-hidden="true">
+    <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+    <span><kbd>↵</kbd> 跳转</span>
+    <span><kbd>Esc</kbd> 关闭</span>
+  </div>
+</dialog>
+<dialog class="kbd-dlg" id="kbd-dlg" aria-label="快捷键">
+  <div class="kbd-head">
+    <span>快捷键</span>
+    <button type="button" class="icon kbd-close" aria-label="关闭"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <dl class="kbd-grid">
+    <div><dt>快速搜索与跳转</dt><dd><kbd class="k-mod">⌘</kbd><kbd>K</kbd></dd></div>
+    <div><dt>定位侧栏搜索</dt><dd><kbd>/</kbd></dd></div>
+    <div><dt>收起 / 展开目录</dt><dd><kbd>\</kbd></dd></div>
+    <div><dt>上一单元 / 下一单元</dt><dd><kbd>[</kbd><kbd>]</kbd></dd></div>
+    <div><dt>当前演示步进</dt><dd><kbd>←</kbd><kbd>→</kbd></dd></div>
+    <div><dt>演示首步 / 末步</dt><dd><kbd>Home</kbd><kbd>End</kbd></dd></div>
+    <div><dt>关闭浮层 / 清空搜索</dt><dd><kbd>Esc</kbd></dd></div>
+    <div><dt>显示快捷键</dt><dd><kbd>?</kbd></dd></div>
+  </dl>
+</dialog>
+<div class="ftip" id="ftip" role="tooltip" hidden></div>
+<div class="fprev" id="fprev" role="region" aria-label="小节预览" hidden></div>
 <script>{{js}}</script>
 </body>
 </html>

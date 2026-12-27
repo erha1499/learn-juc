@@ -374,10 +374,12 @@ def render_demo(b):
     elif 'table' in b:
         summary = render_table(b['table'])
     overview = '<div class="overview">%s</div>' % summary if summary else ''
-    tail = (f'{html.escape(raw_title[:-1])}<span class="lab-tail">{html.escape(raw_title[-1])}{icon("link")}</span>'
+    # 末尾至少粘连 2 个字与链接图标，避免窄屏单独掉 1 个孤字
+    keep_n = 2 if len(raw_title) >= 3 else len(raw_title)
+    tail = (f'{html.escape(raw_title[:-keep_n])}<span class="lab-tail">{html.escape(raw_title[-keep_n:])}{icon("link")}</span>'
             if raw_title else icon('link'))
     return (f'<figure class="lab lab-mount" id="demo-{key}" data-lab="{key}">'
-            f'<figcaption class="lab-top"><a class="lab-title" href="#demo-{key}">'
+            f'<figcaption class="lab-top"><a class="lab-title" href="#demo-{key}" data-tip="复制演示链接">'
             f'{tail}</a></figcaption>{overview}</figure>')
 
 
@@ -771,8 +773,8 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "M21.5 7.5l3 3-3 3M21.5 18.5l3 3-3 3' fill='none' stroke='%23faf9f5' "
            "stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
 SEARCH = (
-    '    <div class="search">%s<input id="q" type="search" placeholder="搜索" aria-label="搜索" title="搜索（/）" autocomplete="off">'
-    '<button type="button" class="clear" aria-label="清空" title="清空" hidden>%s</button></div>'
+    '    <div class="search">%s<input id="q" type="search" placeholder="搜索" aria-label="搜索" data-tip="搜索" data-kbd="/" autocomplete="off" spellcheck="false">'
+    '<button type="button" class="clear" aria-label="清空" data-tip="清空" hidden>%s</button></div>'
 ) % (icon('search'), icon('x'))
 
 
@@ -840,8 +842,14 @@ def page(**kw):
     return out
 
 
-def script(*names):
-    return '(() => {\n' + '\n'.join(read(n) for n in names) + '\n})();'
+def read_vendor(name):
+    txt = (SITE / 'vendor' / name).read_text(encoding='utf-8')
+    return re.sub(r'^\s*//# sourceMappingURL=.*$', '', txt, flags=re.M).strip()
+
+
+def script(vendors, app_files):
+    v_blocks = ['window.Prism = { manual: true };'] + [read_vendor(v) for v in vendors]
+    return '\n'.join(v_blocks) + '\n(() => {\n' + '\n'.join(read(n) for n in app_files) + '\n})();'
 
 
 def check_html_anchors(doc):
@@ -853,7 +861,19 @@ def check_html_anchors(doc):
         raise SystemExit('存在失效的站内锚点链接：' + '、'.join(broken))
 
 
-CSS = read('style.css') + read('demo.css')
+VENDOR_JS = [
+    'prism-core.min.js',
+    'prism-clike.min.js',
+    'prism-java.min.js',
+    'prism-sql.min.js',
+    'morphdom-umd.min.js',
+    'fuse.min.js',
+    'floating-ui.core.umd.min.js',
+    'floating-ui.dom.umd.min.js',
+    'notyf.min.js',
+    'tinykeys.umd.js',
+]
+CSS = read_vendor('notyf.min.css') + '\n' + read('style.css') + read('demo.css')
 ICONS = read('icons.svg')
 
 # ---------- 手册 ----------
@@ -915,7 +935,7 @@ doc = page(
     title=title, description='从 Java 并发高频面试题出发，用代码、实验和分步图解讲清原理与常见追问。',
     favicon=FAVICON, css=CSS, icons=ICONS, mark=MARK, search=SEARCH, repo=REPO,
     nav=render_nav(units), main='\n'.join(views),
-    js=script('engine.js', 'demos.js', 'shell.js', 'app.js'),
+    js=script(VENDOR_JS, ['engine.js', 'demos.js', 'ui.js', 'shell.js', 'app.js']),
 )
 check_html_anchors(doc)
 
